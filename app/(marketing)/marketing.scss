@@ -1,0 +1,40 @@
+.marketing-banner {
+  z-index: 10;
+  // width: 100%;
+  // height: 100%;
+  // flex: 1;
+  // object-fit: cover;
+}
+
+.imgContainer {
+  display: flex;
+  flex-direction: column;
+  background-color: aqua;
+
+  max-height: 100vh;
+  width: 100%;
+  opacity: 1;
+}
+
+.imgContainer2 {
+  position: relative;
+  // z-index: -1;
+  // background-color: aqua;
+  height: 90vh;
+  width: 100%;
+}
+
+.imgContainer3 {
+  position: relative;
+  z-index: -100;
+  background-color: aqua;
+  height: 100vh;
+  width: 100%;
+}
+
+.banner {
+  // margin-top: 80px;
+  // max-height: 88%;
+  max-width: 100%;
+  object-fit: cover;
+}
