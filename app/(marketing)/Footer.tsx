@@ -8,53 +8,53 @@ export const Footer = () => {
         {/* <Button size="lg" variant="ghost" className="w-full"> */}
         <Button size="lg" variant="ghost">
           <Image
-            src="/hr.svg"
-            alt="Croatian"
+            src="/images/flags/ng.svg"
+            alt="Nigeria"
             height={32}
             width={40}
             className="mr-4 rounded-md"
           />
-          Croatian
+          Yoruba
         </Button>
         <Button size="lg" variant="ghost">
           <Image
-            src="/es.svg"
+            src="/images/flags/mw.svg"
+            alt="Chichewa"
+            height={32}
+            width={40}
+            className="mr-4 rounded-md"
+          />
+          Chichewa
+        </Button>
+        <Button size="lg" variant="ghost">
+          <Image
+            src="/images/flags/ke.svg"
+            alt="Swahili"
+            height={32}
+            width={40}
+            className="mr-4 rounded-md"
+          />
+          Swahili
+        </Button>
+        <Button size="lg" variant="ghost">
+          <Image
+            src="/images/flags/gh.svg"
+            alt="Twi"
+            height={32}
+            width={40}
+            className="mr-4 rounded-md"
+          />
+          Twi
+        </Button>
+        <Button size="lg" variant="ghost">
+          <Image
+            src="/images/flags/es.svg"
             alt="Spanish"
             height={32}
             width={40}
             className="mr-4 rounded-md"
           />
           Spanish
-        </Button>
-        <Button size="lg" variant="ghost">
-          <Image
-            src="/fr.svg"
-            alt="French"
-            height={32}
-            width={40}
-            className="mr-4 rounded-md"
-          />
-          French
-        </Button>
-        <Button size="lg" variant="ghost">
-          <Image
-            src="/it.svg"
-            alt="Italian"
-            height={32}
-            width={40}
-            className="mr-4 rounded-md"
-          />
-          Italian
-        </Button>
-        <Button size="lg" variant="ghost">
-          <Image
-            src="/jp.svg"
-            alt="Japanese"
-            height={32}
-            width={40}
-            className="mr-4 rounded-md"
-          />
-          Japanese
         </Button>
       </div>
     </footer>

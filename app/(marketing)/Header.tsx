@@ -1,6 +1,7 @@
 import {
   ClerkLoaded,
   ClerkLoading,
+  Show,
   SignInButton,
   UserButton,
 } from "@clerk/nextjs";
@@ -31,12 +32,13 @@ export const Header = () => {
         </ClerkLoading>
         <ClerkLoaded>
           <UserButton />
-
-          <SignInButton mode="modal">
-            <Button size="lg" variant="ghost">
-              Login
-            </Button>
-          </SignInButton>
+          <Show when="signed-out">
+            <SignInButton mode="modal">
+              <Button size="lg" variant="ghost">
+                Login
+              </Button>
+            </SignInButton>
+          </Show>
         </ClerkLoaded>
       </div>
     </header>

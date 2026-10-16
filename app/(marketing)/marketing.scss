@@ -6,35 +6,65 @@
   // object-fit: cover;
 }
 
-.imgContainer {
-  display: flex;
-  flex-direction: column;
-  background-color: aqua;
+// .imgContainer {
+//   display: flex;
+//   flex-direction: column;
+//   background-color: aqua;
 
-  max-height: 100vh;
-  width: 100%;
-  opacity: 1;
-}
+//   max-height: 100vh;
+//   width: 100%;
+//   opacity: 1;
+// }
 
-.imgContainer2 {
+.mainPage {
   position: relative;
   // z-index: -1;
-  // background-color: aqua;
-  height: 90vh;
+  background-color: #eae0ff;
+  height: 88vh;
+  // height: 80vh;
   width: 100%;
+  // margin-bottom: 110px;
+  // padding-bottom: 100px;
 }
 
-.imgContainer3 {
+.marketBody {
   position: relative;
   z-index: -100;
   background-color: aqua;
+  height: 200vh;
+  width: 100%;
+}
+
+.midBand {
+  position: relative;
+  z-index: -100;
+  // background-color: rgb(0, 255, 55);
   height: 100vh;
   width: 100%;
+  border-top: solid 2px rgb(184, 184, 184);
+  border-bottom: solid 2px rgb(184, 184, 184);
 }
 
 .banner {
   // margin-top: 80px;
   // max-height: 88%;
   max-width: 100%;
+  object-fit: cover;
+}
+
+.buttons-container {
+  padding-top: 100px;
+  height: 30%;
+  width: 20%;
+}
+.imgContainerSq {
+  height: 70%;
+  width: 40%;
+}
+
+.imgSq {
+  // margin-top: 80px;
+  // max-height: 88%;
+  max-width: 50%;
   object-fit: cover;
 }

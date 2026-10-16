@@ -1,0 +1,42 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Segoe UI", sans-serif;
+  min-height: 600vh;
+  background: linear-gradient(135deg, hsl(220, 88%, 20%), hsl(260, 75%, 50%));
+  transition: background 0.3s ease-out;
+  color: #fff;
+  overflow-x: hidden;
+  perspective: 1000px;
+}
+
+.section {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 2rem;
+  text-align: center;
+}
+
+h1 {
+  font-size: 6rem;
+  background: linear-gradient(to right, rgb(252, 255, 255), rgb(7, 200, 210));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+h2 {
+  font-size: 4rem;
+  color: #fff;
+}
+
+p {
+  font-size: 2rem;
+}
