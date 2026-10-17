@@ -12,9 +12,10 @@ type Props = {
 
 export const Sidebar = ({ className }: Props) => {
   return (
+    // "flex h-full lg:w-[256px] lg:fixed left-0 top-0 px-4 border-r-2 flex-col bg-teal-600",
     <div
       className={cn(
-        "flex h-full lg:w-[256px] lg:fixed left-0 top-0 px-4 border-r-2 flex-col bg-teal-600",
+        "flex h-full lg:w-[288px] lg:fixed left-0 top-0 px-4 border-r-2 flex-col bg-teal-600",
         className,
       )}
     >

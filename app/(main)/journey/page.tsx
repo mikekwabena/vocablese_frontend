@@ -1,5 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 
 // import { Promo } from "@/components/promo";
@@ -29,26 +31,51 @@ const JourneyPage = async () => {
 
     // <div className="bg-teal-200 h-[calc(100vh-120px)] mt-[120px] w-full flex flex-col">
     <div className="bg-teal-200 h-[calc(100vh-80px)] w-full flex flex-col">
-      <div className="h-[calc(37.5%-0px)] w-full bg-purple-800 flex flex-col">
-        <div className="flex h-3/4  p-4 pb-2">
-          <Card className="w-full h-full">
-            <CardHeader>
-              <CardTitle>Begin your learning journey</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p>Discover new wor(l)ds. Build your skills. Play your way.</p>
-              <Button size="lg" variant="super">
-                Play Card Matcher
-              </Button>
-            </CardContent>
+      <div className="h-[calc(37.5%-0px)] w-full bg-purple-800 flex flex-col ">
+        <div className="h-3/4  p-4 pb-2 ">
+          <Card
+            className="overflow-y-visible overflow-x-clip flex flex-col justify-center w-full h-full bg-cover bg-center bg-no-repeat pb-0"
+            style={{ backgroundImage: "url('/images/journery_banner_v1.png')" }}
+          >
+            <div className="flex flex-row h-[calc(99%-0px)] ">
+              {/* <div className="flex flex-col justify-center w-[50%] bg-blue-700"> */}
+              <div className="flex flex-col pl-8 justify-center w-[75%]">
+                <span className="text-8xl font-extrabold">
+                  {/* <span className=" font-extrabold"> */}
+                  Begin your learning journey
+                </span>
+                <p className="text-3xl pt-4">
+                  Discover new wor(l)ds. Build your skills. Play your way.
+                </p>
+                <Button className="w-[20%] mt-6" size="lg" variant="super">
+                  Play Card Matcher{" "}
+                  <ArrowRight className="h-5 w-5 stroke-2 text-white-900" />
+                </Button>
+              </div>
+              <div className="w-[50%] flex-row flex justify-center ">
+                {/* <div className="w-[50%] bg-emerald-500"> */}
+                <div className="relative h-[305px]  [clip-path:inset(-100vmax_-100vmax_0_-100vmax)]">
+                  <Image
+                    // className="relative -top-30 h-auto w-full"
+                    className="relative -top-30 h-[500px] w-full"
+                    src="/images/journey_cockatoo_banner.png"
+                    width={400}
+                    height={400}
+                    alt="Mascot"
+                  />
+                </div>
+              </div>
+            </div>
           </Card>
         </div>
 
         <div className="flex h-1/4 p-4 pt-2">
-          <Card className="w-full h-full">
-            <CardContent>
-              <p>Discover new wor(l)ds. Build your skills. Play your way.</p>
-            </CardContent>
+          <Card className="w-full h-full p-0">
+            <div className="flex flex-row h-[calc(100%-0px)] bg-amber-900 ">
+              <div className="flex flex-col justify-center w-[33%] bg-cyan-700"></div>
+              <div className="flex flex-col justify-center w-[34%] bg-orange-500"></div>
+              <div className="flex flex-col justify-center w-[33%] bg-indigo-700"></div>
+            </div>
           </Card>
         </div>
       </div>
