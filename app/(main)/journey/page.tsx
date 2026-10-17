@@ -9,6 +9,13 @@ import { redirect } from "next/navigation";
 // import { FeedWrapper } from "@/components/feed-wrapper";
 // import { UserProgress } from "@/components/user-progress";
 // import { StickyWrapper } from "@/components/sticky-wrapper";
+import { Poppins } from "next/font/google";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: "900",
+  display: "swap",
+});
 
 const JourneyPage = async () => {
   // if (!userProgress || !userProgress.activeCourse) {
@@ -40,8 +47,12 @@ const JourneyPage = async () => {
             <div className="flex flex-row h-[calc(99%-0px)] ">
               {/* <div className="flex flex-col justify-center w-[50%] bg-blue-700"> */}
               <div className="flex flex-col pl-8 justify-center w-[75%]">
-                <span className="text-8xl font-extrabold">
-                  {/* <span className=" font-extrabold"> */}
+                {/* <span className="text-8xl font-extrabold">
+                  Begin your learning journey
+                </span> */}
+                <span
+                  className={`${poppins.className} text-6xl tracking-tight`}
+                >
                   Begin your learning journey
                 </span>
                 <p className="text-3xl pt-4">
@@ -81,8 +92,8 @@ const JourneyPage = async () => {
       </div>
 
       <div className="h-[calc(62.5%-0px)] bg-green-800 flex flex-col gap-4 p-4">
-        <h2 className="text-xl font-bold text-white">
-          Choose your learning mode
+        <h2 className="text-4xl font-bold text-white">
+          How would you like to learn?
         </h2>
         {/* <div className="h-5/8 min-h-0 bg-green-800">ssss</div>f */}
         <div className="grid flex-1 grid-cols-2 grid-rows-2 gap-4">
