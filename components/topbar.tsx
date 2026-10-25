@@ -17,12 +17,14 @@ export const Topbar = ({ className }: Props) => {
       className={cn(
         // "flex w-200 lg:h-16 lg:fixed left-0 top-0 right-0 px-4 border-r-2 flex-col bg-blue-500",
         // "flex w-[calc(100%-256px)] lg:h-20 lg:fixed  lg:ml-[256px] left-0 top-0 right-0 border-r-0 flex-col bg-blue-500",
-        "flex w-[calc(100%-288px)] lg:h-20 lg:fixed  lg:ml-[288px] left-0 top-0 right-0 border-r-0 flex-col bg-blue-500",
+        "flex w-[calc(100%-288px)] lg:h-20 lg:fixed  lg:ml-[288px] left-0 top-0 right-0 border-b-2 flex-col ",
         className,
       )}
     >
-      <div className="flex flex-row bg-emerald-400">
-        <div className="flex w-4/5 bg-fuchsia-600">
+      {/* <div className="flex flex-row bg-emerald-400"> */}
+      <div className="flex flex-row ">
+        {/* <div className="flex w-4/5 bg-fuchsia-600"> */}
+        <div className="flex w-4/5 ">
           <Link href={"/journey"}>
             {/* <div className="h-full flex items-center "> */}
             <div className="h-20 pl-8 flex items-center ">
@@ -32,13 +34,14 @@ export const Topbar = ({ className }: Props) => {
                 height={20}
                 alt="Mascot"
               /> */}
-              <h1 className="items-center text-2xl font-extrabold text-[#615FFF] tracking-wide">
+              <h1 className="items-center text-2xl font-extrabold text-[#020203] tracking-wide">
                 Your Learning Space
               </h1>
             </div>
           </Link>
         </div>
-        <div className="flex w-1/5 justify-end pr-6 bg-amber-600">
+        {/* <div className="flex w-1/5 justify-end pr-6 bg-amber-600"> */}
+        <div className="flex w-1/5 justify-end pr-6 ">
           <button
             className="relative pr-8"
             aria-label="Notifications — unread notifications"

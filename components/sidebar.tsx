@@ -45,7 +45,7 @@ export const Sidebar = ({ className }: Props) => {
       <div className="p-4">
         <div className="pb-6 pt-6 border-t-2 border-gray-200">
           <h2 className="flex flex-row">
-            <Settings className="mr-6" /> Settings
+            <Settings className="mr-3" /> Settings
           </h2>
         </div>
         {/* <ClerkLoading>
