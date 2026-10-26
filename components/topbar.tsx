@@ -5,13 +5,11 @@ import { SidebarItem } from "./sidebarItem";
 
 import { ClerkLoading, ClerkLoaded, UserButton } from "@clerk/nextjs";
 import { Bell, Loader } from "lucide-react";
+import { TopBarProps } from "@/app/types/global.types";
 
-type Props = {
-  className?: string;
-};
-
-export const Topbar = ({ className }: Props) => {
+export const Topbar = ({ className, title }: TopBarProps) => {
   const hasUnreadNotifications = true;
+
   return (
     <div
       className={cn(
@@ -21,26 +19,17 @@ export const Topbar = ({ className }: Props) => {
         className,
       )}
     >
-      {/* <div className="flex flex-row bg-emerald-400"> */}
       <div className="flex flex-row ">
-        {/* <div className="flex w-4/5 bg-fuchsia-600"> */}
         <div className="flex w-4/5 ">
           <Link href={"/journey"}>
-            {/* <div className="h-full flex items-center "> */}
             <div className="h-20 pl-8 flex items-center ">
-              {/* <Image
-                src="/images/logo/v2/mascot-left-logo1_v2.svg"
-                width={200}
-                height={20}
-                alt="Mascot"
-              /> */}
               <h1 className="items-center text-2xl font-extrabold text-[#020203] tracking-wide">
-                Your Learning Space
+                {title}
               </h1>
             </div>
           </Link>
         </div>
-        {/* <div className="flex w-1/5 justify-end pr-6 bg-amber-600"> */}
+
         <div className="flex w-1/5 justify-end pr-6 ">
           <button
             className="relative pr-8"

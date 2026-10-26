@@ -166,22 +166,6 @@ const JourneyPage = async () => {
         {/* <h2 className="text-4xl font-bold text-white"> */}
         <h2 className="text-4xl font-bold ">How would you like to learn?</h2>
         <div className="grid flex-1 grid-cols-2 grid-rows-2 gap-4">
-          {/* {modes.map((mode) => (
-            <ModeItem
-              key={mode.label}
-              label={mode.label}
-              description={mode.description}
-              imageSrc={mode.imageSrc}
-              buttonLabel={mode.buttonLabel}
-              buttonVariant={mode.buttonVariant}
-              href={mode.href}
-              bgColor={mode.bgColor}
-              borderColor={mode.borderColor}
-              badgeColor={mode.badgeColor}
-              MainGame={mode.MainGame}
-            />
-          ))} */}
-
           {modes.map((mode) => (
             <ModeItem key={mode.label} {...mode} />
           ))}

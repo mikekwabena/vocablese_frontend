@@ -1,6 +1,5 @@
 import { MobileHeader } from "@/components/mobile-header";
 import { Sidebar } from "@/components/sidebar";
-import { Header } from "../(marketing)/Header";
 import { Topbar } from "@/components/topbar";
 
 type Props = {
@@ -10,12 +9,11 @@ type Props = {
 const DictionaryLayout = ({ children }: Props) => {
   return (
     <>
-      <MobileHeader />
-      <Topbar className="hidden lg:flex " />
-      <Sidebar className="hidden lg:flex " />
-      <main className="max-lg:pt-12  lg:pt-20 h-full flex justify-end  ">
-        <div className="w-full lg:pl-[288px]">{children}</div>
-      </main>
+      <div className="flex flex-col bg-gradient-to-r from-green-400 to-blue-500 .">
+        <main className="flex-1 flex flex-col items-center justify-center ">
+          {children}
+        </main>
+      </div>
     </>
   );
 };

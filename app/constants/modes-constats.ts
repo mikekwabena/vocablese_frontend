@@ -1,0 +1,46 @@
+import { ModeItemProps } from "../types/global.types";
+
+export const modes = [
+  {
+    label: "Explore Dictionary",
+    description: "Discover meanings and save new words.",
+    imageSrc: "/images/explore-dictionary.png",
+    buttonLabel: "Explore words",
+    buttonVariant: "primary" as const,
+    href: "/dictionary",
+    bgColor: "#EDF7FD",
+    borderColor: "#CBE5FC",
+  },
+  {
+    label: "Word Stacker",
+    description: "Build your vocabulary, one word at a time.",
+    imageSrc: "/images/word-stacker.png",
+    buttonLabel: "Start stacking",
+    buttonVariant: "amber" as const,
+    href: "/word-stacker",
+    bgColor: "#FEF7F1",
+    borderColor: "#FDE9D2",
+  },
+  {
+    label: "Train & Review",
+    description: "Strengthen your memory with focused practice.",
+    imageSrc: "/images/train-review.png",
+    buttonLabel: "Start practice",
+    buttonVariant: "secondary" as const,
+    href: "/train-review",
+    bgColor: "#EDFAF8",
+    borderColor: "#CDF0EA",
+  },
+  {
+    label: "Card Matcher",
+    description: "Match words and menaings. Make them stick.",
+    imageSrc: "/images/card-matcher.png",
+    buttonLabel: "Play now",
+    buttonVariant: "super" as const,
+    href: "/card-matcher",
+    bgColor: "#F3EAFE",
+    borderColor: "#AC6EF4",
+    badgeColor: "#6B2AD2",
+    MainGame: true,
+  },
+] satisfies ModeItemProps[];
