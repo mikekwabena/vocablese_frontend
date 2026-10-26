@@ -13,6 +13,7 @@ import { GoalItem } from "@/components/journey/goal-item";
 // import { UserProgress } from "@/components/user-progress";
 // import { StickyWrapper } from "@/components/sticky-wrapper";
 import { Poppins } from "next/font/google";
+import { JourneyHero } from "@/components/journey/journey-hero";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -76,6 +77,7 @@ const JourneyPage = async () => {
       MainGame: true,
     },
   ] satisfies ModeItemProps[];
+
   return (
     // <div className="bg-teal-200 h-[calc(100vh-120px)] mt-[120px] w-full flex flex-col">
     <div className=" h-[calc(100vh-80px)] w-full flex flex-col">
@@ -100,14 +102,16 @@ const JourneyPage = async () => {
                 <p className="text-3xl pt-4">
                   Discover new wor(l)ds. Build your skills. Play your way.
                 </p>
-                <Button className="w-[20%] mt-6" size="lg" variant="super">
+                <Button className="w-[250px] mt-6" size="lg" variant="super">
                   Play Card Matcher
                   <ArrowRight className="h-5 w-5 stroke-2 text-white-900" />
                 </Button>
               </div>
               <div className="w-[50%] flex-row flex justify-center ">
-                {/* <div className="w-[50%] bg-emerald-500"> */}
-                <div className="relative h-[305px]  [clip-path:inset(-100vmax_-100vmax_0_-100vmax)]">
+                {/* <div
+                  className="relative h-[305px] [clip-path:inset(-100vmax_-100vmax_0_-100vmax)] "
+                  ref={divRef}
+                >
                   <Image
                     // className="relative -top-30 h-auto w-full"
                     className="relative -top-30 h-[500px] w-full"
@@ -116,7 +120,8 @@ const JourneyPage = async () => {
                     height={400}
                     alt="Mascot"
                   />
-                </div>
+                </div> */}
+                <JourneyHero />
               </div>
             </div>
           </Card>

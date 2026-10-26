@@ -5,6 +5,7 @@ import { SidebarItem } from "./sidebarItem";
 
 import { ClerkLoading, ClerkLoaded, UserButton } from "@clerk/nextjs";
 import { Loader, Settings } from "lucide-react";
+import { House, BookOpen, Blocks, Target, Layers } from "lucide-react";
 
 type Props = {
   className?: string;
@@ -15,7 +16,7 @@ export const Sidebar = ({ className }: Props) => {
     // "flex h-full lg:w-[256px] lg:fixed left-0 top-0 px-4 border-r-2 flex-col bg-teal-600",
     <div
       className={cn(
-        "flex h-full lg:w-[288px] lg:fixed left-0 top-0 px-4 border-r-2 flex-col bg-teal-600",
+        "flex h-full lg:w-[288px] lg:fixed left-0 top-0 px-4 border-r-2 flex-col bg-[#F9F8FE]",
         className,
       )}
     >
@@ -33,14 +34,20 @@ export const Sidebar = ({ className }: Props) => {
         </div>
       </Link>
       <div className="flex flex-col gap-y-2 flex-1">
-        <SidebarItem label="Dashboard" href="/learn" iconSrc="/learn.svg" />
+        <SidebarItem label="Dashboard" href="/journey" icon="house" />
         <SidebarItem
           label="Explore Dictionary"
-          href="/leaderboard"
-          iconSrc="/leaderboard.svg"
+          href="/dictionary"
+          icon="book"
         />
-        <SidebarItem label="Quests" href="/quests" iconSrc="/quests.svg" />
-        <SidebarItem label="Shop" href="/shop" iconSrc="/shop.svg" />
+        <SidebarItem label="Word Stacker" href="/word-stacker" icon="blocks" />
+        <SidebarItem
+          label="Train & Review"
+          href="/train-review"
+          icon="target"
+        />
+
+        <SidebarItem label="Card Matcher" href="/card-matcher" icon="layers" />
       </div>
       <div className="p-4">
         <div className="pb-6 pt-6 border-t-2 border-gray-200">
