@@ -9,13 +9,13 @@ type Props = {
 
 const MarketingLayout = ({ children }: Props) => {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="flex flex-col">
       <Header />
-      <main className="flex-1 flex flex-col items-center justify-center">
+      <main className="flex-1 h- flex flex-col items-center justify-center bg-red-600">
         {children}
       </main>
-      {/* <MidBand /> */}
-      {/* <MarketBody /> */}
+      <MidBand />
+      <MarketBody />
       <Footer />
     </div>
   );

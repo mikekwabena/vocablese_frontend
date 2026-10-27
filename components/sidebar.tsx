@@ -20,7 +20,7 @@ export const Sidebar = ({ className }: Props) => {
         className,
       )}
     >
-      <Link href={"/learn"}>
+      <Link href={"/journey"}>
         <div className="pt-8 pl-4 pb-7 flex items-center gap-x-3">
           <Image
             src="/images/logo/v2/mascot-left-logo1_v2.svg"

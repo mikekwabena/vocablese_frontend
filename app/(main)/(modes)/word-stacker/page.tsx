@@ -1,3 +1,4 @@
+import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -16,10 +17,13 @@ const WordStackerPage = async () => {
   // const isPro = !!userSubscription?.isActive;
 
   return (
-    // <div className="">Dictionary</div>
-    <div className=" h-[calc(100vh-80px)] w-full flex flex-col text-white">
-      WordStacker
-    </div>
+    <>
+      <SetPageTitle title="Word Stacker" />
+
+      <div className="h-[calc(100vh-80px)] w-full flex flex-col">
+        {/* Word Stacker content */}
+      </div>
+    </>
   );
 };
 

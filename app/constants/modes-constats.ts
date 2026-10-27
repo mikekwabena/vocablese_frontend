@@ -1,6 +1,6 @@
 import { ModeItemProps } from "../types/global.types";
 
-export const modes = [
+export const GAME_MODES = [
   {
     label: "Explore Dictionary",
     description: "Discover meanings and save new words.",

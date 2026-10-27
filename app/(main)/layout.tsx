@@ -1,27 +1,37 @@
+"use client";
+
 import { MobileHeader } from "@/components/mobile-header";
 import { Sidebar } from "@/components/sidebar";
-import { Header } from "../(marketing)/Header";
 import { Topbar } from "@/components/topbar";
+import {
+  PageTitleProvider,
+  usePageTitle,
+} from "@/components/ui/page-top-bar-context";
 
 type Props = {
   children: React.ReactNode;
 };
 
-const MainLayout = ({ children }: Props) => {
-  const title = "Your Learning Path";
+const MainLayoutContent = ({ children }: Props) => {
+  const { title, actions } = usePageTitle();
+
   return (
     <>
       <MobileHeader />
-      <Topbar title={title} className="hidden lg:flex " />
-      <Sidebar className="hidden lg:flex " />
-      {/* <main className=" lg:pl-[256px] lg:pt-20 h-full  bg-orange-300"> */}
-      {/* <main className="max-lg:pt-12  lg:pt-20 h-full flex justify-end  bg-orange-300"> */}
-      <main className="max-lg:pt-12  lg:pt-20 h-full flex justify-end  ">
-        {/* <div className="w-full lg:pl-[256px]">{children}</div> */}
+      <Topbar title={title} actions={actions} className="hidden lg:flex" />
+      <Sidebar className="hidden lg:flex" />
+
+      <main className="max-lg:pt-12 lg:pt-20 h-full flex justify-end">
         <div className="w-full lg:pl-[288px]">{children}</div>
       </main>
     </>
   );
 };
+
+const MainLayout = ({ children }: Props) => (
+  <PageTitleProvider>
+    <MainLayoutContent>{children}</MainLayoutContent>
+  </PageTitleProvider>
+);
 
 export default MainLayout;

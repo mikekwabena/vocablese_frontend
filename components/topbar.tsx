@@ -7,7 +7,7 @@ import { ClerkLoading, ClerkLoaded, UserButton } from "@clerk/nextjs";
 import { Bell, Loader } from "lucide-react";
 import { TopBarProps } from "@/app/types/global.types";
 
-export const Topbar = ({ className, title }: TopBarProps) => {
+export const Topbar = ({ title, actions, className }: TopBarProps) => {
   const hasUnreadNotifications = true;
 
   return (
@@ -20,17 +20,21 @@ export const Topbar = ({ className, title }: TopBarProps) => {
       )}
     >
       <div className="flex flex-row ">
-        <div className="flex w-4/5 ">
-          <Link href={"/journey"}>
-            <div className="h-20 pl-8 flex items-center ">
-              <h1 className="items-center text-2xl font-extrabold text-[#020203] tracking-wide">
-                {title}
-              </h1>
-            </div>
-          </Link>
+        <div className="flex w-1/5 ">
+          <div className="flex flex-row">
+            <Link href={"/journey"}>
+              <div className="h-20 pl-8 flex items-center ">
+                <h1 className="items-center text-2xl font-extrabold text-[#020203] tracking-wide">
+                  {title}
+                </h1>
+              </div>
+            </Link>
+          </div>
+          <div className="flex flex-row"></div>
         </div>
+        <div className="flex w-3/5 items-center">{actions}</div>
 
-        <div className="flex w-1/5 justify-end pr-6 ">
+        <div className="flex w-1/5 justify-end pr-6  ">
           <button
             className="relative pr-8"
             aria-label="Notifications — unread notifications"

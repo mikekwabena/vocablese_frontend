@@ -26,8 +26,10 @@ export const ModeItem = ({
       className="flex h-full w-full flex-row items-center gap-4 rounded-xl border border-[1px] p-0"
       style={{ backgroundColor: bgColor, borderColor: borderColor }}
     >
-      <div className="w-full bg-black flex">
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-4 mx-6 py-4 bg-teal-400">
+      {/* <div className="w-full bg-black flex"> */}
+      <div className="w-full  flex">
+        {/* <div className="flex min-w-0 flex-1 flex-col items-start gap-4 mx-6 py-4 bg-teal-400"> */}
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-4 mx-6 py-4 ">
           {MainGame && (
             <Badge
               variant="outline"
@@ -56,7 +58,8 @@ export const ModeItem = ({
             </Link>
           </Button>
         </div>
-        <div className="relative aspect-square w-1/3 max-w-48 shrink-0 bg-amber-400 mx-6 ">
+        {/* <div className="relative aspect-square w-1/3 max-w-48 shrink-0 bg-amber-400 mx-6 "> */}
+        <div className="relative aspect-square w-1/3 max-w-48 shrink-0  mx-6 ">
           <Image
             src={imageSrc}
             alt=""

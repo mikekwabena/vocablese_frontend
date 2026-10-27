@@ -1,3 +1,4 @@
+import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -16,10 +17,13 @@ const TrainReviewPage = async () => {
   // const isPro = !!userSubscription?.isActive;
 
   return (
-    // <div className="">Dictionary</div>
-    <div className=" h-[calc(100vh-80px)] w-full flex flex-col text-white">
-      Train Review
-    </div>
+    <>
+      <SetPageTitle title="Train Review" />
+
+      <div className="h-[calc(100vh-80px)] w-full flex flex-col">
+        {/* Train Review content */}
+      </div>
+    </>
   );
 };
 
