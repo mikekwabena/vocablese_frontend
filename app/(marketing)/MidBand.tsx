@@ -4,8 +4,8 @@ import React from "react";
 
 export const MidBand = () => {
   return (
-    <div className="midBand section">
-      <div className="max-w-screen-lg mx-auto flex items-center justify-evenly h-full">
+    <div className="section border-t-2 boreder-slate-200 bg-[#DCD8FC]">
+      <div className="max-w-screen-lg mx-auto flex items-center justify-evenly h-20">
         {/* <Button size="lg" variant="ghost" className="w-full"> */}
         <Button size="lg" variant="ghost">
           <Image

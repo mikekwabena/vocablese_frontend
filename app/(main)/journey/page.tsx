@@ -55,15 +55,12 @@ const JourneyPage = async () => {
               <div className="flex flex-row h-[calc(99%-0px)] ">
                 {/* <div className="flex flex-col justify-center w-[50%] bg-blue-700"> */}
                 <div className="flex flex-col pl-8 justify-center w-[75%]">
-                  {/* <span className="text-8xl font-extrabold">
-                  Begin your learning journey
-                </span> */}
                   <span
-                    className={`${poppins.className} text-6xl tracking-tight`}
+                    className={`${poppins.className} text-6xl tracking-tight text-[#200162] `}
                   >
                     Begin your learning journey
                   </span>
-                  <p className="text-3xl pt-4">
+                  <p className="text-3xl pt-4 text-[#200162]">
                     Discover new wor(l)ds. Build your skills. Play your way.
                   </p>
                   <Button className="w-[250px] mt-6" size="lg" variant="super">

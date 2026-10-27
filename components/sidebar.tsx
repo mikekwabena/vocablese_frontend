@@ -22,15 +22,13 @@ export const Sidebar = ({ className }: Props) => {
     >
       <Link href={"/journey"}>
         <div className="pt-8 pl-4 pb-7 flex items-center gap-x-3">
+          {/* src="/images/logo/v2/mascot-left-logo1_v2.svg" */}
           <Image
-            src="/images/logo/v2/mascot-left-logo1_v2.svg"
+            src="/images/logo/v2/vocablese-text-only.png"
             width={200}
             height={40}
             alt="Mascot"
           />
-          {/* <h1 className="text-2xl font-extrabold text-green-600 tracking-wide">
-            Vocablese
-          </h1> */}
         </div>
       </Link>
       <div className="flex flex-col gap-y-2 flex-1">

@@ -15,7 +15,7 @@ import { AppStoreButtonDefault } from "@/components/ui/mobile-app-buttons";
 
 export default function Home() {
   return (
-    <div className="mainPage">
+    <div className="mainPage w-full min-h-[500px]  h-[calc(100vh-80px)] lg:h-[88vh]">
       <div className="flex h-full w-full flex-col  lg:flex-row items-center justify-center">
         <ClerkLoading>
           <Loader className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -23,11 +23,11 @@ export default function Home() {
 
         <ClerkLoaded>
           <div className="order-1 pb-15 pt-0 lg:py-0 lg:order-none flex w-[250]w lg:w-1/5 shrink-0 flex-col items-center lg:items-start ">
-            <h1 className="max-w-[480px] min-w-[250px] text-left text-xl font-bold text-neutral-600 lg:text-4xl">
+            <h1 className="max-w-[480px] min-w-[250px] text-left text-xl font-extrabold lg:text-4xl">
               Effortless Language Learning App
             </h1>
 
-            <p className="max-w-[480px] py-4 hidden lg:flex">
+            <p className="max-w-[480px] py-4 hidden lg:flex ">
               Welcome to our innovative language learning app! With interactive
               lessons, native speaker practice, and personalized pathways,
               fluency is within reach.
@@ -41,7 +41,11 @@ export default function Home() {
                   </Button>
                 </SignUpButton>
 
-                <SignInButton mode="modal">
+                <SignInButton
+                  mode="modal"
+                  forceRedirectUrl="/journey"
+                  signUpForceRedirectUrl="/journey"
+                >
                   <Button size="lg" variant="ghost" className="w-full">
                     I already have an account
                   </Button>
@@ -61,10 +65,10 @@ export default function Home() {
             </div>
           </div>
 
-          <div className=" box-border min-h-[250px] lg:min-h-[0px] h-full w-4/5 lg:w-3/5 min-w-0 max-w-[1080px] shrink  ">
+          <div className=" box-border min-h-[350px] lg:min-h-[0px] h-full w-4/5 lg:w-3/5 min-w-0 max-w-[1080px] shrink  ">
             <div className="relative h-full w-full">
               <Image
-                src="/images/mobile preview.svg"
+                src="/images/mobile-preview_v2.svg.svg"
                 alt="Vocablese mobile app preview"
                 fill
                 className="object-contain "

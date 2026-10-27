@@ -18,7 +18,11 @@ const MainLayoutContent = ({ children }: Props) => {
   return (
     <>
       <MobileHeader />
-      <Topbar title={title} actions={actions} className="hidden lg:flex" />
+      <Topbar
+        title={title}
+        actions={actions}
+        className="hidden lg:flex text-[#200162]"
+      />
       <Sidebar className="hidden lg:flex" />
 
       <main className="max-lg:pt-12 lg:pt-20 h-full flex justify-end">

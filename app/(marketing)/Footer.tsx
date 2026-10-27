@@ -3,59 +3,55 @@ import Image from "next/image";
 
 export const Footer = () => {
   return (
-    <footer className="hidden lg:block h-18 w-full border-t-2 boreder-slate-200 p-2">
-      <div className="max-w-screen-lg mx-auto flex items-center justify-evenly h-full">
-        {/* <Button size="lg" variant="ghost" className="w-full"> */}
-        <Button size="lg" variant="ghost">
-          <Image
-            src="/images/flags/ng.svg"
-            alt="Nigeria"
-            height={32}
-            width={40}
-            className="mr-4 rounded-md"
-          />
-          Yoruba
-        </Button>
-        <Button size="lg" variant="ghost">
-          <Image
-            src="/images/flags/mw.svg"
-            alt="Chichewa"
-            height={32}
-            width={40}
-            className="mr-4 rounded-md"
-          />
-          Chichewa
-        </Button>
-        <Button size="lg" variant="ghost">
-          <Image
-            src="/images/flags/ke.svg"
-            alt="Swahili"
-            height={32}
-            width={40}
-            className="mr-4 rounded-md"
-          />
-          Swahili
-        </Button>
-        <Button size="lg" variant="ghost">
-          <Image
-            src="/images/flags/gh.svg"
-            alt="Twi"
-            height={32}
-            width={40}
-            className="mr-4 rounded-md"
-          />
-          Twi
-        </Button>
-        <Button size="lg" variant="ghost">
-          <Image
-            src="/images/flags/es.svg"
-            alt="Spanish"
-            height={32}
-            width={40}
-            className="mr-4 rounded-md"
-          />
-          Spanish
-        </Button>
+    // <footer className="hidden lg:block h-18 w-full border-t-2 boreder-slate-200 p-0 bg-[#200162]">
+    // <footer className="hidden lg:block h-100 w-full border-t-0 boreder-slate-200 p-0 bg-gradient-to-t from-[#DCD8FC] to-[#200162] ">
+    <footer className="hidden lg:block h-100 w-full border-t-0 boreder-slate-200 p-0 bg-gradient-to-t from-[#5347a3] to-[#200162] ">
+      <div className="max-w-screen-lg mx-auto flex pt-10 justify-evenly h-full">
+        <div className="flex flex-row w-full ">
+          <div className="flex w-1/4  justify-center">
+            <div className="flex flex-col gap-y-2">
+              <h2 className="text-white pb-2 text-xl font-bold">About us</h2>
+              <p className="font-bold text-[#DCD8FC]">Mission</p>
+              <p className="font-bold text-[#DCD8FC]">Team</p>
+              <p className="font-bold text-[#DCD8FC]">Contact us</p>
+            </div>
+          </div>
+          <div className="flex w-1/4  justify-center">
+            <div className="flex flex-col gap-y-2">
+              <h2 className="text-white pb-2 text-xl font-bold">Products</h2>
+              <p className="font-bold text-[#DCD8FC]">Blog</p>
+              <p className="font-bold text-[#DCD8FC]">Podcast</p>
+              <p className="font-bold text-[#DCD8FC]">Articles</p>
+              <p className="font-bold text-[#DCD8FC]">African Tutors</p>
+            </div>
+          </div>
+          <div className="flex w-1/4  justify-center">
+            <div className="flex flex-col gap-y-2">
+              <h2 className="text-white pb-2 text-xl font-bold">
+                {" "}
+                Help and support
+              </h2>
+              <p className="font-bold text-[#DCD8FC]">Vocablese FAQs</p>
+            </div>
+          </div>
+          <div className="flex w-1/4  justify-center">
+            <div className="flex flex-col gap-y-2 ">
+              <h2 className="text-white pb-2 text-xl font-bold">
+                Privacy and terms
+              </h2>
+              <p className="font-bold text-[#DCD8FC]">Community guidelines</p>
+              <p className="font-bold text-[#DCD8FC]">Terms</p>
+              <p className="font-bold text-[#DCD8FC]">Privacy</p>
+              <h2 className="pt-2 pb-2 text-white text-xl font-bold">
+                Socials
+              </h2>
+              <p className="font-bold text-[#DCD8FC]">Instagram</p>
+              <p className="font-bold text-[#DCD8FC]">TickTok</p>
+              <p className="font-bold text-[#DCD8FC]">Twitter</p>
+              <p className="font-bold text-[#DCD8FC]">Youtube</p>
+            </div>
+          </div>
+        </div>
       </div>
     </footer>
   );

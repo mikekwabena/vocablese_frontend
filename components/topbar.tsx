@@ -24,7 +24,7 @@ export const Topbar = ({ title, actions, className }: TopBarProps) => {
           <div className="flex flex-row">
             <Link href={"/journey"}>
               <div className="h-20 pl-8 flex items-center ">
-                <h1 className="items-center text-2xl font-extrabold text-[#020203] tracking-wide">
+                <h1 className="items-center text-2xl font-extrabold tracking-wide">
                   {title}
                 </h1>
               </div>
