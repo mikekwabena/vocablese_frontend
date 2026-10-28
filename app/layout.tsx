@@ -13,7 +13,7 @@ import { CLERK_CUSTOM_APPEARANCE } from "./constants/styling-constants";
 const font = Nunito({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Vocablese App",
+  title: "Vocablese",
   description: "Vocablese - Language Learning Platform",
 };
 
