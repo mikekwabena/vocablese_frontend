@@ -43,4 +43,16 @@ export const GAME_MODES = [
     badgeColor: "#6B2AD2",
     MainGame: true,
   },
+  {
+    label: "Community",
+    description:
+      "Join the community, and interact with us to help us learn together!.",
+    imageSrc: "/images/card-matcher.png",
+    buttonLabel: "Join today",
+    buttonVariant: "super" as const,
+    href: "/card-matcher",
+    bgColor: "#F3EAFE",
+    borderColor: "#AC6EF4",
+    badgeColor: "#6B2AD2",
+  },
 ] satisfies ModeItemProps[];

@@ -15,12 +15,12 @@ export const Topbar = ({ title, actions, className }: TopBarProps) => {
       className={cn(
         // "flex w-200 lg:h-16 lg:fixed left-0 top-0 right-0 px-4 border-r-2 flex-col bg-blue-500",
         // "flex w-[calc(100%-256px)] lg:h-20 lg:fixed  lg:ml-[256px] left-0 top-0 right-0 border-r-0 flex-col bg-blue-500",
-        "flex w-[calc(100%-288px)] lg:h-20 lg:fixed  lg:ml-[288px] left-0 top-0 right-0 border-b-2 flex-col ",
+        "flex w-[calc(100%-288px)] lg:h-20 lg:fixed  lg:ml-[288px] left-0 top-0 right-0 border-b-2 flex-col bg-white",
         className,
       )}
     >
       <div className="flex flex-row ">
-        <div className="flex w-1/5 ">
+        <div className="flex w-1/5  min-w-[300px]">
           <div className="flex flex-row">
             <Link href={"/journey"}>
               <div className="h-20 pl-8 flex items-center ">

@@ -1,0 +1,158 @@
+export const STYLING_CLASSES = {
+  DEFAULT_BUTTON_STYLES: `text-black font-bold py-3 px-6 md:py-4 md:px-8 border-2 border-b-4 border-gray-400 rounded-lg btn-style flex justify-center items-center`,
+  h1: ``,
+  h2: ``,
+  h3: ``,
+  h4: ``,
+};
+
+export const CLERK_CUSTOM_APPEARANCE = {
+  elements: {
+    cardBox: {
+      // width: "min(440px, 100%)",
+      width: "440px",
+      borderRadius: "24px",
+      // boxShadow: "0 20px 60px rgba(32, 1, 98, 0.15)",
+      boxShadow: "none",
+    },
+
+    card: {
+      backgroundColor: "#EAE0FF",
+      // backgroundColor: "#F9F8FE",
+      borderRadius: "24px",
+      padding: "32px",
+      // border: "1px solid #e9ddff",
+      border: "none",
+      boxShadow: "none",
+    },
+
+    headerTitle: {
+      color: "#200162",
+      fontSize: "28px",
+      fontWeight: 800,
+    },
+
+    headerSubtitle: {
+      color: "#70658a",
+      fontSize: "15px",
+    },
+
+    socialButtonsBlockButton: {
+      minHeight: "44px",
+      // border: "1px solid #ddd0f5",
+      borderRadius: "12px",
+      background: "#ffffff",
+      boxShadow: "none",
+
+      "&:hover": {
+        background: "#f5efff",
+      },
+    },
+
+    formFieldLabel: {
+      color: "#200162",
+      fontSize: "14px",
+      fontWeight: 700,
+    },
+
+    formFieldInput: {
+      minHeight: "48px",
+      borderRadius: "12px",
+      border: "1px solid #ddd0f5",
+      backgroundColor: "#faf7ff",
+      color: "#200162",
+
+      "&:focus": {
+        borderColor: "#8250df",
+        boxShadow: "0 0 0 3px rgba(130, 80, 223, 0.15)",
+      },
+    },
+
+    formButtonPrimary: {
+      minHeight: "48px",
+      borderRadius: "12px",
+      background: "#7840d8",
+      color: "#ffffff",
+      fontSize: "16px",
+      fontWeight: 800,
+      textTransform: "none",
+      boxShadow: "0 4px 0 #5423a6",
+
+      "&:hover": {
+        background: "#6930c8",
+      },
+
+      "&:active": {
+        transform: "translateY(2px)",
+        boxShadow: "0 2px 0 #5423a6",
+      },
+    },
+
+    footer: {
+      // background: "#faf7ff",
+      background: "#EAE0FF",
+      border: "none",
+    },
+
+    footerActionLink: {
+      color: "#7840d8",
+      fontWeight: 700,
+
+      "&:hover": {
+        color: "#5423a6",
+      },
+    },
+
+    formFieldAction: {
+      color: "#7840d8",
+    },
+
+    // Style Clerk's existing modal close button.
+    // modalCloseButton: {
+    //   position: "absolute",
+    //   top: "20px",
+    //   right: "20px",
+    //   width: "44px",
+    //   height: "44px",
+    //   display: "flex",
+    //   alignItems: "center",
+    //   justifyContent: "center",
+    //   borderRadius: "50%",
+    //   backgroundColor: "#ffffff",
+    //   color: "#200162",
+    //   opacity: 1,
+    //   zIndex: 20,
+
+    //   "&:hover": {
+    //     backgroundColor: "#f5efff",
+    //   },
+    // },
+
+    // Full screen
+
+    modalBackdrop: {
+      padding: "0",
+    },
+    modalContent: {
+      width: "100vw",
+      maxWidth: "none",
+      height: "100dvh",
+      maxHeight: "none",
+      margin: "0",
+      padding: "24px",
+      borderRadius: "0",
+      backgroundColor: "#eae0ff",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      overflowY: "auto",
+      boxSizing: "border-box",
+    },
+    modalCloseButton: {
+      position: "fixed",
+      top: "20px",
+      right: "20px",
+      zIndex: 10,
+    },
+  },
+};

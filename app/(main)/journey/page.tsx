@@ -16,7 +16,7 @@ import { Poppins } from "next/font/google";
 import { JourneyHero } from "@/components/journey/journey-hero";
 import { ModeItemProps } from "@/app/types/global.types";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
-import { GAME_MODES } from "@/app/constants/modes-constats";
+import { GAME_MODES } from "@/app/constants/modes-constants";
 
 import Link from "next/link";
 
@@ -42,10 +42,9 @@ const JourneyPage = async () => {
     <>
       <SetPageTitle title="Your Learning Path" />
 
-      <div className=" h-[calc(100vh-80px)] w-full flex flex-col">
-        {/* <div className="h-[calc(37.5%-0px)] w-full bg-purple-800 flex flex-col "> */}
-        <div className="h-[calc(37.5%-0px)] w-full flex flex-col ">
-          <div className="h-3/4 p-4 pb-2 ">
+      <div className="min-h-[calc(100vh-80px)] w-full flex flex-col">
+        <div className="w-full flex flex-col shrink-0 ">
+          <div className="h-[max(330px,calc((100vh-80px)*0.28125))] shrink-0 p-4 pb-2 ">
             <Card
               className="overflow-y-visible overflow-x-clip flex flex-col justify-center w-full h-full bg-cover bg-center bg-no-repeat pb-0"
               style={{
@@ -53,14 +52,13 @@ const JourneyPage = async () => {
               }}
             >
               <div className="flex flex-row h-[calc(99%-0px)] ">
-                {/* <div className="flex flex-col justify-center w-[50%] bg-blue-700"> */}
                 <div className="flex flex-col pl-8 justify-center w-[75%]">
                   <span
-                    className={`${poppins.className} text-6xl tracking-tight text-[#200162] `}
+                    className={`${poppins.className} text-2xl  xl:text-6xl lg:text-4xl tracking-tight text-[#200162] `}
                   >
                     Begin your learning journey
                   </span>
-                  <p className="text-3xl pt-4 text-[#200162]">
+                  <p className="hidden lg:flex xl:text-3xl lg:text-xl pt-4 text-[#200162]">
                     Discover new wor(l)ds. Build your skills. Play your way.
                   </p>
                   <Button className="w-[250px] mt-6" size="lg" variant="super">
@@ -69,35 +67,13 @@ const JourneyPage = async () => {
                   </Button>
                 </div>
                 <div className="w-[50%] flex-row flex justify-center ">
-                  {/* <div
-                  className="relative h-[305px] [clip-path:inset(-100vmax_-100vmax_0_-100vmax)] "
-                  ref={divRef}
-                >
-                  <Image
-                    // className="relative -top-30 h-auto w-full"
-                    className="relative -top-30 h-[500px] w-full"
-                    src="/images/journey_cockatoo_banner.png"
-                    width={400}
-                    height={400}
-                    alt="Mascot"
-                  />
-                </div> */}
                   <JourneyHero />
                 </div>
               </div>
             </Card>
           </div>
 
-          {/* <div className="flex h-1/4 p-4 pt-2">
-          <Card className="w-full h-full p-0">          
-            <div className="flex flex-row h-[calc(100%-0px)] ">
-              <div className="flex flex-col justify-center w-[33%] bg-cyan-700"></div>
-              <div className="flex flex-col justify-center w-[34%] bg-orange-500"></div>
-              <div className="flex flex-col justify-center w-[33%] bg-indigo-700"></div>
-            </div>
-          </Card>
-        </div> */}
-          <div className="flex h-1/4 p-4 pt-2">
+          <div className="hidden lg:flex h-[max(100px,calc((100vh-80px)*0.09375))] shrink-0 p-4 pt-2 ">
             <Card className="h-full w-full justify-center rounded-xl border-[1px] border-violet-200 p-0">
               <div className="flex w-full flex-row items-center divide-x divide-violet-100 [&>div]:justify-center [&>div>div:last-child]:flex-none">
                 <GoalItem
@@ -122,11 +98,9 @@ const JourneyPage = async () => {
           </div>
         </div>
 
-        {/* <div className="h-[calc(62.5%-0px)] bg-green-800 flex flex-col gap-4 p-4"> */}
-        <div className="h-[calc(62.5%-0px)]  flex flex-col gap-4 p-4">
-          {/* <h2 className="text-4xl font-bold text-white"> */}
+        <div className="min-h-[700px] flex flex-1 flex-col gap-4 p-4 ">
           <h2 className="text-4xl font-bold ">How would you like to learn?</h2>
-          <div className="grid flex-1 grid-cols-2 grid-rows-2 gap-4">
+          <div className="grid flex-1 grid-cols-1 lg:grid-cols-2 lg:grid-rows-2 gap-4">
             {modes.map((mode) => (
               <ModeItem key={mode.label} {...mode} />
             ))}

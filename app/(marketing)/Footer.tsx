@@ -5,7 +5,8 @@ export const Footer = () => {
   return (
     // <footer className="hidden lg:block h-18 w-full border-t-2 boreder-slate-200 p-0 bg-[#200162]">
     // <footer className="hidden lg:block h-100 w-full border-t-0 boreder-slate-200 p-0 bg-gradient-to-t from-[#DCD8FC] to-[#200162] ">
-    <footer className="hidden lg:block h-100 w-full border-t-0 boreder-slate-200 p-0 bg-gradient-to-t from-[#5347a3] to-[#200162] ">
+    // <footer className="hidden lg:block h-100 w-full border-t-0 boreder-slate-200 p-0 bg-gradient-to-t from-[#5347a3] to-[#200162] ">
+    <footer className="hidden lg:block h-100 w-full border-t-0 boreder-slate-200 p-0 bg-[#200162] ">
       <div className="max-w-screen-lg mx-auto flex pt-10 justify-evenly h-full">
         <div className="flex flex-row w-full ">
           <div className="flex w-1/4  justify-center">

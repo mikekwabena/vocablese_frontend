@@ -40,7 +40,7 @@ export const ModeItem = ({
               Main Game
             </Badge>
           )}
-          <h3 className="break-words text-4xl font-bold text-violet-950 ">
+          <h3 className="break-words text-4xl font-extrabold text-violet-950 ">
             {label}
           </h3>
 

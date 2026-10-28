@@ -16,7 +16,7 @@ const MarketingLayout = ({ children }: Props) => {
         {children}
       </main>
       <MidBand />
-      {/* <MarketBody /> */}
+      <MarketBody />
       <Footer />
       <SubFooter />
     </div>
