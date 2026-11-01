@@ -7,7 +7,7 @@ type Props = {
   children: React.ReactNode;
 };
 
-const MarketingLayout = ({ children }: Props) => {
+const JourneyLayout = ({ children }: Props) => {
   return (
     <div className="flex flex-col">
       <main className="flex-1 flex flex-col items-center justify-center bg-[#F9F9FE]">
@@ -17,4 +17,4 @@ const MarketingLayout = ({ children }: Props) => {
   );
 };
 
-export default MarketingLayout;
+export default JourneyLayout;

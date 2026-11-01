@@ -6,6 +6,7 @@ import { SidebarItem } from "./sidebarItem";
 import { ClerkLoading, ClerkLoaded, UserButton } from "@clerk/nextjs";
 import { Bell, Loader } from "lucide-react";
 import { TopBarProps } from "@/app/types/global.types";
+import { ThemeSelector } from "../theme/theme-selector";
 
 export const Topbar = ({ title, actions, className }: TopBarProps) => {
   const hasUnreadNotifications = true;

@@ -54,7 +54,8 @@ export const ModeItem = ({
           >
             <Link href={href}>
               {buttonLabel}
-              <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" />
+              {/* <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" /> */}
+              <span aria-hidden="true">↗</span>
             </Link>
           </Button>
         </div>

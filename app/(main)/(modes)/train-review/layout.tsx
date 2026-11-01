@@ -1,6 +1,6 @@
-import { MobileHeader } from "@/components/mobile-header";
-import { Sidebar } from "@/components/sidebar";
-import { Topbar } from "@/components/topbar";
+import { MobileHeader } from "@/components/navigation/mobile-header";
+import { Sidebar } from "@/components/navigation/sidebar";
+import { Topbar } from "@/components/navigation/topbar";
 
 type Props = {
   children: React.ReactNode;

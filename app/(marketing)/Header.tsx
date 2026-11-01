@@ -28,12 +28,18 @@ export const Header = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  //  style={{
+  //       background:
+  //         "radial-gradient(ellipse at 76% 45%, #d5c8ff 25%, transparent 48%), linear-gradient(140deg, #DCD8FC 0%, #DCD8FC 57%, #a285d4 100%)",
+  //     }}
+
   return (
+    // : "border-transparent bg-[#DCD8FC]"
     <header
       className={`sticky top-0 z-50 h-20 w-full  px-4 transition-colors duration-200 ${
         isScrolled
-          ? "border-b-2 border-slate-200 bg-[#DCD8FC] " //bg-[#DCD8FC]  bg-[#fff]  bg-[#5347a3]
-          : "border-transparent bg-[#DCD8FC]"
+          ? "border-b-2 border-slate-200 bg-[#DCD8FC]" //bg-[#DCD8FC]  bg-[#fff]  bg-[#5347a3]
+          : "border-transparent   bg-linear-[90deg,#DCD8FC_0%,#DCD8FC_90%,#D0C7F4_100%]" //bg-linear-[90deg,#DCD8FC_0%,#DCD8FC_90%,#a285d4_100%]
       }`}
     >
       <div className="mx-auto flex h-full items-center justify-between lg:max-w-screen-lg">

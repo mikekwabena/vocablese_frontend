@@ -1,7 +1,19 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { House, BookOpen, Blocks, Target, Layers } from "lucide-react";
+import {
+  House,
+  BookOpen,
+  Blocks,
+  Target,
+  Layers,
+  Trophy,
+  Medal,
+  Award,
+  Crown,
+  ListOrdered,
+  TrendingUp,
+} from "lucide-react";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -13,6 +25,12 @@ const icons = {
   blocks: Blocks,
   target: Target,
   layers: Layers,
+  trophy: Trophy,
+  medal: Medal,
+  award: Award,
+  crown: Crown,
+  listOrdered: ListOrdered,
+  trendingUp: TrendingUp,
 };
 
 type SidebarItemProps = {

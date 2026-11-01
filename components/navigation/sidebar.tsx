@@ -6,6 +6,7 @@ import { SidebarItem } from "./sidebarItem";
 import { ClerkLoading, ClerkLoaded, UserButton } from "@clerk/nextjs";
 import { Loader, Settings } from "lucide-react";
 import { House, BookOpen, Blocks, Target, Layers } from "lucide-react";
+import { SettingsMenu } from "./settings-menu";
 
 type Props = {
   className?: string;
@@ -33,32 +34,25 @@ export const Sidebar = ({ className }: Props) => {
       </Link>
       <div className="flex flex-col gap-y-2 flex-1">
         <SidebarItem label="Dashboard" href="/journey" icon="house" />
-        <SidebarItem
-          label="Explore Dictionary"
-          href="/dictionary"
-          icon="book"
-        />
+        <SidebarItem label="Card Matcher" href="/card-matcher" icon="layers" />
         <SidebarItem label="Word Stacker" href="/word-stacker" icon="blocks" />
         <SidebarItem
           label="Train & Review"
           href="/train-review"
           icon="target"
         />
-
-        <SidebarItem label="Card Matcher" href="/card-matcher" icon="layers" />
+        <SidebarItem label="LeaderBoards" href="/leaders" icon="trophy" />
+        {/* <SidebarItem label="LeaderBoards" href="/journey" icon="crown" /> */}
+        <SidebarItem
+          label="Explore Dictionary"
+          href="/dictionary"
+          icon="book"
+        />
       </div>
       <div className="p-4">
-        <div className="pb-6 pt-6 border-t-2 border-gray-200">
-          <h2 className="flex flex-row">
-            <Settings className="mr-3" /> Settings
-          </h2>
+        <div className="mt-auto border-t border-violet-200 p-3 dark:border-violet-800">
+          <SettingsMenu />
         </div>
-        {/* <ClerkLoading>
-          <Loader className="h-5 w-5 text-muted-foreground animate-spin" />
-        </ClerkLoading>
-        <ClerkLoaded>
-          <UserButton />
-        </ClerkLoaded> */}
       </div>
     </div>
   );
