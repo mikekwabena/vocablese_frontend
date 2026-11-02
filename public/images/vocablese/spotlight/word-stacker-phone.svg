@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="1120" viewBox="0 0 280 560" role="img" aria-labelledby="title">
+<title id="title">Vocablese Word Stacker preview</title>
+<defs>
+ <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c2b1f0"/><stop offset=".17" stop-color="#281d46"/><stop offset=".55" stop-color="#100c20"/><stop offset=".84" stop-color="#75618b"/><stop offset="1" stop-color="#262031"/></linearGradient>
+ <linearGradient id="header" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2e0d73"/><stop offset="1" stop-color="#24075c"/></linearGradient>
+ <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#f3edff"/></linearGradient>
+ <linearGradient id="button" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9b62ee"/><stop offset="1" stop-color="#6a31d0"/></linearGradient>
+ <clipPath id="screen"><rect x="22" y="21" width="236" height="518" rx="30"/></clipPath>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#3b147a" flood-opacity=".12"/></filter>
+</defs>
+<g font-family="Arial, sans-serif">
+<rect x="5" y="105" width="5" height="25" rx="2" fill="#6e577e"/><rect x="5" y="143" width="5" height="42" rx="2" fill="#6e577e"/><rect x="5" y="197" width="5" height="42" rx="2" fill="#6e577e"/><rect x="270" y="151" width="5" height="62" rx="2" fill="#6e577e"/>
+<rect x="8" y="6" width="264" height="548" rx="43" fill="url(#rim)" stroke="#c9b1ef" stroke-opacity=".6"/>
+<rect x="12" y="10" width="256" height="540" rx="40" fill="#0d0b14"/>
+<g clip-path="url(#screen)">
+<rect x="22" y="21" width="236" height="518" fill="#faf8ff"/>
+<rect x="22" y="21" width="236" height="91" fill="url(#header)"/>
+<text x="38" y="46" font-size="10" fill="#fff" font-weight="600" text-anchor="start">9:41</text>
+<path d="M213 38v6m4-9v9m4-12v12" stroke="white" stroke-width="2"/>
+<path d="M226 38q5-5 10 0m-8 3q3-3 6 0m-3 3h.01" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="240" y="36" width="12" height="7" rx="2" fill="none" stroke="white"/><rect x="242" y="38" width="8" height="3" rx="1" fill="white"/>
+<path d="m44 76-6 6 6 6" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/><text x="140" y="87" font-size="14" fill="#fff" font-weight="800" text-anchor="middle">WORD STACKER</text><rect x="234" y="76" width="5" height="5" rx="1" fill="#c7affe"/><rect x="241" y="76" width="5" height="5" rx="1" fill="#c7affe"/><rect x="234" y="83" width="5" height="5" rx="1" fill="#c7affe"/><rect x="241" y="83" width="5" height="5" rx="1" fill="#c7affe"/><text x="140" y="142" font-size="12" fill="#79678f" font-weight="600" text-anchor="middle">One word at a time.</text><rect x="54" y="188" width="172" height="195" rx="17" fill="#ded0f6" stroke="none" stroke-width="1"/><rect x="48" y="179" width="184" height="195" rx="17" fill="#e9ddff" stroke="none" stroke-width="1"/><g filter="url(#shadow)"><rect x="41" y="169" width="198" height="197" rx="17" fill="url(#card)" stroke="#dfd0f3" stroke-width="1"/></g><path transform="translate(218 192) scale(0.7)" d="m0-10 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z" fill="#ffcf43"/><text x="140" y="226" font-size="9" fill="#a18abf" font-weight="700" text-anchor="middle">SPANISH</text><text x="140" y="271" font-size="38" fill="#32116e" font-weight="800" text-anchor="middle">hola</text><text x="140" y="300" font-size="17" fill="#9c85b6" font-weight="500" text-anchor="middle">hello</text><g transform="translate(140 337)"><circle r="19" fill="#ede5ff"/><path d="M-9-4h5l6-5V9l-6-5h-5Z" fill="#8551de"/><path d="M7-7q8 7 0 14m-3-10q3 3 0 6" fill="none" stroke="#8551de" stroke-width="2" stroke-linecap="round"/></g><text x="140" y="408" font-size="11" fill="#8a769f" font-weight="600" text-anchor="middle">Did you know this word?</text><circle cx="90" cy="444" r="23" fill="#ff6588"/><path d="m83 437 14 14m0-14-14 14" stroke="white" stroke-width="3" stroke-linecap="round"/><circle cx="190" cy="444" r="23" fill="#38c894"/><path d="M182 445l5.0 5.0 10.0 -11.25" fill="none" stroke="white" stroke-width="2.875" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="491" font-size="10" fill="#765897" font-weight="700" text-anchor="middle">3 / 10 words</text><rect x="45" y="505" width="190" height="6" rx="3" fill="#e5dbf6" stroke="none" stroke-width="1"/><rect x="45" y="505" width="57" height="6" rx="3" fill="#9761e5" stroke="none" stroke-width="1"/>
+<rect x="105" y="526" width="70" height="4" rx="2" fill="#251439" opacity=".8"/>
+</g>
+<rect x="22" y="21" width="236" height="518" rx="30" fill="none" stroke="#a18bbd" stroke-opacity=".2"/>
+<rect x="100" y="27" width="80" height="20" rx="10" fill="#08070d"/><circle cx="167" cy="37" r="4" fill="#101120"/><circle cx="167" cy="37" r="2" fill="#17284b"/>
+</g></svg>

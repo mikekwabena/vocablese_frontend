@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="224" viewBox="0 0 160 112" role="img" aria-labelledby="title">
+<title id="title">Pink practice target with purple arrow</title>
+<defs>
+  <filter id="shadow" x="-35%" y="-35%" width="180%" height="190%"><feDropShadow dx="0" dy="4" stdDeviation="2.6" flood-color="#5e2eab" flood-opacity=".16"/></filter>
+  <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a16aff"/><stop offset=".5" stop-color="#853dff"/><stop offset="1" stop-color="#5721cf"/></linearGradient>
+  <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#49c9ff"/><stop offset=".5" stop-color="#009bff"/><stop offset="1" stop-color="#2374f4"/></linearGradient>
+  <linearGradient id="yellow" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe963"/><stop offset="1" stop-color="#ffc428"/></linearGradient>
+  <linearGradient id="pink" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff80b0"/><stop offset="1" stop-color="#ff347a"/></linearGradient>
+  <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffdf4"/><stop offset="1" stop-color="#fff0d9"/></linearGradient>
+</defs>
+<g font-family="Arial, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<ellipse cx="80" cy="58" rx="69" ry="47" fill="#f2edff"/>
+<ellipse cx="82" cy="100" rx="39" ry="4" fill="#7645c3" opacity=".14"/>
+<g filter="url(#shadow)">
+<circle cx="81" cy="65" r="34" fill="#d92e70" stroke="#34115f" stroke-width="2.4"/>
+<circle cx="80" cy="61" r="34" fill="url(#pink)" stroke="#34115f" stroke-width="2.4"/>
+<circle cx="80" cy="61" r="26.5" fill="#fff9fb"/>
+<circle cx="80" cy="61" r="18.5" fill="#ff4887"/>
+<circle cx="80" cy="61" r="10.5" fill="#fff9fb"/>
+<circle cx="80" cy="61" r="4.5" fill="#ff4887"/>
+<path d="m80 60 30-38" stroke="#32105f" stroke-width="5"/>
+<path d="m81 59 27-35" stroke="#8950e9" stroke-width="2.4"/>
+<path d="M104 29q-5-13 1-18 9-6 9 3l-4 15Z" fill="#9756f5" stroke="#381269" stroke-width="1.6"/>
+<path d="m109 29 9-13q10-4 12 1 2 5-13 13Z" fill="#7936e8" stroke="#381269" stroke-width="1.6"/>
+</g>
+<path d="m29 54-10-5m9 20-11 2" stroke="#ffcc39" stroke-width="4"/>
+</g></svg>

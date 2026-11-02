@@ -38,7 +38,7 @@ export const Header = () => {
     <header
       className={`sticky top-0 z-50 h-20 w-full  px-4 transition-colors duration-200 ${
         isScrolled
-          ? "border-b-2 border-slate-200 bg-[#DCD8FC]" //bg-[#DCD8FC]  bg-[#fff]  bg-[#5347a3]
+          ? "border-b-2 border-slate-200 bg-linear-[90deg,#DCD8FC_0%,#DCD8FC_90%,#D0C7F4_100%]" //bg-[#DCD8FC]  bg-[#fff]  bg-[#5347a3]
           : "border-transparent   bg-linear-[90deg,#DCD8FC_0%,#DCD8FC_90%,#D0C7F4_100%]" //bg-linear-[90deg,#DCD8FC_0%,#DCD8FC_90%,#a285d4_100%]
       }`}
     >

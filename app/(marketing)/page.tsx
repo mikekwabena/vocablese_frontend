@@ -13,6 +13,7 @@ import Link from "next/link";
 import "./marketing.scss";
 import { AppStoreButtonDefault } from "@/components/ui/mobile-app-buttons";
 import MarketHero from "@/components/marketing/marketing-hero";
+import MarketHeroAlt from "@/components/marketing/marketing-hero-alt";
 
 export default function Home() {
   return (
@@ -51,6 +52,7 @@ export default function Home() {
           </ClerkLoading>
 
           <MarketHero />
+
           <ClerkLoaded>
             {/* <div className="order-1 pb-15 pt-0 lg:py-0 lg:order-none flex w-[250]w lg:w-1/5 shrink-0 flex-col items-center lg:items-start bg-purple-300">
               <h1 className="max-w-[480px] min-w-[250px] text-left text-xl font-extrabold lg:text-4xl">

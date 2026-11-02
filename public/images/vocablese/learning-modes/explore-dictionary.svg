@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="224" viewBox="0 0 160 112" role="img" aria-labelledby="title">
+<title id="title">Open dictionary with pink Aa lettering</title>
+<defs>
+  <filter id="shadow" x="-35%" y="-35%" width="180%" height="190%"><feDropShadow dx="0" dy="4" stdDeviation="2.6" flood-color="#5e2eab" flood-opacity=".16"/></filter>
+  <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a16aff"/><stop offset=".5" stop-color="#853dff"/><stop offset="1" stop-color="#5721cf"/></linearGradient>
+  <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#49c9ff"/><stop offset=".5" stop-color="#009bff"/><stop offset="1" stop-color="#2374f4"/></linearGradient>
+  <linearGradient id="yellow" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe963"/><stop offset="1" stop-color="#ffc428"/></linearGradient>
+  <linearGradient id="pink" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff80b0"/><stop offset="1" stop-color="#ff347a"/></linearGradient>
+  <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffdf4"/><stop offset="1" stop-color="#fff0d9"/></linearGradient>
+</defs>
+<g font-family="Arial, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<ellipse cx="80" cy="58" rx="66" ry="47" fill="#fceffa"/>
+<ellipse cx="80" cy="99" rx="53" ry="4" fill="#7651ad" opacity=".1"/>
+<g filter="url(#shadow)">
+<path d="M16 30Q48 17 80 30Q113 17 144 30L143 95Q108 87 80 99Q50 88 18 95Z" fill="#ff3d80" stroke="#34205d" stroke-width="2.3"/>
+<path d="M21 25Q50 13 80 26V93Q51 82 22 89Z" fill="url(#paper)" stroke="#34205d" stroke-width="2"/>
+<path d="M80 26Q111 13 139 25L138 89Q108 82 80 93Z" fill="url(#paper)" stroke="#34205d" stroke-width="2"/>
+<path d="M27 31Q52 23 74 31M87 31Q111 23 133 31" fill="none" stroke="white" stroke-width="3"/>
+<path d="M80 30V89" stroke="#f2c9ae" stroke-width="2"/>
+<text x="32" y="57" font-size="24" font-weight="800" fill="#ff367c">Aa</text>
+<path d="M33 70q20-4 34 0m-34 9q20-4 34 0" fill="none" stroke="#ffb99b" stroke-width="3.5"/>
+<path d="M93 42q20-4 32 0m-32 10q20-4 32 0m-32 10q20-4 32 0m-32 15q20-4 32 0" fill="none" stroke="#ffbf9b" stroke-width="3.3"/>
+<path d="M21 28 24 88M140 29l-2 60" stroke="#fff8ee" stroke-width="1.5"/>
+<path d="M80 94v3" stroke="#34115b" stroke-width="3"/>
+</g></g></svg>

@@ -7,8 +7,8 @@ import {
 export const AppStoreButtonDefault = () => {
   return (
     <div className="flex flex-row items-center gap-3 md:flex-row">
-      <GooglePlayButton size="md" />
-      <AppStoreButton size="md" />
+      <GooglePlayButton size="lg" />
+      <AppStoreButton size="lg" />
       {/* <GalaxyStoreButton size="md" /> */}
     </div>
   );

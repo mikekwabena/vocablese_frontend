@@ -4,6 +4,9 @@ import { useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import MarketHeroAlt from "@/components/marketing/marketing-hero-alt";
+import MarketingSpotlightSection from "@/components/marketing/marketing-spotlight-section";
+import AdventureDoorwaySection from "@/components/marketing/adventure-doorway-section";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -34,8 +37,8 @@ export const MarketBody = () => {
       style={{
         position: "relative",
         isolation: "isolate",
-        // minHeight: "50vh",
-        height: "2000px",
+        // minHeight: "10vh",
+        height: "1500px",
         background: "linear-gradient(to bottom, #eae0ff, #c4b5fd, #a78bfa)",
       }}
     >
@@ -52,6 +55,9 @@ export const MarketBody = () => {
         }}
       />
       {/* Your section content goes here */}
+
+      <MarketHeroAlt />
+      {/* <AdventureDoorwaySection /> */}
     </div>
   );
 };
