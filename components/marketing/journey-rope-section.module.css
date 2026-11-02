@@ -1,0 +1,115 @@
+.section {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1120px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(3.5rem, 8vw, 7rem) clamp(1rem, 3vw, 2rem)
+    clamp(2.5rem, 5vw, 5rem);
+  background: transparent;
+}
+
+.heading {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  font-size: clamp(1.5rem, 9cqw, 5.5rem);
+  font-weight: 900;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+  text-align: center;
+}
+
+.firstLine {
+  display: block;
+}
+
+.secondLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+  column-gap: 0.18em;
+  align-items: baseline;
+  color: #8250db;
+  white-space: nowrap;
+}
+
+.before {
+  justify-self: end;
+}
+
+.with {
+  justify-self: center;
+}
+
+.after {
+  justify-self: start;
+}
+
+.word {
+  color: #ffe789;
+}
+
+.scene {
+  width: 100%;
+  min-width: 0;
+  margin-top: clamp(0.375rem, 1vw, 0.875rem);
+}
+
+.artwork {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+.start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: min(100%, 36rem);
+  min-height: 52px;
+  margin-top: clamp(0.75rem, 2vw, 1.5rem);
+  border: 2px solid #e9b82d;
+  border-radius: 999px;
+  padding: clamp(0.8rem, 1.6vw, 1.2rem) clamp(1rem, 3vw, 2rem);
+  background: linear-gradient(to bottom, #ffe789, #ffd34a);
+  box-shadow: 0 7px 0 #cf9426;
+  color: #200162;
+  font: inherit;
+  font-size: clamp(1rem, 2.6vw, 2rem);
+  font-weight: 900;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.start:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 0 #cf9426;
+}
+
+.start:active {
+  transform: translateY(5px);
+  box-shadow: 0 2px 0 #cf9426;
+}
+
+.start:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start {
+    transition: none;
+  }
+}

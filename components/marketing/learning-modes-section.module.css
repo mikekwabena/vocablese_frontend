@@ -3,8 +3,10 @@
   width: 100%;
   padding: clamp(20px, 2.2vw, 36px) clamp(20px, 5.1vw, 76px)
     clamp(20px, 2.2vw, 36px);
-  /* background: #dcd8fc; */
-  background: linear-gradient(to bottom, #dcd8fc, #ffffff);
+  background: #dcd8fc;
+  /* background: linear-gradient(to bottom, #dcd8fc, #ffffff); */
+  /* background: linear-gradient(to bottom, #dcd8fc, #200162); */
+  background: linear-gradient(to bottom, #dcd8fc, #ffffff, lab(90 7.94 -14.33));
   /* radial-gradient(ellipse at 50% 10%, #faf8ff 0%, transparent 68%), #f0ecff; */
   color: #1b0751;
   font-family: inherit;
@@ -27,7 +29,7 @@
 }
 .heading {
   margin: 0;
-  color: #1b0751;
+  color: lab(24 46.27 -66.68);
   font-size: clamp(28px, 2.5vw, 40px);
   line-height: 1.1;
   font-weight: 900;
@@ -70,8 +72,10 @@
     clamp(14px, 1.5vw, 24px);
   border: 1px solid #e4dcff;
   border-radius: clamp(11px, 1vw, 16px);
-  background: #ffffffed;
-  color: inherit;
+  /* background: #ffffffed; */
+  background: #d0bafc;
+  /* color: inherit; */
+  color: #8050e0;
   text-align: center;
   text-decoration: none;
 }

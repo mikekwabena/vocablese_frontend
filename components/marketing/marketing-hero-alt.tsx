@@ -6,6 +6,8 @@ import { ClerkLoaded, SignInButton, SignUpButton, Show } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { AppStoreButtonDefault } from "../ui/mobile-app-buttons";
+import AdventureDoorwaySection from "./adventure-doorway-section";
+import TwinBurstSection from "./twin-burst-section";
 
 const languages = [
   "Yoruba",

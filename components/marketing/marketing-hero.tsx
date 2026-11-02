@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import { ClerkLoaded, SignInButton, SignUpButton, Show } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 type ComingSoonProps = {
   mascotSrc?: string;
@@ -106,6 +107,19 @@ export default function MarketHero({
                         I Already Have An Account
                       </Button>
                     </SignInButton>
+                  </div>
+                </Show>
+
+                <Show when="signed-in">
+                  <div className="w-full max-w-[300px]">
+                    <Button
+                      size="lg"
+                      variant="super"
+                      className="w-full"
+                      asChild
+                    >
+                      <Link href="/journey">Continue Learning</Link>
+                    </Button>
                   </div>
                 </Show>
 

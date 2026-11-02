@@ -7,6 +7,8 @@ import { SubFooter } from "./SubFooter";
 import MarketingSpotlightSection from "@/components/marketing/marketing-spotlight-section";
 import LearningModesSection from "@/components/marketing/learning-modes-section";
 import AdventureDoorwaySection from "@/components/marketing/adventure-doorway-section";
+import MarketingSpotlightSectionV8 from "@/components/marketing/marketing-spotlight-section-v8";
+import JourneyRopeSection from "@/components/marketing/journey-rope-section";
 
 type Props = {
   children: React.ReactNode;
@@ -22,8 +24,9 @@ const MarketingLayout = ({ children }: Props) => {
       </main>
       <MidBand />
       {/* <LearningModesSection /> */}
-      {/* <MarketingSpotlightSection /> */}
       {/* <MarketBody /> */}
+      {/* <MarketingSpotlightSection /> */}
+      <MarketingSpotlightSectionV8 />
 
       <Footer />
       <SubFooter />

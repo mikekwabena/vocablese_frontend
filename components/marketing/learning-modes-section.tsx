@@ -51,9 +51,10 @@ const modes: {
 
 export function LearningModesSection({
   title = "Discover your way to learn",
-  subtitle = "A little curiosity. A little practice. A world of possibilities.",
+  // subtitle = "A little curiosity. A little practice. A world of possibilities.",
+  subtitle = "",
   links = {},
-  className = "",
+  className = "text-red",
 }: LearningModesSectionProps) {
   const headingId = useId();
 
