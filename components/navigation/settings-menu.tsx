@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { Monitor, Moon, Settings, Sun } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,13 +16,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export function SettingsMenu() {
-  const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
+/** Hydration changes the snapshot without an external subscription. */
+const subscribe = () => () => {};
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+export function SettingsMenu({ collapsed = false }: { collapsed?: boolean }) {
+  const { theme, setTheme } = useTheme();
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
 
   return (
     <DropdownMenu>
@@ -30,17 +30,16 @@ export function SettingsMenu() {
         render={
           <button
             type="button"
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-3
-              text-sm font-semibold text-[#200162]
-              transition-colors hover:bg-violet-100
-              focus-visible:outline-none focus-visible:ring-2
-              focus-visible:ring-violet-500
-              dark:text-violet-100 dark:hover:bg-violet-900/50"
+            title={collapsed ? "Settings" : undefined}
+            className={cn(
+              "flex w-full items-center gap-3 rounded-lg py-3 text-sm font-semibold text-[#200162] transition-colors hover:bg-violet-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 dark:text-violet-100 dark:hover:bg-violet-900/50",
+              collapsed ? "justify-center" : "px-3",
+            )}
           />
         }
       >
         <Settings className="size-5" aria-hidden="true" />
-        <span>Settings</span>
+        <span className={collapsed ? "sr-only" : undefined}>Settings</span>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent

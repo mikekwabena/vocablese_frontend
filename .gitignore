@@ -12,6 +12,13 @@
 
 # testing
 /coverage
+__tests__/
+*.test.[jt]s
+*.test.[jt]sx
+*.test.[cm][jt]s
+*.spec.[jt]s
+*.spec.[jt]sx
+*.spec.[cm][jt]s
 
 # next.js
 /.next/
@@ -23,6 +30,9 @@
 # misc
 .DS_Store
 *.pem
+/AGENTS.md
+/CHANGE_REPORT.txt
+/FULL_CHANGE_REPORT.txt
 
 # debug
 npm-debug.log*

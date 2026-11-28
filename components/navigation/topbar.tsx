@@ -1,12 +1,9 @@
 import { cn } from "@/lib/utils";
-import Image from "next/image";
 import Link from "next/link";
-import { SidebarItem } from "./sidebarItem";
 
 import { ClerkLoading, ClerkLoaded, UserButton } from "@clerk/nextjs";
 import { Bell, Loader } from "lucide-react";
-import { TopBarProps } from "@/app/types/global.types";
-import { ThemeSelector } from "../theme/theme-selector";
+import type { TopBarProps } from "@/app/types/global.types";
 
 export const Topbar = ({ title, actions, className }: TopBarProps) => {
   const hasUnreadNotifications = true;
@@ -14,9 +11,7 @@ export const Topbar = ({ title, actions, className }: TopBarProps) => {
   return (
     <div
       className={cn(
-        // "flex w-200 lg:h-16 lg:fixed left-0 top-0 right-0 px-4 border-r-2 flex-col bg-blue-500",
-        // "flex w-[calc(100%-256px)] lg:h-20 lg:fixed  lg:ml-[256px] left-0 top-0 right-0 border-r-0 flex-col bg-blue-500",
-        "flex w-[calc(100%-288px)] lg:h-20 lg:fixed  lg:ml-[288px] left-0 top-0 right-0 border-b-2 flex-col bg-white",
+        "flex flex-col border-b-2 bg-white lg:fixed lg:top-0 lg:right-0 lg:h-20",
         className,
       )}
     >

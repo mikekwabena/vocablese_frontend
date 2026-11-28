@@ -1,0 +1,318 @@
+<div id="journey-sidebar-preview" data-collapsed="true">
+  <aside id="journey-preview-navigation" aria-label="Journey sidebar">
+    <div class="sidebar-header">
+      <span class="wordmark">VOCABLESE</span>
+      <button type="button" class="sidebar-toggle" aria-label="Expand sidebar" aria-expanded="false" aria-controls="journey-preview-navigation" data-tooltip="Expand sidebar" data-tooltip-placement="right">
+        <span class="expand-icon"><i data-lucide="panel-left-open" aria-hidden="true"></i></span>
+        <span class="collapse-icon"><i data-lucide="panel-left-close" aria-hidden="true"></i></span>
+      </button>
+    </div>
+    <nav aria-label="Primary navigation">
+      <ul>
+        <li class="sidebar-item current" aria-current="page" data-label="Dashboard" data-tooltip="Dashboard" data-tooltip-placement="right"><i data-lucide="house" aria-hidden="true"></i><span class="sidebar-label">Dashboard</span></li>
+        <li class="sidebar-item" data-label="Card Matcher" data-tooltip="Card Matcher" data-tooltip-placement="right"><i data-lucide="layers" aria-hidden="true"></i><span class="sidebar-label">Card Matcher</span></li>
+        <li class="sidebar-item" data-label="Word Stacker" data-tooltip="Word Stacker" data-tooltip-placement="right"><i data-lucide="blocks" aria-hidden="true"></i><span class="sidebar-label">Word Stacker</span></li>
+        <li class="sidebar-item" data-label="Train &amp; Review" data-tooltip="Train &amp; Review" data-tooltip-placement="right"><i data-lucide="target" aria-hidden="true"></i><span class="sidebar-label">Train &amp; Review</span></li>
+        <li class="sidebar-item" data-label="LeaderBoards" data-tooltip="LeaderBoards" data-tooltip-placement="right"><i data-lucide="trophy" aria-hidden="true"></i><span class="sidebar-label">LeaderBoards</span></li>
+        <li class="sidebar-item" data-label="Explore Dictionary" data-tooltip="Explore Dictionary" data-tooltip-placement="right"><i data-lucide="book-open" aria-hidden="true"></i><span class="sidebar-label">Explore Dictionary</span></li>
+      </ul>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-item" data-label="Settings" data-tooltip="Settings" data-tooltip-placement="right"><i data-lucide="settings" aria-hidden="true"></i><span class="sidebar-label">Settings</span></div>
+    </div>
+  </aside>
+  <div class="journey-main">
+    <header class="journey-header">
+      <h1>Your Learning Path</h1>
+      <div class="account" aria-hidden="true"><i data-lucide="bell"></i><span class="avatar"><i data-lucide="user-round"></i></span></div>
+    </header>
+    <div class="journey-body">
+      <main>
+        <section class="journey-hero" aria-label="Start your learning journey">
+          <div class="hero-copy">
+            <h2>Begin your learning journey</h2>
+            <p>Discover new wor(l)ds. Build your skills. Play your way.</p>
+            <span class="hero-action">Play Card Matcher <i data-lucide="arrow-right" aria-hidden="true"></i></span>
+          </div>
+          <div class="word-cards" aria-hidden="true">
+            <span>hola</span><span>amigo</span><span>viajar</span>
+          </div>
+        </section>
+        <dl class="journey-progress">
+          <div><i data-lucide="goal" aria-hidden="true"></i><div><dt>Your first goal</dt><dd>Learn 5 words</dd></div></div>
+          <div><i data-lucide="book-open" aria-hidden="true"></i><div><dt>Words learned</dt><dd>0</dd></div></div>
+          <div><i data-lucide="flame" aria-hidden="true"></i><div><dt>Daily streak</dt><dd>Start today</dd></div></div>
+        </dl>
+        <h2 class="learning-heading">How would you like to learn?</h2>
+        <div class="modes">
+          <article class="mode dictionary"><div><h3>Explore Dictionary</h3><p>Discover meanings and save new words.</p></div><i data-lucide="book-open" aria-hidden="true"></i></article>
+          <article class="mode stacker"><div><h3>Word Stacker</h3><p>Build your vocabulary, one word at a time.</p></div><i data-lucide="blocks" aria-hidden="true"></i></article>
+          <article class="mode practice"><div><h3>Train &amp; Review</h3><p>Strengthen your memory with focused practice.</p></div><i data-lucide="target" aria-hidden="true"></i></article>
+          <article class="mode matcher"><div><h3>Card Matcher</h3><p>Match words and meanings. Make them stick.</p></div><i data-lucide="layers" aria-hidden="true"></i></article>
+        </div>
+      </main>
+      <aside class="journey-insights" aria-label="Height Velocity">Height Velocity</aside>
+    </div>
+  </div>
+</div>
+<style>
+  #journey-sidebar-preview {
+    --ink: light-dark(#24086b, #f0e8ff);
+    --muted-ink: light-dark(#526481, #b7b4cc);
+    --canvas: light-dark(#f6f5fb, #1c142e);
+    --sidebar: light-dark(#f7f5fc, #241a37);
+    --surface: light-dark(#fff, #2a203f);
+    --line: light-dark(#e4ddf2, #433455);
+    --accent: light-dark(#5846f8, #ac9aff);
+    --active-ink: light-dark(#0077a9, #9cdcff);
+    --active-fill: light-dark(#d4edfc, #1e3b5c);
+    --active-line: light-dark(#77d0f7, #406d91);
+    display: grid;
+    grid-template-columns: 196px minmax(0, 1fr);
+    min-block-size: 470px;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  #journey-sidebar-preview[data-collapsed="true"] { grid-template-columns: 68px minmax(0, 1fr); }
+  #journey-sidebar-preview *, #journey-sidebar-preview *::before, #journey-sidebar-preview *::after { box-sizing: border-box; }
+  #journey-sidebar-preview h1, #journey-sidebar-preview h2, #journey-sidebar-preview h3, #journey-sidebar-preview p { margin: 0; color: inherit; }
+  #journey-preview-navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 10px 12px;
+    background: var(--sidebar);
+    border-inline-end: 1px solid var(--line);
+  }
+  #journey-sidebar-preview .sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    min-height: 57px;
+  }
+  #journey-sidebar-preview .wordmark { font-size: 16px; font-weight: 950; letter-spacing: -0.055em; padding-inline-start: 4px; }
+  #journey-sidebar-preview .sidebar-toggle {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 44px;
+    flex: none;
+    padding: 0;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+  }
+  #journey-sidebar-preview .sidebar-toggle:hover { background: var(--active-fill); }
+  #journey-sidebar-preview .sidebar-toggle span { display: flex; align-items: center; justify-content: center; }
+  #journey-sidebar-preview .sidebar-toggle svg, #journey-sidebar-preview .sidebar-item svg { flex: none; width: 20px; height: 20px; }
+  #journey-sidebar-preview .sidebar-toggle .expand-icon { display: none; }
+  #journey-sidebar-preview[data-collapsed="true"] .sidebar-toggle .expand-icon { display: flex; }
+  #journey-sidebar-preview[data-collapsed="true"] :is(.wordmark, .sidebar-toggle .collapse-icon) { display: none; }
+  #journey-sidebar-preview[data-collapsed="true"] .sidebar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #journey-sidebar-preview[data-collapsed="true"] :is(.sidebar-header, .sidebar-item) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  #journey-sidebar-preview nav ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+  #journey-sidebar-preview .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 3px 9px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--muted-ink);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  #journey-sidebar-preview .sidebar-item.current {
+    background: var(--active-fill);
+    border-color: var(--active-line);
+    color: var(--active-ink);
+  }
+  #journey-sidebar-preview .sidebar-footer { margin-block-start: auto; border-block-start: 1px solid var(--line); padding-block-start: 6px; }
+  #journey-sidebar-preview .journey-main { min-width: 0; }
+  #journey-sidebar-preview .journey-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 56px;
+    padding: 8px 17px;
+    background: var(--surface);
+    border-block-end: 1px solid var(--line);
+  }
+  #journey-sidebar-preview .journey-header h1 { font-size: 16px; font-weight: 800; }
+  #journey-sidebar-preview .account { display: flex; align-items: center; gap: 11px; }
+  #journey-sidebar-preview .account svg { width: 17px; height: 17px; }
+  #journey-sidebar-preview .avatar {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    color: light-dark(#fff, #241a37);
+    background: var(--accent);
+    border-radius: 50%;
+  }
+  #journey-sidebar-preview .journey-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(124px, 20%);
+    align-items: start;
+  }
+  #journey-sidebar-preview .journey-body main { min-width: 0; padding: 10px; }
+  #journey-sidebar-preview .journey-insights {
+    padding: 10px 8px;
+    text-align: center;
+    background: var(--surface);
+    border-block-end: 1px solid var(--line);
+    color: var(--muted-ink);
+    font-size: 12px;
+    font-weight: 650;
+  }
+  #journey-sidebar-preview .journey-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 9px;
+    min-height: 153px;
+    padding: 17px;
+    overflow: hidden;
+    border-radius: 11px;
+    background:
+      radial-gradient(ellipse at 90% 104%, light-dark(#c4b7fa, #594181) 0%, transparent 56%),
+      light-dark(#ded2fc, #392958);
+  }
+  #journey-sidebar-preview .hero-copy { min-width: 0; }
+  #journey-sidebar-preview .hero-copy h2 { font-size: clamp(18px, 3vw, 31px); font-weight: 900; letter-spacing: -0.035em; line-height: 1.1; }
+  #journey-sidebar-preview .hero-copy p { margin-block-start: 7px; font-size: 13px; }
+  #journey-sidebar-preview .hero-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-block-start: 13px;
+    padding: 7px 10px;
+    color: light-dark(#fff, #241a37);
+    background: var(--accent);
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 750;
+  }
+  #journey-sidebar-preview .hero-action svg { width: 14px; height: 14px; flex: none; }
+  #journey-sidebar-preview .word-cards { display: flex; align-items: end; padding-inline-end: 4px; }
+  #journey-sidebar-preview .word-cards span {
+    display: grid;
+    place-items: center;
+    height: 61px;
+    padding: 0 8px;
+    margin-inline-start: -4px;
+    background: light-dark(#fffaed, #302542);
+    border: 1px solid light-dark(#a58bd8, #9f81cf);
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 850;
+  }
+  #journey-sidebar-preview .word-cards span:first-child { transform: translateY(9px) rotate(-12deg); }
+  #journey-sidebar-preview .word-cards span:last-child { transform: translateY(9px) rotate(12deg); }
+  #journey-sidebar-preview .journey-progress {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 9px 0 13px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface);
+  }
+  #journey-sidebar-preview .journey-progress > div { display: flex; align-items: center; gap: 7px; padding: 8px; }
+  #journey-sidebar-preview .journey-progress > div + div { border-inline-start: 1px solid var(--line); }
+  #journey-sidebar-preview .journey-progress svg { flex: none; width: 17px; height: 17px; color: var(--accent); }
+  #journey-sidebar-preview .journey-progress dt, #journey-sidebar-preview .journey-progress dd { margin: 0; }
+  #journey-sidebar-preview .journey-progress dt { font-size: 11px; }
+  #journey-sidebar-preview .journey-progress dd { font-size: 12px; font-weight: 750; }
+  #journey-sidebar-preview .learning-heading { margin-block-end: 8px; font-size: 17px; font-weight: 800; }
+  #journey-sidebar-preview .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #journey-sidebar-preview .mode {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 75px;
+    padding: 10px;
+    border: 1px solid var(--mode-line);
+    border-radius: 9px;
+    background: var(--mode-fill);
+  }
+  #journey-sidebar-preview .mode h3 { font-size: 14px; font-weight: 800; }
+  #journey-sidebar-preview .mode p { margin-block-start: 4px; font-size: 12px; }
+  #journey-sidebar-preview .mode svg { flex: none; width: 22px; height: 22px; color: var(--mode-icon); }
+  #journey-sidebar-preview .dictionary { --mode-fill: light-dark(#edf8ff, #213443); --mode-line: light-dark(#c7e6fa, #395a74); --mode-icon: light-dark(#0078ba, #84cdff); }
+  #journey-sidebar-preview .stacker { --mode-fill: light-dark(#fff6e9, #392e27); --mode-line: light-dark(#f4dcc0, #624833); --mode-icon: light-dark(#a75900, #ffc27c); }
+  #journey-sidebar-preview .practice { --mode-fill: light-dark(#ecfaf6, #213733); --mode-line: light-dark(#bce8db, #365a50); --mode-icon: light-dark(#00856c, #85e3c9); }
+  #journey-sidebar-preview .matcher { --mode-fill: light-dark(#f3ebfd, #352747); --mode-line: light-dark(#deccf6, #523d70); --mode-icon: light-dark(#6633b4, #c7a6ff); }
+  @media (max-width: 740px) {
+    #journey-sidebar-preview .journey-body { grid-template-columns: minmax(0, 1fr); }
+    #journey-sidebar-preview .journey-insights { display: none; }
+  }
+  @media (max-width: 520px) {
+    #journey-sidebar-preview { grid-template-columns: 136px minmax(0, 1fr); }
+    #journey-sidebar-preview[data-collapsed="true"] { grid-template-columns: 58px minmax(0, 1fr); }
+    #journey-preview-navigation { padding-inline: 6px; }
+    #journey-sidebar-preview .wordmark { padding: 0; font-size: 13px; }
+    #journey-sidebar-preview .sidebar-item { padding-inline: 4px; gap: 6px; }
+    #journey-sidebar-preview .journey-header { padding-inline: 10px; }
+    #journey-sidebar-preview .journey-body main { padding: 8px; }
+    #journey-sidebar-preview .journey-hero { padding: 12px; }
+    #journey-sidebar-preview :is(.word-cards, .account, .mode svg) { display: none; }
+    #journey-sidebar-preview :is(.journey-progress, .modes) { grid-template-columns: minmax(0, 1fr); }
+    #journey-sidebar-preview .journey-progress > div + div { border-inline-start: 0; border-block-start: 1px solid var(--line); }
+  }
+</style>
+<script>
+  (() => {
+    const root = document.getElementById("journey-sidebar-preview");
+    const toggle = root.querySelector(".sidebar-toggle");
+    const items = root.querySelectorAll("[data-label]");
+    let collapsed = true;
+
+    function render() {
+      const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
+      root.dataset.collapsed = String(collapsed);
+      toggle.setAttribute("aria-expanded", String(!collapsed));
+      toggle.setAttribute("aria-label", label);
+      toggle.setAttribute("data-tooltip", label);
+
+      for (const item of items) {
+        if (collapsed) item.setAttribute("data-tooltip", item.dataset.label);
+        else item.removeAttribute("data-tooltip");
+      }
+    }
+
+    function restore(state) {
+      collapsed = state?.modelContent?.collapsed !== false;
+      render();
+    }
+
+    toggle.addEventListener("click", () => {
+      collapsed = !collapsed;
+      render();
+      window.openai?.setWidgetState?.({ modelContent: { collapsed } })?.catch(() => {});
+    });
+    window.addEventListener("openai:set_globals", (event) => {
+      const globals = event.detail?.globals;
+      if (globals && "widgetState" in globals) restore(globals.widgetState);
+    });
+
+    restore(window.openai?.widgetState);
+  })();
+</script>

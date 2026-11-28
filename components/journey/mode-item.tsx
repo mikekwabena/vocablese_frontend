@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +22,7 @@ export const ModeItem = ({
 }: ModeItemProps) => {
   return (
     <div
-      className="flex h-full w-full flex-row items-center gap-4 rounded-xl border border-[1px] p-0"
+      className="flex h-full w-full flex-row items-center gap-4 rounded-xl border border-[1px] p-0 shadow-elevation-8 hover:shadow-journey-card-hover motion-safe:transition-shadow motion-safe:duration-150"
       style={{ backgroundColor: bgColor, borderColor: borderColor }}
     >
       {/* <div className="w-full bg-black flex"> */}
@@ -54,7 +53,6 @@ export const ModeItem = ({
           >
             <Link href={href}>
               {buttonLabel}
-              {/* <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" /> */}
               <span aria-hidden="true">↗</span>
             </Link>
           </Button>

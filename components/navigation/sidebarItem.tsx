@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   House,
   BookOpen,
@@ -38,6 +39,7 @@ type SidebarItemProps = {
   href: string;
   icon?: keyof typeof icons;
   iconSrc?: string;
+  collapsed?: boolean;
 };
 
 export const SidebarItem = ({
@@ -45,6 +47,7 @@ export const SidebarItem = ({
   href,
   icon,
   iconSrc,
+  collapsed = false,
 }: SidebarItemProps) => {
   const pathname = usePathname();
 
@@ -56,17 +59,34 @@ export const SidebarItem = ({
   return (
     <Button
       variant={active ? "sidebarOutline" : "sidebar"}
-      className="h-[52px] justify-start"
+      className={cn(
+        "h-[52px] shrink-0 focus-visible:outline-offset-[-3px] focus-visible:outline-sky-600",
+        collapsed ? "justify-center gap-0 px-0 has-[>svg]:px-0" : "justify-start",
+      )}
       asChild
     >
-      <Link href={href} aria-current={active ? "page" : undefined}>
+      <Link
+        href={href}
+        aria-current={active ? "page" : undefined}
+        title={collapsed ? label : undefined}
+      >
         {Icon ? (
-          <Icon className="mr-5 !h-8 !w-8 shrink-0" strokeWidth={2} />
+          <Icon
+            className={cn("size-8 shrink-0", !collapsed && "mr-5")}
+            strokeWidth={2}
+            aria-hidden="true"
+          />
         ) : iconSrc ? (
-          <Image src={iconSrc} alt="" className="mr-5" height={32} width={32} />
+          <Image
+            src={iconSrc}
+            alt=""
+            className={collapsed ? undefined : "mr-5"}
+            height={32}
+            width={32}
+          />
         ) : null}
 
-        {label}
+        <span className={collapsed ? "sr-only" : undefined}>{label}</span>
       </Link>
     </Button>
   );
