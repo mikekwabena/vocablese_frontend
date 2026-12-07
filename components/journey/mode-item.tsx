@@ -6,24 +6,21 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Star } from "lucide-react";
-import { ModeItemProps } from "@/app/types/global.types";
+import type { ModeItemProps } from "@/app/types/global.types";
 
 export const ModeItem = ({
   label,
   description,
   imageSrc,
   buttonLabel,
-  buttonVariant = "super",
   href,
-  bgColor,
-  borderColor,
-  badgeColor,
+  tone,
   MainGame,
 }: ModeItemProps) => {
   return (
     <div
-      className="flex h-full w-full flex-row items-center gap-4 rounded-xl border border-[1px] p-0 shadow-elevation-8 hover:shadow-journey-card-hover motion-safe:transition-shadow motion-safe:duration-150"
-      style={{ backgroundColor: bgColor, borderColor: borderColor }}
+      data-mode-tone={tone}
+      className="flex h-full w-full flex-row items-center gap-4 rounded-xl border border-[color:var(--mode-border)] bg-[color:var(--mode-surface)] p-0 shadow-elevation-8 hover:shadow-journey-card-hover motion-safe:transition-shadow motion-safe:duration-150"
     >
       {/* <div className="w-full bg-black flex"> */}
       <div className="w-full  flex">
@@ -32,24 +29,23 @@ export const ModeItem = ({
           {MainGame && (
             <Badge
               variant="outline"
-              className="flex items-center gap-1 rounded-full px-3 py-4 text-lg text-white"
-              style={{ backgroundColor: badgeColor }}
+              className="flex items-center gap-1 rounded-full border-transparent bg-[color:var(--mode-action)] px-3 py-4 text-lg text-[color:var(--mode-action-foreground)]"
             >
               <Star className="!h-24 !w-24 shrink-0" fill="currentColor" />
               Main Game
             </Badge>
           )}
-          <h3 className="break-words text-4xl font-extrabold text-violet-950 ">
+          <h3 className="break-words text-4xl font-extrabold text-foreground">
             {label}
           </h3>
 
-          <p>{description}</p>
+          <p className="text-muted-foreground">{description}</p>
 
           <Button
             className="w-[250px]"
             asChild
             size="lg"
-            variant={buttonVariant}
+            variant="learningAction"
           >
             <Link href={href}>
               {buttonLabel}

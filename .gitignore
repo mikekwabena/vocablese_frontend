@@ -31,8 +31,7 @@ __tests__/
 .DS_Store
 *.pem
 /AGENTS.md
-/CHANGE_REPORT.txt
-/FULL_CHANGE_REPORT.txt
+/.content_agent/
 
 # debug
 npm-debug.log*

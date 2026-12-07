@@ -1,3 +1,124 @@
+@use "sass:list";
+
 .cl-footerItem {
   display: none !important;
+}
+
+/* Keep the account modal scrollable when its content exceeds the viewport. */
+.cl-modalContent:has(.cl-userProfile-root) {
+  align-items: safe center;
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+}
+
+/* Give the account modal room for navigation and account details. */
+.cl-modalContent .cl-userProfile-root {
+  width: min(100%, 52.5rem);
+  min-width: 0;
+}
+
+.cl-modalContent .cl-userProfile-root .cl-cardBox {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cl-modalContent .cl-userProfile-root :is(.cl-scrollBox, .cl-pageScrollBox) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Training map layers, checkpoint sprites, and their interactive states. */
+.training-pathway {
+  --training-sprite: url("/images/sections/training/1f63b645-f3a0-4040-9d76-db4a9bcc18b6.png");
+  --training-sprite-unit: clamp(0.41px, 0.13vw, 0.6px);
+  block-size: clamp(15rem, calc(100dvh - 12rem), 50rem);
+  scrollbar-color: var(--mode-action) var(--accent);
+}
+
+.training-checkpoint[data-side="left"] {
+  translate: clamp(-4.5rem, -9vw, -1.75rem) 0;
+}
+
+.training-checkpoint[data-side="right"] {
+  translate: clamp(1.75rem, 9vw, 4.5rem) 0;
+}
+
+.training-stone {
+  inline-size: calc(244 * var(--training-sprite-unit));
+  block-size: calc(136 * var(--training-sprite-unit));
+}
+
+.training-stone[data-checkpoint="0"] {
+  padding-block-end: calc(12 * var(--training-sprite-unit));
+  border: 1px solid #55739b;
+  background: radial-gradient(
+    ellipse at 34% 24%,
+    #deefff,
+    #accded 60%,
+    #7ca2cb
+  );
+  box-shadow:
+    inset 0 2px #e7f3ffbf,
+    inset 0 calc(-12 * var(--training-sprite-unit)) #4a6e9c99,
+    0 3px 5px #1c352b55;
+  color: #163c66;
+  font-size: calc(78 * var(--training-sprite-unit));
+}
+
+.training-stone:not([data-checkpoint="0"]),
+.training-star {
+  background-image: var(--training-sprite);
+  background-repeat: no-repeat;
+  background-size: calc(1536 * var(--training-sprite-unit))
+    calc(1024 * var(--training-sprite-unit));
+}
+
+.training-stone:not([data-checkpoint="0"]) {
+  background-position: calc(
+      -1 * var(--training-sprite-unit) * var(--training-art-x)
+    )
+    calc(-1 * var(--training-sprite-unit) * var(--training-art-y));
+}
+
+$training-stone-crops:
+  (82 707), (435 707), (795 706), (1158 704), (1034 423), (639 423), (240 423),
+  (258 156), (660 156), (1056 156);
+
+@for $index from 1 through list.length($training-stone-crops) {
+  $crop: list.nth($training-stone-crops, $index);
+
+  .training-stone[data-checkpoint="#{$index}"] {
+    --training-art-x: #{list.nth($crop, 1)};
+    --training-art-y: #{list.nth($crop, 2)};
+  }
+}
+
+.training-star {
+  inline-size: calc(53 * var(--training-sprite-unit));
+  block-size: calc(51 * var(--training-sprite-unit));
+  background-position: calc(-353 * var(--training-sprite-unit))
+    calc(-100 * var(--training-sprite-unit));
+
+  &:nth-child(2) {
+    translate: 0 -0.22rem;
+  }
+
+  &[data-earned="true"] {
+    background-position: calc(-179 * var(--training-sprite-unit))
+      calc(-652 * var(--training-sprite-unit));
+  }
+}
+
+.training-checkpoint[aria-current="step"] .training-stone {
+  outline: 2px solid #fff4ff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #6d3b96b0;
+}
+
+.training-checkpoint[aria-current="step"] .training-stone[data-checkpoint="0"] {
+  outline-color: #e8f6ff;
+  box-shadow:
+    0 0 0 6px #315e8fa8,
+    inset 0 calc(-12 * var(--training-sprite-unit)) #4a6e9c99;
 }

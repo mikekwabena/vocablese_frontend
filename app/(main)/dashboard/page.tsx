@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, ArrowRight } from "lucide-react";
-import Image from "next/image";
+import { Card } from "@/components/ui/card";
+import { ArrowRight } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { ModeItem } from "@/components/journey/mode-item";
@@ -9,19 +8,15 @@ import { GoalItem } from "@/components/journey/goal-item";
 
 // import { Promo } from "@/components/promo";
 // import { Quests } from "@/components/quests";
-// import { FeedWrapper } from "@/components/feed-wrapper";
 // import { UserProgress } from "@/components/user-progress";
 // import { StickyWrapper } from "@/components/sticky-wrapper";
 import { Poppins } from "next/font/google";
 import { JourneyHero } from "@/components/journey/journey-hero";
-import { ModeItemProps } from "@/app/types/global.types";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 import { GAME_MODES } from "@/app/constants/modes-constants";
 
 import Link from "next/link";
-import { FeedWrapper } from "@/components/feed-wrapper";
-import { Header } from "../learn/header";
-import { Unit } from "../learn/unit";
+import { DashboardFeed } from "@/components/feed-wrapper";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -29,7 +24,7 @@ const poppins = Poppins({
   display: "swap",
 });
 
-const JourneyPage = async () => {
+const DashboardPage = async () => {
   const modes = GAME_MODES;
 
   // if (!userProgress || !userProgress.activeCourse) {
@@ -43,34 +38,35 @@ const JourneyPage = async () => {
 
   return (
     <>
-      <SetPageTitle title="Your Learning Path" />
-      <div className="flex flex-row w-full">
-        <div className="min-h-[calc(100vh-80px)] w-[70%] flex flex-col  ">
+      <SetPageTitle title="Dashboard" />
+      <div className="grid w-full grid-cols-1 xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]">
+        <div className="flex min-h-[calc(100vh-80px)] min-w-0 flex-col">
           <div className="w-full flex flex-col shrink-0 ">
             <div className="h-[max(330px,calc((100vh-80px)*0.28125))] shrink-0 p-4 pb-2 ">
-              <Card
-                className="overflow-y-visible overflow-x-clip flex flex-col justify-center w-full h-full bg-cover bg-center bg-no-repeat pb-0"
-                style={{
-                  backgroundImage: "url('/images/journery_banner_v1.png')",
-                }}
-              >
+              <Card className="flex h-full w-full flex-col justify-center overflow-x-clip overflow-y-visible bg-[color:var(--journey-hero-surface)] bg-[image:var(--journey-hero-image)] bg-cover bg-center bg-no-repeat pb-0">
                 <div className="flex flex-row h-[calc(99%-0px)] ">
                   <div className="flex flex-col pl-8 justify-center w-[75%]">
                     <span
-                      className={`${poppins.className} text-2xl  xl:text-6xl lg:text-4xl tracking-tight text-[#200162] `}
+                      className={`${poppins.className} text-2xl tracking-tight text-foreground lg:text-4xl xl:text-6xl`}
                     >
                       Begin your learning journey
                     </span>
-                    <p className="hidden lg:flex xl:text-3xl lg:text-xl pt-4 text-[#200162]">
+                    <p className="hidden pt-4 text-foreground lg:flex lg:text-xl xl:text-3xl">
                       Discover new wor(l)ds. Build your skills. Play your way.
                     </p>
                     <Button
                       className="w-[250px] mt-6"
                       size="lg"
-                      variant="super"
+                      variant="learningAction"
+                      asChild
                     >
-                      <Link href="/card-matcher">Play Card Matcher</Link>
-                      <ArrowRight className="h-5 w-5 stroke-2 text-white-900" />
+                      <Link href="/card-matcher">
+                        Play Card Matcher
+                        <ArrowRight
+                          className="size-5 stroke-2"
+                          aria-hidden="true"
+                        />
+                      </Link>
                     </Button>
                   </div>
                   <div className="w-[50%] flex-row flex justify-center ">
@@ -81,8 +77,8 @@ const JourneyPage = async () => {
             </div>
 
             <div className="hidden lg:flex h-[max(100px,calc((100vh-80px)*0.09375))] shrink-0 p-4 pt-2 ">
-              <Card className="h-full w-full justify-center rounded-xl border-[1px] border-violet-200 p-0">
-                <div className="flex w-full flex-row items-center divide-x divide-violet-100 [&>div]:justify-center [&>div>div:last-child]:flex-none">
+              <Card className="h-full w-full justify-center rounded-xl border border-border p-0">
+                <div className="flex w-full flex-row items-center divide-x divide-border [&>div]:justify-center [&>div>div:last-child]:flex-none">
                   <GoalItem
                     imageSrc="/images/goal-target.png"
                     header="Your first goal"
@@ -116,26 +112,10 @@ const JourneyPage = async () => {
             </div>
           </div>
         </div>
-        <div className="w-[30%] ">
-          <FeedWrapper>
-            <Header title="Height Velocity " />
-            {/* {units.map((unit) => (
-          <div key={unit.id} className="mb-10">
-            <Unit
-              id={unit.id}
-              order={unit.order}
-              description={unit.description}
-              title={unit.title}
-              lessons={unit.lessons}
-
-            />
-          </div>
-        ))} */}
-          </FeedWrapper>
-        </div>
+        <DashboardFeed />
       </div>
     </>
   );
 };
 
-export default JourneyPage;
+export default DashboardPage;

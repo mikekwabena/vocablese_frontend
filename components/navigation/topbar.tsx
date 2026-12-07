@@ -1,3 +1,4 @@
+import { DASHBOARD_PATH } from "@/app/constants/modes-constants";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
@@ -11,14 +12,14 @@ export const Topbar = ({ title, actions, className }: TopBarProps) => {
   return (
     <div
       className={cn(
-        "flex flex-col border-b-2 bg-white lg:fixed lg:top-0 lg:right-0 lg:h-20",
+        "flex flex-col border-b-2 border-border bg-card text-card-foreground lg:fixed lg:top-0 lg:right-0 lg:h-20",
         className,
       )}
     >
       <div className="flex flex-row ">
         <div className="flex w-1/5  min-w-[300px]">
           <div className="flex flex-row">
-            <Link href={"/journey"}>
+            <Link href={DASHBOARD_PATH}>
               <div className="h-20 pl-8 flex items-center ">
                 <h1 className="items-center text-2xl font-extrabold tracking-wide">
                   {title}
@@ -37,7 +38,7 @@ export const Topbar = ({ title, actions, className }: TopBarProps) => {
           >
             <Bell className="h-6 w-6" />
             {hasUnreadNotifications && (
-              <span className="absolute right-8 top-6.5 h-2.5 w-2.5 rounded-full bg-red-500  " />
+              <span className="absolute right-8 top-6.5 h-2.5 w-2.5 rounded-full bg-destructive" />
             )}
           </button>
           <ClerkLoading>

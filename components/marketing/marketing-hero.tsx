@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import { ClerkLoaded, SignInButton, SignUpButton, Show } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
+import { DASHBOARD_PATH } from "@/app/constants/modes-constants";
 import Link from "next/link";
 
 type ComingSoonProps = {
@@ -96,8 +97,8 @@ export default function MarketHero({
 
                     <SignInButton
                       mode="modal"
-                      forceRedirectUrl="/journey"
-                      signUpForceRedirectUrl="/journey"
+                      forceRedirectUrl={DASHBOARD_PATH}
+                      signUpForceRedirectUrl={DASHBOARD_PATH}
                     >
                       <Button
                         size="lg"
@@ -118,7 +119,7 @@ export default function MarketHero({
                       className="w-full"
                       asChild
                     >
-                      <Link href="/journey">Continue Learning</Link>
+                      <Link href={DASHBOARD_PATH}>Continue Learning</Link>
                     </Button>
                   </div>
                 </Show>

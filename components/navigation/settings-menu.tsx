@@ -1,14 +1,21 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
-import { Monitor, Moon, Settings, Sun } from "lucide-react";
+import {
+  Monitor,
+  Moon,
+  Settings,
+  SlidersHorizontal,
+  Sun,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -19,60 +26,90 @@ import {
 /** Hydration changes the snapshot without an external subscription. */
 const subscribe = () => () => {};
 
-export function SettingsMenu({ collapsed = false }: { collapsed?: boolean }) {
+export function SettingsMenu({
+  collapsed = false,
+  side = "right",
+}: {
+  collapsed?: boolean;
+  side?: "right" | "top";
+}) {
   const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuContainerRef = useRef<HTMLDivElement>(null);
+
+  function openUserPreferences(): void {
+    // Placeholder for the preferences view.
+  }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        disabled={!mounted}
-        render={
-          <button
-            type="button"
-            title={collapsed ? "Settings" : undefined}
-            className={cn(
-              "flex w-full items-center gap-3 rounded-lg py-3 text-sm font-semibold text-[#200162] transition-colors hover:bg-violet-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 dark:text-violet-100 dark:hover:bg-violet-900/50",
-              collapsed ? "justify-center" : "px-3",
-            )}
-          />
-        }
-      >
-        <Settings className="size-5" aria-hidden="true" />
-        <span className={collapsed ? "sr-only" : undefined}>Settings</span>
-      </DropdownMenuTrigger>
+    <div ref={menuContainerRef}>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          disabled={!mounted}
+          render={
+            <button
+              ref={triggerRef}
+              type="button"
+              title={collapsed ? "Settings" : undefined}
+              className={cn(
+                "flex w-full items-center gap-3 rounded-lg py-3 text-sm font-semibold text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                collapsed ? "justify-center" : "px-3",
+              )}
+            />
+          }
+        >
+          <Settings className="size-5" aria-hidden="true" />
+          <span className={collapsed ? "sr-only" : undefined}>Settings</span>
+        </DropdownMenuTrigger>
 
-      <DropdownMenuContent
-        side="top"
-        align="start"
-        sideOffset={8}
-        className="w-52 rounded-xl"
-      >
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+        <DropdownMenuContent
+          container={side === "top" ? menuContainerRef : undefined}
+          side={side}
+          align={side === "right" ? "end" : "start"}
+          sideOffset={({ side: placedSide }) => {
+            const trigger = triggerRef.current;
+            if (placedSide !== "right" || !trigger) return 8;
+
+            // Start beyond the sidebar edge, including padding around the trigger.
+            const triggerRight = trigger.getBoundingClientRect().right;
+            const sidebarRight =
+              trigger.closest("aside")?.getBoundingClientRect().right ?? triggerRight;
+            return 8 + sidebarRight - triggerRight;
+          }}
+          className="learning-app w-52 rounded-xl"
+        >
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+
+            <DropdownMenuRadioGroup
+              value={mounted ? (theme ?? "system") : "system"}
+              onValueChange={(value) => setTheme(value)}
+            >
+              <DropdownMenuRadioItem value="light" className="gap-2">
+                <Sun className="size-4" aria-hidden="true" />
+                Light
+              </DropdownMenuRadioItem>
+
+              <DropdownMenuRadioItem value="dark" className="gap-2">
+                <Moon className="size-4" aria-hidden="true" />
+                Dark
+              </DropdownMenuRadioItem>
+
+              <DropdownMenuRadioItem value="system" className="gap-2">
+                <Monitor className="size-4" aria-hidden="true" />
+                System
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuGroup>
           <DropdownMenuSeparator />
-
-          <DropdownMenuRadioGroup
-            value={mounted ? (theme ?? "system") : "system"}
-            onValueChange={(value) => setTheme(value)}
-          >
-            <DropdownMenuRadioItem value="light" className="gap-2">
-              <Sun className="size-4" aria-hidden="true" />
-              Light
-            </DropdownMenuRadioItem>
-
-            <DropdownMenuRadioItem value="dark" className="gap-2">
-              <Moon className="size-4" aria-hidden="true" />
-              Dark
-            </DropdownMenuRadioItem>
-
-            <DropdownMenuRadioItem value="system" className="gap-2">
-              <Monitor className="size-4" aria-hidden="true" />
-              System
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <DropdownMenuItem onClick={openUserPreferences} className="gap-2">
+            <SlidersHorizontal className="size-4" aria-hidden="true" />
+            User preferences
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }

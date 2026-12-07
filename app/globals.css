@@ -128,6 +128,100 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Learning layout and its portaled navigation surfaces. */
+.learning-app {
+  --background: #f7f5fc;
+  --foreground: #28154d;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --muted-foreground: #5e5375;
+  --border: #dfd7ec;
+  --accent: #eee7f9;
+  --accent-foreground: var(--foreground);
+  --secondary: var(--accent);
+  --secondary-foreground: var(--foreground);
+  --ring: #6544bd;
+  --sidebar: #f4f1fa;
+  --sidebar-foreground: #50456a;
+  --sidebar-primary: #dceefa;
+  --sidebar-primary-foreground: #105983;
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --sidebar-active-border: #8bbfe0;
+
+  --journey-hero-art: url("/images/journery_banner_v1.png");
+  --journey-hero-image: var(--journey-hero-art);
+  --journey-hero-surface: #e4dcfa;
+  --mode-surface: #f1e9fc;
+  --mode-border: #d4beef;
+  --mode-action: #6140d0;
+  --mode-action-foreground: #ffffff;
+}
+
+.dark .learning-app {
+  --background: #151122;
+  --foreground: #f5f1ff;
+  --card: #221a33;
+  --muted-foreground: #c9bddb;
+  --border: #463856;
+  --accent: #392b50;
+  --ring: #bf9cfb;
+  --sidebar: #1d182d;
+  --sidebar-foreground: #d8cce9;
+  --sidebar-primary: #38265e;
+  --sidebar-primary-foreground: #edddff;
+  --sidebar-active-border: #8064b1;
+
+  --journey-hero-image:
+    linear-gradient(110deg, rgb(38 23 65 / 96%), rgb(60 35 101 / 86%)),
+    var(--journey-hero-art);
+  --journey-hero-surface: #352354;
+  --mode-surface: #2d2146;
+  --mode-border: #554073;
+  --mode-action: #c5a4ff;
+  --mode-action-foreground: #1d122c;
+}
+
+.learning-app [data-mode-tone="sky"] {
+  --mode-surface: #edf7fd;
+  --mode-border: #c9e3f3;
+  --mode-action: #05648f;
+}
+
+.learning-app [data-mode-tone="amber"] {
+  --mode-surface: #fdf5eb;
+  --mode-border: #f0dbc1;
+  --mode-action: #9d4b0b;
+}
+
+.learning-app [data-mode-tone="teal"] {
+  --mode-surface: #ebf9f5;
+  --mode-border: #c6e9dd;
+  --mode-action: #0c684f;
+}
+
+.dark .learning-app [data-mode-tone="sky"] {
+  --mode-surface: #1c2c43;
+  --mode-border: #36506e;
+  --mode-action: #66cdf6;
+}
+
+.dark .learning-app [data-mode-tone="amber"] {
+  --mode-surface: #32261f;
+  --mode-border: #634c38;
+  --mode-action: #ffb75a;
+}
+
+.dark .learning-app [data-mode-tone="teal"] {
+  --mode-surface: #193331;
+  --mode-border: #355b55;
+  --mode-action: #55d6a9;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

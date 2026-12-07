@@ -1,3 +1,7 @@
+import {
+  DASHBOARD_PATH,
+  SIDEBAR_NAVIGATION_ITEMS,
+} from "@/app/constants/modes-constants";
 import { cn } from "@/lib/utils";
 import { CircleArrowLeft, CircleArrowRight } from "lucide-react";
 import Image from "next/image";
@@ -6,16 +10,6 @@ import Link from "next/link";
 import miniLogo from "@/public/images/logo/v2/app icon and favicon/Vocablese cockatoo on purple gradient-3.png";
 import { SettingsMenu } from "./settings-menu";
 import { SidebarItem } from "./sidebarItem";
-
-/** Primary navigation shared by the desktop sidebar and mobile drawer. */
-const navigationItems = [
-  { label: "Dashboard", href: "/journey", icon: "house" },
-  { label: "Card Matcher", href: "/card-matcher", icon: "layers" },
-  { label: "Word Stacker", href: "/word-stacker", icon: "blocks" },
-  { label: "Train & Review", href: "/train-review", icon: "target" },
-  { label: "LeaderBoards", href: "/leaders", icon: "trophy" },
-  { label: "Explore Dictionary", href: "/dictionary", icon: "book" },
-] as const;
 
 type Props = {
   className?: string;
@@ -30,13 +24,13 @@ export const Sidebar = ({ className, collapsed = false, onToggle }: Props) => {
   return (
     <aside
       className={cn(
-        "flex h-full flex-col border-r-2 bg-[#F9F8FE]",
+        "flex h-full flex-col border-r-2 border-sidebar-border bg-sidebar text-sidebar-foreground",
         collapsed ? "px-2" : "px-4",
         className,
       )}
     >
       <Link
-        href="/journey"
+        href={DASHBOARD_PATH}
         aria-label="Vocablese dashboard"
         className={cn(
           "flex shrink-0 items-center pt-8 pb-7",
@@ -57,6 +51,7 @@ export const Sidebar = ({ className, collapsed = false, onToggle }: Props) => {
             width={200}
             height={40}
             alt=""
+            className="dark:brightness-0 dark:invert"
           />
         )}
       </Link>
@@ -65,18 +60,21 @@ export const Sidebar = ({ className, collapsed = false, onToggle }: Props) => {
         aria-label="Main navigation"
         className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto"
       >
-        {navigationItems.map((item) => (
+        {SIDEBAR_NAVIGATION_ITEMS.map((item) => (
           <SidebarItem key={item.href} {...item} collapsed={collapsed} />
         ))}
       </nav>
       <div className={cn("shrink-0 py-4", !collapsed && "px-4")}>
         <div
           className={cn(
-            "flex flex-col gap-1 border-t border-violet-200 pt-3 dark:border-violet-800",
+            "flex flex-col gap-1 border-t border-sidebar-border pt-3",
             !collapsed && "px-3",
           )}
         >
-          <SettingsMenu collapsed={collapsed} />
+          <SettingsMenu
+            collapsed={collapsed}
+            side={onToggle ? "right" : "top"}
+          />
           {onToggle && (
             <button
               type="button"
@@ -85,7 +83,7 @@ export const Sidebar = ({ className, collapsed = false, onToggle }: Props) => {
               title={collapsed ? toggleLabel : undefined}
               onClick={onToggle}
               className={cn(
-                "flex w-full cursor-pointer items-center gap-3 rounded-lg py-3 text-sm font-semibold text-[#200162] transition-colors hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-violet-500",
+                "flex w-full cursor-pointer items-center gap-3 rounded-lg py-3 text-sm font-semibold text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-sidebar-ring",
                 collapsed ? "justify-center" : "px-3",
               )}
             >

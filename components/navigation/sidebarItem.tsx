@@ -14,6 +14,7 @@ import {
   Crown,
   ListOrdered,
   TrendingUp,
+  UserRound,
 } from "lucide-react";
 
 import Image from "next/image";
@@ -32,6 +33,7 @@ const icons = {
   crown: Crown,
   listOrdered: ListOrdered,
   trendingUp: TrendingUp,
+  user: UserRound,
 };
 
 type SidebarItemProps = {
@@ -60,7 +62,10 @@ export const SidebarItem = ({
     <Button
       variant={active ? "sidebarOutline" : "sidebar"}
       className={cn(
-        "h-[52px] shrink-0 focus-visible:outline-offset-[-3px] focus-visible:outline-sky-600",
+        "h-[52px] shrink-0 focus-visible:outline-offset-[-3px] focus-visible:outline-sidebar-ring",
+        active
+          ? "border-[color:var(--sidebar-active-border)] bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary"
+          : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
         collapsed ? "justify-center gap-0 px-0 has-[>svg]:px-0" : "justify-start",
       )}
       asChild

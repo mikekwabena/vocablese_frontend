@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { DASHBOARD_PATH } from "@/app/constants/modes-constants";
 
 import styles from "./journey-rope-section.module.css";
 import { SignUpButton } from "@clerk/nextjs";
@@ -16,7 +17,7 @@ export type JourneyRopeSectionProps = {
 };
 
 export function JourneyRopeSection({
-  startHref = "/journey",
+  startHref = DASHBOARD_PATH,
   startLabel = "START YOUR JOURNEY",
   artworkMaxWidth = 800,
   priority = false,

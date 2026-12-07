@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { DASHBOARD_PATH } from "@/app/constants/modes-constants";
 
 import styles from "./continuous-rope-section.module.css";
 
@@ -15,7 +16,7 @@ export type ContinuousRopeSectionProps = {
 };
 
 export function ContinuousRopeSection({
-  startHref = "/journey",
+  startHref = DASHBOARD_PATH,
   startLabel = "START YOUR JOURNEY",
   artworkMaxWidth = 800,
   priority = false,

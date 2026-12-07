@@ -20,8 +20,8 @@ export const GoalItem = ({ imageSrc, header, body }: GoalItemProps) => {
       </div>
 
       <div className="min-w-0 flex-1">
-        <h3 className="text-sm font-medium text-violet-900">{header}</h3>
-        <p className="mt-1 text-xl font-bold text-violet-950">{body}</p>
+        <h3 className="text-sm font-medium text-muted-foreground">{header}</h3>
+        <p className="mt-1 text-xl font-bold text-card-foreground">{body}</p>
       </div>
     </div>
   );

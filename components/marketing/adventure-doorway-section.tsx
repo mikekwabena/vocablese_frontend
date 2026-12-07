@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useId } from "react";
+import { DASHBOARD_PATH } from "@/app/constants/modes-constants";
 import styles from "./adventure-doorway-section.module.css";
 
 export type AdventureDoorwaySectionProps = {
@@ -14,7 +15,7 @@ export type AdventureDoorwaySectionProps = {
 
 /** Option 4: the adventure doorway, with a transparent outer background. */
 export function AdventureDoorwaySection({
-  startHref = "/journey",
+  startHref = DASHBOARD_PATH,
   className = "",
   headingColor = "#ffffff",
   imageSrc = "/images/vocablese/adventure/adventure-doorway-transparent.png",

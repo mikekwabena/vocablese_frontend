@@ -1,5 +1,4 @@
-import { Button } from "@/components/ui/button";
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 
 export type TopBarProps = {
   className?: string;
@@ -11,12 +10,8 @@ export type ModeItemProps = {
   label: string;
   description: string;
   imageSrc: string;
-  imageBkgrnd?: string;
   buttonLabel: string;
-  buttonVariant?: React.ComponentProps<typeof Button>["variant"];
   href: string;
-  bgColor: string;
-  borderColor: string;
-  badgeColor?: string;
+  tone: "sky" | "amber" | "teal" | "violet";
   MainGame?: boolean;
 };

@@ -1,20 +1,12 @@
-import { MobileHeader } from "@/components/navigation/mobile-header";
-import { Sidebar } from "@/components/navigation/sidebar";
-import { Topbar } from "@/components/navigation/topbar";
-
 type Props = {
   children: React.ReactNode;
 };
 
 const CardMatcherLayout = ({ children }: Props) => {
   return (
-    <>
-      <div className="flex flex-col bg-emerald-600">
-        <main className="flex-1 flex flex-col items-center justify-center ">
-          {children}
-        </main>
-      </div>
-    </>
+    <div className="min-h-[calc(100dvh-3rem)] w-full bg-accent/35 lg:min-h-[calc(100dvh-5rem)]">
+      {children}
+    </div>
   );
 };
 

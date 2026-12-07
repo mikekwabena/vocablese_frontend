@@ -1,6 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+  DASHBOARD_PATH,
+  LEADERS_PATH,
+  TRAIN_REVIEW_LANGUAGES,
+  TRAIN_REVIEW_PATH,
+  getTrainReviewLanguage,
+} from "@/app/constants/modes-constants";
+import { LearningStatus } from "@/components/feed-wrapper";
 import { MobileHeader } from "@/components/navigation/mobile-header";
 import { Sidebar } from "@/components/navigation/sidebar";
 import { Topbar } from "@/components/navigation/topbar";
@@ -13,20 +22,52 @@ type Props = {
   children: React.ReactNode;
 };
 
+/** Use the selected training language in the compact learning status. */
+function TrainReviewLearningStatus() {
+  const parameters = useSearchParams();
+  const language = getTrainReviewLanguage(parameters.get("language"));
+
+  return (
+    <LearningStatus
+      page={TRAIN_REVIEW_PATH}
+      language={TRAIN_REVIEW_LANGUAGES[language]}
+    />
+  );
+}
+
 const MainLayoutContent = ({ children }: Props) => {
   const { title, actions } = usePageTitle();
+  const pathname = usePathname();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const learningStatus =
+    pathname === TRAIN_REVIEW_PATH ? (
+      <Suspense fallback={<LearningStatus page={TRAIN_REVIEW_PATH} />}>
+        <TrainReviewLearningStatus />
+      </Suspense>
+    ) : pathname === DASHBOARD_PATH ||
+      pathname === LEADERS_PATH ||
+      pathname === "/card-matcher" ||
+      pathname === "/profile" ? (
+      <LearningStatus page={pathname} />
+    ) : null;
 
   return (
     <div
       data-sidebar-collapsed={sidebarCollapsed}
-      className="[--app-sidebar-width:288px] data-[sidebar-collapsed=true]:[--app-sidebar-width:72px]"
+      className="learning-app min-h-dvh bg-background text-foreground [--app-sidebar-width:288px] data-[sidebar-collapsed=true]:[--app-sidebar-width:72px]"
     >
-      <MobileHeader />
+      <MobileHeader status={learningStatus} />
       <Topbar
         title={title}
-        actions={actions}
-        className="hidden text-[#200162] lg:left-[var(--app-sidebar-width)] lg:flex"
+        actions={
+          <>
+            {actions}
+            {learningStatus && (
+              <div className="ml-auto min-w-0 xl:hidden">{learningStatus}</div>
+            )}
+          </>
+        }
+        className="hidden lg:left-[var(--app-sidebar-width)] lg:flex"
       />
       <Sidebar
         className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[var(--app-sidebar-width)]"
@@ -35,7 +76,9 @@ const MainLayoutContent = ({ children }: Props) => {
       />
 
       <main className="max-lg:pt-12 lg:pt-20 h-full flex justify-end">
-        <div className="w-full lg:pl-[var(--app-sidebar-width)]">{children}</div>
+        <div className="w-full lg:pl-[var(--app-sidebar-width)]">
+          {children}
+        </div>
       </main>
     </div>
   );

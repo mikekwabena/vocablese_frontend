@@ -11,6 +11,7 @@ import {
 import Image from "next/image";
 import { Loader } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DASHBOARD_PATH } from "@/app/constants/modes-constants";
 import Link from "next/link";
 
 export const Header = () => {
@@ -71,7 +72,7 @@ export const Header = () => {
           />
 
           <Show when="signed-out">
-            <SignInButton mode="modal" forceRedirectUrl="/journey">
+            <SignInButton mode="modal" forceRedirectUrl={DASHBOARD_PATH}>
               <Button size="lg" variant="ghost">
                 Login
               </Button>

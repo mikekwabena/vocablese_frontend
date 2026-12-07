@@ -9,12 +9,15 @@ type Props = {
 export const Header = ({ title }: Props) => {
   return (
     <div
-      className="sticky top-0 bg-white pb-3 lg:pt-[28px] lg:mt-[-28px] flex 
-    items-center justify-between border-b-2 mb-5 text-neutral-400 lg:z-50"
+      className="sticky top-0 mb-5 flex items-center justify-between border-b-2 border-border bg-card pb-3 text-card-foreground lg:z-50 lg:mt-[-28px] lg:pt-[28px]"
     >
       <Link href="/courses">
-        <Button variant="ghost" size="sm">
-          <ArrowLeft className="h-5 w-5 stroke-2 text-neutral-400" />
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+        >
+          <ArrowLeft className="size-5 stroke-2" />
         </Button>
       </Link>
       <h1 className="font-bold text-lg">{title}</h1>

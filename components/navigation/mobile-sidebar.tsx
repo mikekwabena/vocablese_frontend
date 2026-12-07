@@ -6,10 +6,13 @@ import { Sidebar } from "@/components/navigation/sidebar";
 export const MobileSidebar = () => {
   return (
     <Sheet>
-      <SheetTrigger>
-        <Menu className="text-white" />
+      <SheetTrigger aria-label="Open menu">
+        <Menu aria-hidden="true" />
       </SheetTrigger>
-      <SheetContent className="p-0 z-[100]" side="left">
+      <SheetContent
+        className="learning-app z-[100] bg-sidebar p-0 text-sidebar-foreground"
+        side="left"
+      >
         <Sidebar />
       </SheetContent>
     </Sheet>

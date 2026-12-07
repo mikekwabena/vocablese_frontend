@@ -1,9 +1,11 @@
 import { MobileSidebar } from "@/components/navigation/mobile-sidebar";
+import type { ReactNode } from "react";
 
-export const MobileHeader = () => {
+export const MobileHeader = ({ status }: { status?: ReactNode }) => {
   return (
-    <nav className="lg:hidden px-4 h-[50px] flex items-center bg-[#615FFF] border-b fixed top-0 w-full z-50">
+    <nav className="fixed top-0 z-50 flex h-[50px] w-full items-center border-b border-border bg-card px-4 text-card-foreground lg:hidden">
       <MobileSidebar />
+      {status && <div className="ml-auto min-w-0">{status}</div>}
     </nav>
   );
 };

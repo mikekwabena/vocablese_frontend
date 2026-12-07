@@ -31,6 +31,8 @@ const buttonVariants = cva(
           // "bg-indigo-500 text-primary-foreground hover:bg-indigo-500/90 border-indigo-600 border-b-4 active:border-b-0",
           "bg-indigo-500 text-primary-foreground hover:bg-indigo-500/90 border-indigo-600 border-b-4 active:border-b-0",
         superOutline: "bg-white text-indigo-500 hover:bg-slate-100",
+        learningAction:
+          "border-b-4 border-[color:color-mix(in_oklab,var(--mode-action)_78%,black)] bg-[color:var(--mode-action)] text-[color:var(--mode-action-foreground)] hover:bg-[color:color-mix(in_oklab,var(--mode-action)_90%,black)] focus-visible:outline-offset-2 focus-visible:outline-ring active:border-b-0 active:shadow-none",
         ghost:
           // "bg-transparent text-slate-500 border-transparent border-0 hover:bg-slate-100",
           "bg-transparent text-[#200162] border-transparent border-0 hover:bg-slate-100",

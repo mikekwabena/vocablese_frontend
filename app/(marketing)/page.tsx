@@ -75,8 +75,8 @@ export default function Home() {
 
                   <SignInButton
                     mode="modal"
-                    forceRedirectUrl="/journey"
-                    signUpForceRedirectUrl="/journey"
+                    forceRedirectUrl="/dashboard"
+                    signUpForceRedirectUrl="/dashboard"
                   >
                     <Button size="lg" variant="ghost" className="w-full">
                       I already have an account
@@ -88,7 +88,7 @@ export default function Home() {
               <Show when="signed-in">
                 <div className="w-full max-w-[300px]">
                   <Button size="lg" variant="super" className="w-full" asChild>
-                    <Link href="/journey">Continue Learning</Link>
+                    <Link href="/dashboard">Continue Learning</Link>
                   </Button>
                 </div>
               </Show>
