@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { LEADERS_PATH } from "@/app/constants/modes-constants";
 import { FeedWrapper } from "@/components/feed-wrapper";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 
@@ -14,7 +13,7 @@ export default function LeaderboardsPage() {
         aria-label="Leaderboards feedback"
         className="hidden min-w-0 xl:col-start-2 xl:block"
       >
-        <FeedWrapper statusFor={LEADERS_PATH} />
+        <FeedWrapper showStatus />
       </aside>
     </div>
   );

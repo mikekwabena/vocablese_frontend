@@ -15,3 +15,18 @@ export type ModeItemProps = {
   tone: "sky" | "amber" | "teal" | "violet";
   MainGame?: boolean;
 };
+
+/** Local practice stack and vocabulary selected from the word bank. */
+export type WordStackEntry = {
+  wordId: string;
+  meaningIds: readonly string[];
+};
+
+export type WordStack = {
+  id: string;
+  learnerId: string;
+  name: string;
+  stackSize: number;
+  languages: readonly ["ny", "en"];
+  entries: readonly WordStackEntry[];
+};

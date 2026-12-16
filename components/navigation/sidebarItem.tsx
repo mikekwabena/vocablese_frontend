@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   House,
+  Globe,
   BookOpen,
   Blocks,
   Target,
@@ -23,6 +24,7 @@ import { usePathname } from "next/navigation";
 
 const icons = {
   house: House,
+  globe: Globe,
   book: BookOpen,
   blocks: Blocks,
   target: Target,

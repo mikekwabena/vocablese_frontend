@@ -45,7 +45,7 @@ export default function ProfilePage() {
         </dl>
       </section>
       <aside aria-label="Profile feedback" className="hidden min-w-0 xl:block">
-        <FeedWrapper statusFor="/profile" />
+        <FeedWrapper showStatus />
       </aside>
     </div>
   );

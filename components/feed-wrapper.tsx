@@ -1,11 +1,18 @@
-import {
-  DASHBOARD_PATH,
-  LEARNING_STATUS_LANGUAGES,
-  LEARNING_STATUS_PLACEHOLDERS,
-} from "@/app/constants/modes-constants";
+"use client";
+
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { DEFAULT_LEARNING_COURSE, MAP_COURSES, STARTER_LEARNING_COURSES, type MapCourse } from "@/app/constants/languages-map";
+import { LEARNING_STATUS_PLACEHOLDERS } from "@/app/constants/modes-constants";
 import { Card } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { BookOpen, Clock3, Gem, Heart, Layers } from "lucide-react";
+import { BookOpen, ChevronDown, Clock3, Gem, Heart, Layers } from "lucide-react";
 import Image from "next/image";
 
 /** Placeholder progress and leaderboard data for the dashboard feed. */
@@ -38,46 +45,120 @@ const leaderboard = [
 
 const numberFormat = new Intl.NumberFormat("en-GB");
 
-/** Shared feed layout and status header for supported learning pages. */
-type LearningStatusPage = keyof typeof LEARNING_STATUS_LANGUAGES;
-
-type LearningStatusLanguage = {
-  label: string;
-  flagSrc?: string;
+/** Keep the prototype language selections for the current app session. */
+type LearningLanguages = {
+  active: MapCourse;
+  added: MapCourse["code"][];
+  add: (code: MapCourse["code"]) => void;
+  remove: (code: MapCourse["code"]) => void;
+  switchTo: (code: MapCourse["code"]) => void;
+  lives: number;
+  diamonds: number;
 };
 
-type FeedWrapperProps = {
-  children?: React.ReactNode;
-  statusFor?: LearningStatusPage;
-  language?: LearningStatusLanguage;
-};
+const LearningLanguagesContext = createContext<LearningLanguages | null>(null);
 
-export const FeedWrapper = ({
-  children,
-  statusFor,
-  language,
-}: FeedWrapperProps) => {
+export function LearningLanguagesProvider({ children }: { children: ReactNode }) {
+  const [{ activeCode, added }, setSelection] = useState<{
+    activeCode: MapCourse["code"];
+    added: MapCourse["code"][];
+  }>({ activeCode: DEFAULT_LEARNING_COURSE, added: [...STARTER_LEARNING_COURSES] });
+  const active = MAP_COURSES.find(({ code }) => code === activeCode) ?? MAP_COURSES[0];
+
+  function add(code: MapCourse["code"]) {
+    setSelection((current) => current.added.includes(code)
+      ? current
+      : { ...current, added: [...current.added, code] });
+  }
+
+  function remove(code: MapCourse["code"]) {
+    setSelection((current) => {
+      if (current.added.length < 2 || !current.added.includes(code)) return current;
+      const remaining = current.added.filter((item) => item !== code);
+      return {
+        added: remaining,
+        activeCode: current.activeCode === code ? remaining[0] : current.activeCode,
+      };
+    });
+  }
+
+  function switchTo(code: MapCourse["code"]) {
+    setSelection((current) => current.added.includes(code)
+      ? { ...current, activeCode: code }
+      : current);
+  }
+
   return (
-    <div className="flex-1 relative top-0 pb-10">
-      {statusFor && (
-        <Card className="mb-4 rounded-2xl border border-border py-3 shadow-sm ring-0">
-          <LearningStatus page={statusFor} language={language} />
-        </Card>
-      )}
+    <LearningLanguagesContext.Provider value={{ active, added, add, remove, switchTo, ...LEARNING_STATUS_PLACEHOLDERS }}>
       {children}
-    </div>
+    </LearningLanguagesContext.Provider>
   );
+}
+
+export function useLearningLanguages() {
+  const selection = useContext(LearningLanguagesContext);
+  if (!selection) throw new Error("Learning status requires LearningLanguagesProvider.");
+  return selection;
+}
+
+/** Shared feed layout and status header for supported learning pages. */
+type FeedWrapperProps = {
+  children?: ReactNode;
+  showStatus?: boolean;
 };
 
-export function LearningStatus({
-  page,
-  language = LEARNING_STATUS_LANGUAGES[page],
-}: {
-  page: LearningStatusPage;
-  language?: LearningStatusLanguage;
-}) {
-  const { label, flagSrc } = language;
-  const { lives, diamonds } = LEARNING_STATUS_PLACEHOLDERS;
+export const FeedWrapper = ({ children, showStatus = false }: FeedWrapperProps) => (
+  <div className="relative top-0 flex-1 pb-10">
+    {showStatus && (
+      <div className="hidden xl:block">
+        <Card className="mb-4 rounded-2xl border border-border py-3 shadow-sm ring-0">
+          <LearningStatus />
+        </Card>
+      </div>
+    )}
+    {children}
+  </div>
+);
+
+/** The active course is selectable from any shared status header. */
+function LearningLanguageMenu() {
+  const { active, added, switchTo } = useLearningLanguages();
+  const courses = MAP_COURSES.filter(({ code }) => added.includes(code));
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        type="button"
+        aria-label={"Change learning language, current language " + active.label}
+        className="flex min-h-8 w-full min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring sm:gap-2"
+      >
+        <Image src={active.flagSrc} alt="" width={24} height={18} className="h-auto w-5 shrink-0 rounded-xs sm:w-6" />
+        <span className="truncate">{active.label}</span>
+        <ChevronDown aria-hidden="true" className="size-3 shrink-0" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="learning-app min-w-36 border border-border">
+        <DropdownMenuRadioGroup
+          aria-label="Added learning languages"
+          value={active.code}
+          onValueChange={(code) => {
+            const course = courses.find((item) => item.code === code);
+            if (course) switchTo(course.code);
+          }}
+        >
+          {courses.map((course) => (
+            <DropdownMenuRadioItem key={course.code} value={course.code} className="min-h-9 gap-2 font-bold">
+              <Image src={course.flagSrc} alt="" width={24} height={18} className="h-auto w-5 shrink-0 rounded-xs" />
+              {course.label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export function LearningStatus() {
+  const { lives, diamonds } = useLearningLanguages();
 
   return (
     <dl
@@ -86,18 +167,7 @@ export function LearningStatus({
     >
       <div className="min-w-0 px-1 sm:px-2">
         <dt className="sr-only">Learning language</dt>
-        <dd className="flex items-center justify-center gap-1 sm:gap-2">
-          {flagSrc && (
-            <Image
-              src={flagSrc}
-              alt=""
-              width={24}
-              height={18}
-              className="h-auto w-5 shrink-0 rounded-xs sm:w-6"
-            />
-          )}
-          {label}
-        </dd>
+        <dd><LearningLanguageMenu /></dd>
       </div>
       <div className="min-w-0 px-1 sm:px-2">
         <dt className="sr-only">Lives</dt>
@@ -217,7 +287,7 @@ export function DashboardFeed() {
       aria-label="Learning feed"
       className="hidden min-w-0 pt-4 pr-4 xl:block"
     >
-      <FeedWrapper statusFor={DASHBOARD_PATH}>
+      <FeedWrapper showStatus>
         <div className="flex flex-col gap-4">
           <DailyGoals />
           <Leaderboard />

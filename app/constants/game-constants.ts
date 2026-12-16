@@ -1,55 +1,58 @@
+import type { WordStack } from "../types/global.types";
+import { ENGLISH_TO_CHICHEWA } from "./languages-constants";
+
 export const GameConstants = {
   MAX_ROWS_DISPLAYED: 6,
   DEFAULT_BUTTON_STYLES: `text-black font-bold py-3 px-6 md:py-4 md:px-8 border-2 border-b-4 border-gray-400 rounded-lg btn-style flex justify-center items-center`,
 };
 
-/** English–Chichewa pairs from the Vocablese WordPress game. */
-export const CARD_MATCHER_WORD_PAIRS = [
-  ["friend", "bwenzi"],
-  ["water", "madzi"],
-  ["house", "nyumba"],
-  ["book", "buku"],
-  ["child", "mwana"],
-  ["mother", "mayi"],
-  ["father", "bambo"],
-  ["money", "ndalama"],
-  ["work", "ntchito"],
-  ["day", "tsiku"],
-  ["food", "chakudya"],
-  ["meat", "nyama"],
-  ["bread", "buledi"],
-  ["milk", "mkaka"],
-  ["onion", "anyezi"],
-  ["hat", "chipewa"],
-  ["goat", "mbuzi"],
-  ["corn", "chimanga"],
-  ["bicycle", "njinga"],
-  ["market", "msika"],
-  ["eye", "diso"],
-  ["ear", "khutu"],
-  ["nose", "mphuno"],
-  ["hand", "dzanja"],
-  ["leg", "mwendo"],
-  ["today", "lero"],
-  ["tomorrow", "mawa"],
-  ["yesterday", "dzulo"],
-  ["journey", "ulendo"],
-  ["farmer", "mlimi"],
-] as const;
+const STARTER_STACK_SIZE = 30;
 
-/** Card Matcher board layout, round length, and progress checkpoints. */
+export const LOCAL_WORD_BANK = ENGLISH_TO_CHICHEWA.slice(
+  0,
+  STARTER_STACK_SIZE,
+).map(([wordId, en, ny]) => ({
+  wordId,
+  meanings: [
+    { id: `meaning-ID-${wordId.slice(-3)}`, forms: { singular: { en, ny } } },
+  ],
+}));
+
+export const LOCAL_WORD_STACK: WordStack = {
+  id: "stack-ID-001",
+  learnerId: "learner-ID-001",
+  name: "Starter vocabulary",
+  stackSize: LOCAL_WORD_BANK.length,
+  languages: ["ny", "en"],
+  entries: LOCAL_WORD_BANK.map(({ wordId, meanings }) => ({
+    wordId,
+    meaningIds: meanings.map(({ id }) => id),
+  })),
+};
+
+/** Card Matcher board layout. */
 export const CARD_MATCHER_COLUMNS = [
-  { side: "left", label: "English", language: "en", wordIndex: 0 },
-  { side: "right", label: "Chichewa", language: "ny", wordIndex: 1 },
+  { side: "left", label: "English", language: "en" },
+  { side: "right", label: "Chichewa", language: "ny" },
 ] as const;
 export const CARD_MATCHER_SHORTCUT_ROWS = GameConstants.MAX_ROWS_DISPLAYED;
-export const CARD_MATCHER_TARGET_MATCHES = 30;
-export const CARD_MATCHER_TIME_LIMIT_MS = 120_000;
-export const CARD_MATCHER_CLOCK_TICK_MS = 250;
+export const CARD_MATCHER_STARTING_FILL_PERCENT = 5;
+export const CARD_MATCHER_FADE_MS = 3000;
+export const CARD_MATCHER_NEWER_SLOT_CHANCE = 0.5;
 export const CARD_MATCHER_OPENING_ORDER = [3, 5, 4, 0, 2, 1];
-export const CARD_MATCHER_DECK_ORDER = CARD_MATCHER_WORD_PAIRS.map(
-  (_, index) => index,
-);
+
+/** Brief feedback for a mismatched pair. */
+export const CARD_MATCHER_MISMATCH = {
+  duration: 300,
+  keyframes: [
+    { transform: "translateX(0) scale(1)" },
+    { transform: "translateX(-3px) scale(1.02)" },
+    { transform: "translateX(3px) scale(1.02)" },
+    { transform: "translateX(-2px) scale(1.02)" },
+    { transform: "translateX(2px) scale(1.01)" },
+    { transform: "translateX(0) scale(1)" },
+  ],
+};
 
 /** Browser storage and default position shortcuts for Card Matcher. */
 export const CARD_MATCHER_PREFERENCE_KEY = "vocablese:card-matcher-controls";
@@ -60,17 +63,12 @@ export const CARD_MATCHER_DEFAULT_PREFERENCES = {
 };
 
 export type CardMatcherPhase =
-  "ready" | "playing" | "paused" | "complete" | "expired";
+  | "ready"
+  | "playing"
+  | "roundComplete"
+  | "complete";
 
-/** Round feedback and coaching copy for the Card Matcher feed. */
-export const CARD_MATCHER_ROUND_MESSAGES: Partial<
-  Record<CardMatcherPhase, string>
-> = {
-  paused: "Round paused",
-  complete: "Round complete!",
-  expired: "Time’s up!",
-};
-
+/** Coaching copy for the Card Matcher feed. */
 export const CARD_MATCHER_FEED_MESSAGES: Record<
   CardMatcherPhase,
   { title: string; detail: string }
@@ -83,17 +81,13 @@ export const CARD_MATCHER_FEED_MESSAGES: Record<
     title: "You're on a roll!",
     detail: "Keep matching to reach your goal.",
   },
-  paused: {
-    title: "Take a breather",
-    detail: "Resume when you're ready to keep matching.",
+  roundComplete: {
+    title: "Keep it going!",
+    detail: "Continue when you are ready for the next round.",
   },
   complete: {
     title: "You reached your goal!",
     detail: "Play another round to practise the words again.",
-  },
-  expired: {
-    title: "Ready for another try?",
-    detail: "Choose Play again to start a fresh round.",
   },
 };
 

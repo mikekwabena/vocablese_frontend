@@ -1,42 +1,36 @@
 "use client";
 
 import {
-  CARD_MATCHER_CLOCK_TICK_MS as clockTickMs,
   CARD_MATCHER_COLUMNS as columns,
-  CARD_MATCHER_DECK_ORDER as deckOrder,
   CARD_MATCHER_DEFAULT_PREFERENCES as defaultPreferences,
   CARD_MATCHER_DIFFICULTIES as difficulties,
+  CARD_MATCHER_FADE_MS as fadeMs,
   CARD_MATCHER_FEED_MESSAGES as feedMessages,
+  CARD_MATCHER_MISMATCH as mismatchAnimation,
+  CARD_MATCHER_NEWER_SLOT_CHANCE as newerSlotChance,
   CARD_MATCHER_OPENING_ORDER as openingOrder,
   CARD_MATCHER_PREFERENCE_KEY as preferenceKey,
-  CARD_MATCHER_ROUND_MESSAGES as roundMessages,
   CARD_MATCHER_SETUP as setup,
   CARD_MATCHER_SHORTCUT_ROWS as shortcutRows,
-  CARD_MATCHER_TARGET_MATCHES as targetMatches,
-  CARD_MATCHER_TIME_LIMIT_MS as timeLimit,
-  CARD_MATCHER_WORD_PAIRS as wordPairs,
+  CARD_MATCHER_STARTING_FILL_PERCENT as startingFillPercent,
+  LOCAL_WORD_BANK as wordBank,
+  LOCAL_WORD_STACK as starterStack,
   type CardMatcherPhase as Phase,
 } from "@/app/constants/game-constants";
 import { DASHBOARD_PATH } from "@/app/constants/modes-constants";
+import type { WordStack } from "@/app/types/global.types";
 import { FeedWrapper } from "@/components/feed-wrapper";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 import { cn } from "@/lib/utils";
-import {
-  ArrowRight,
-  Check,
-  Clock3,
-  LogOut,
-  Pause,
-  Play,
-  RotateCcw,
-} from "lucide-react";
+import { ArrowRight, Check, LogOut, RotateCcw, Settings, Trophy } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useReducer,
   useRef,
   useState,
@@ -49,32 +43,37 @@ import {
 type Difficulty = (typeof difficulties)[number];
 type ActivePhase = Exclude<Phase, "ready">;
 type Side = (typeof columns)[number]["side"];
+type Pair = { wordId: string; meaningId: string; en: string; ny: string };
 type Slots = Record<Side, number>;
 type Selection = { side: Side; row: number };
-type Feedback = "correct" | Slots | null;
+type Feedback = "correct" | "incorrect" | Slots | null;
 
 type Round = {
   difficulty: Difficulty;
   columns: Record<Side, number[]>;
+  pairs: Pair[];
+  batches: number[][];
   deck: number[];
   nextPair: number;
   selected: Selection | null;
-  held: Slots | null;
+  matchedQueue: Slots[];
   feedback: Feedback;
   matched: number;
+  roundIndex: number;
+  attempts: number;
+  roundAttempts: number;
   phase: ActivePhase;
-  remaining: number;
-  deadline: number | null;
 };
 
 type RoundAction =
-  | { type: "pick"; selection: Selection; now: number; placement: number }
-  | { type: "tick"; now: number }
-  | { type: "pause"; now: number }
+  | { type: "pick"; selection: Selection; useNewer: Record<Side, boolean> }
+  | { type: "fadeComplete"; slots: Slots }
+  | { type: "shakeComplete"; slots: Slots }
   | { type: "start"; round: Round }
+  | { type: "continue"; rightOrder: number[] }
   | { type: "reset" };
 
-/** Round setup, elapsed time, and atomic replacement of one pair. */
+/** Round setup and atomic replacement of a matched pair. */
 function shuffle(items: number[]) {
   const order = [...items];
   for (let index = order.length - 1; index > 0; index -= 1) {
@@ -84,117 +83,153 @@ function shuffle(items: number[]) {
   return order;
 }
 
-function createRound(
-  difficulty: Difficulty,
-  now: number,
-  deck = deckOrder,
-  rightOrder = openingOrder,
-): Round {
-  const left = deck.slice(0, difficulty.rows);
+/** Resolve selected meanings without copying vocabulary into saved stacks. */
+function resolveStack(stack: WordStack): Pair[] {
+  const vocabulary = new Map<string, (typeof wordBank)[number]>(
+    wordBank.map((word) => [word.wordId, word]),
+  );
+  return stack.entries.flatMap(({ wordId, meaningIds }) => {
+    const word = vocabulary.get(wordId);
+    return meaningIds.map((meaningId) => {
+      const meaning = word?.meanings.find(({ id }) => id === meaningId);
+      if (!meaning) throw new Error(`Missing vocabulary for ${wordId}/${meaningId}`);
+      return { wordId, meaningId, ...meaning.forms.singular };
+    });
+  });
+}
+
+/** Distribute the full deck, then borrow pairs if a batch cannot fill its board. */
+function createBatches(deck: number[], difficulty: Difficulty) {
+  return Array.from({ length: difficulty.rounds }, (_, index) => {
+    const start = Math.ceil((index * deck.length) / difficulty.rounds);
+    const end = Math.ceil(((index + 1) * deck.length) / difficulty.rounds);
+    const batch = deck.slice(start, end);
+
+    for (const pair of deck) {
+      if (batch.length >= difficulty.rows) break;
+      if (!batch.includes(pair)) batch.push(pair);
+    }
+    return batch;
+  });
+}
+
+/** Open a fresh board from a single batch and preserve the run totals. */
+function startBatch(deck: number[], rows: number, rightOrder: number[]): Pick<
+  Round,
+  "columns" | "deck" | "nextPair" | "selected" | "matchedQueue" | "feedback" | "roundAttempts" | "phase"
+> {
+  const left = deck.slice(0, rows);
   return {
-    difficulty,
+    deck,
     columns: {
       left,
-      right: rightOrder
-        .filter((index) => index < left.length)
-        .map((index) => left[index]),
+      right: rightOrder.filter((index) => index < left.length).map((index) => left[index]),
     },
-    deck,
     nextPair: left.length,
     selected: null,
-    held: null,
+    matchedQueue: [],
     feedback: null,
-    matched: 0,
+    roundAttempts: 0,
     phase: "playing",
-    remaining: timeLimit,
-    deadline: now + timeLimit,
   };
 }
 
-function updateTime(round: Round, now: number): Round {
-  if (round.phase !== "playing" || round.deadline === null) return round;
-
-  const remaining = Math.max(0, round.deadline - now);
-  return remaining === 0
-    ? { ...round, remaining, deadline: null, phase: "expired", selected: null }
-    : { ...round, remaining };
+function createRound(difficulty: Difficulty, stack: WordStack, replay = false): Round {
+  const pairs = resolveStack(stack);
+  const deck = pairs.map((_, index) => index);
+  const batches = createBatches(replay ? shuffle(deck) : deck, difficulty);
+  return {
+    ...startBatch(batches[0], difficulty.rows, replay ? shuffle(openingOrder) : openingOrder),
+    difficulty,
+    pairs,
+    batches,
+    matched: 0,
+    roundIndex: 0,
+    attempts: 0,
+  };
 }
 
-function resolveMatch(round: Round, slots: Slots, placement: number): Round {
-  const matched = round.matched + 1;
-  const completed = matched === targetMatches;
-  const resolved: Round = {
-    ...round,
-    matched,
-    phase: completed ? "complete" : round.phase,
-    deadline: completed ? null : round.deadline,
-    selected: null,
-    held: slots,
-    feedback: "correct",
-  };
-  if (!round.held || completed) return resolved;
+/** Cumulative match targets shared by gameplay and the progress track. */
+function getCheckpoints(batches: number[][]) {
+  let total = 0;
+  return batches.map((batch) => {
+    total += batch.length;
+    return total;
+  });
+}
 
-  const previous = round.held;
-  const leftFromLatest = placement % 2 === 1;
-  const rightFromLatest = placement >= 2;
-  const leftReplacement = leftFromLatest ? slots.left : previous.left;
-  const rightReplacement = rightFromLatest ? slots.right : previous.right;
-
-  // Cycle through the vocabulary only after the deck is exhausted.
-  // Avoid putting the same word into two visible positions in either column.
-  let next = round.nextPair;
-  while (
-    round.columns.left.includes(round.deck[next]) ||
-    round.columns.right.includes(round.deck[next])
-  ) {
-    next = (next + 1) % round.deck.length;
+/** Pause pending fades between rounds and after the game ends. */
+function getFadingSlots(round: Round | null) {
+  if (!round || round.phase !== "playing" || round.nextPair >= round.deck.length) {
+    return undefined;
   }
-  const pair = round.deck[next];
+  return round.matchedQueue[0];
+}
+
+function isMatched(round: Round, side: Side, row: number) {
+  return round.matchedQueue.some((slots) => slots[side] === row);
+}
+
+/** Replace just one slot per column. The other two cards keep their text. */
+function replaceSlots(round: Round, useNewer?: Record<Side, boolean>): Round {
+  const [older, newer] = round.matchedQueue;
+  const incoming = round.deck[round.nextPair];
+
+  // Fill both older slots on the last draw so the newer match stays intact.
+  const canSplit = newer && round.nextPair < round.deck.length - 1;
+  const left = canSplit && useNewer?.left ? newer.left : older.left;
+  const right = canSplit && useNewer?.right ? newer.right : older.right;
 
   return {
-    ...resolved,
+    ...round,
     columns: {
       left: round.columns.left.map((word, row) =>
-        row === leftReplacement ? pair : word,
+        row === left ? incoming : word,
       ),
       right: round.columns.right.map((word, row) =>
-        row === rightReplacement ? pair : word,
+        row === right ? incoming : word,
       ),
     },
-    nextPair: (next + 1) % round.deck.length,
-    held: {
-      left: leftFromLatest ? previous.left : slots.left,
-      right: rightFromLatest ? previous.right : slots.right,
-    },
+    nextPair: round.nextPair + 1,
+    matchedQueue: newer
+      ? [
+          {
+            left: left === older.left ? newer.left : older.left,
+            right: right === older.right ? newer.right : older.right,
+          },
+        ]
+      : [],
   };
 }
 
-function roundReducer(state: Round | null, action: RoundAction): Round | null {
+function roundReducer(round: Round | null, action: RoundAction): Round | null {
   if (action.type === "start") return action.round;
   if (action.type === "reset") return null;
-  if (!state) return state;
+  if (!round) return null;
 
-  const round = updateTime(state, action.now);
-  if (action.type === "tick") return round;
+  if (action.type === "continue") {
+    if (round.phase !== "roundComplete") return round;
+    return {
+      ...round,
+      ...startBatch(round.batches[round.roundIndex + 1], round.difficulty.rows, action.rightOrder),
+      roundIndex: round.roundIndex + 1,
+    };
+  }
 
-  if (action.type === "pause") {
-    if (round.phase === "paused") {
-      return {
-        ...round,
-        phase: "playing",
-        deadline: action.now + round.remaining,
-      };
-    }
-    if (round.phase === "playing") {
-      return { ...round, phase: "paused", deadline: null };
-    }
-    return round;
+  if (action.type === "fadeComplete") {
+    return getFadingSlots(round) === action.slots ? replaceSlots(round) : round;
+  }
+
+  if (action.type === "shakeComplete") {
+    return round.feedback === action.slots
+      ? { ...round, feedback: "incorrect" }
+      : round;
   }
 
   const selection = action.selection;
   if (
     round.phase !== "playing" ||
-    round.held?.[selection.side] === selection.row
+    isMatched(round, selection.side, selection.row)
   ) {
     return round;
   }
@@ -214,10 +249,34 @@ function roundReducer(state: Round | null, action: RoundAction): Round | null {
       ? { left: selection.row, right: previous.row }
       : { left: previous.row, right: selection.row };
 
+  const attempt = {
+    ...round,
+    attempts: round.attempts + 1,
+    roundAttempts: round.roundAttempts + 1,
+  };
   if (round.columns.left[slots.left] !== round.columns.right[slots.right]) {
-    return { ...round, selected: null, feedback: slots };
+    return { ...attempt, selected: null, feedback: slots };
   }
-  return resolveMatch(round, slots, action.placement);
+
+  const matched = round.matched + 1;
+  const checkpoints = getCheckpoints(round.batches);
+  let phase: ActivePhase = "playing";
+  if (matched === checkpoints[round.roundIndex]) {
+    phase = round.roundIndex + 1 === checkpoints.length ? "complete" : "roundComplete";
+  }
+
+  const resolved: Round = {
+    ...attempt,
+    matched,
+    phase,
+    selected: null,
+    matchedQueue: [...round.matchedQueue, slots],
+    feedback: "correct",
+  };
+
+  return getFadingSlots(round) === undefined
+    ? resolved
+    : replaceSlots(resolved, action.useNewer);
 }
 
 /** Position-based keyboard controls and their device-local preferences. */
@@ -277,11 +336,7 @@ function savePreferences(preferences: KeyboardPreferences) {
   window.dispatchEvent(new Event(preferenceKey));
 }
 
-function KeyboardOptions({
-  preferences,
-}: {
-  preferences: KeyboardPreferences;
-}) {
+function KeyboardOptions({ preferences }: { preferences: KeyboardPreferences }) {
   const [message, setMessage] = useState("");
 
   function assignKey(position: number, value: string) {
@@ -308,8 +363,8 @@ function KeyboardOptions({
   }
 
   return (
-    <details className="mt-4 rounded-xl border border-border bg-card px-4 py-3">
-      <summary className="cursor-pointer font-bold">Keyboard controls</summary>
+    <div className="rounded-xl border border-border bg-card px-4 py-3">
+      <h3 className="font-bold">Keyboard controls</h3>
       <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <label className="flex items-center gap-2">
           <input
@@ -384,25 +439,35 @@ function KeyboardOptions({
           {message}
         </span>
       </div>
-    </details>
+    </div>
   );
 }
 
-/** Progress track, checkpoint dots, and the count-only pointer bubble. */
+/** Show cumulative targets until each checkpoint is reached. */
 function MatchProgress({
   matched,
-  rounds,
+  batches,
 }: {
   matched: number;
-  rounds: number;
+  batches: number[][];
 }) {
-  const checkpoints = Array.from({ length: rounds }, (_, index) =>
-    Math.ceil(((index + 1) * targetMatches) / rounds),
-  );
+  const fillId = useId();
+  const checkpoints = getCheckpoints(batches);
+  const rounds = checkpoints.length;
+  const targetMatches = checkpoints[rounds - 1];
   const completed = checkpoints.filter(
     (checkpoint) => matched >= checkpoint,
   ).length;
-  const position = `${(matched / targetMatches) * 100}%`;
+  const matchPercent = (matched / targetMatches) * 100;
+  const firstCheckpointPercent = (checkpoints[0] / targetMatches) * 100;
+  const fillPercent =
+    matched < checkpoints[0]
+      ? startingFillPercent +
+        (matchPercent / firstCheckpointPercent) *
+          (firstCheckpointPercent - startingFillPercent)
+      : matchPercent;
+  const nextTarget = checkpoints[completed];
+  const progressText = `${matched} of ${targetMatches} words matched. ${completed} of ${rounds} checkpoints reached.`;
 
   return (
     <div
@@ -411,65 +476,83 @@ function MatchProgress({
       aria-valuemin={0}
       aria-valuemax={targetMatches}
       aria-valuenow={matched}
-      aria-valuetext={`${matched} of ${targetMatches} words matched. ${completed} of ${rounds} checkpoints reached.`}
+      aria-valuetext={
+        nextTarget === undefined
+          ? progressText
+          : `${progressText} Next checkpoint at ${nextTarget} matches.`
+      }
       className="mx-6"
     >
       <svg
         aria-hidden="true"
         width="100%"
-        height="65"
+        height="44"
         className="block overflow-visible"
       >
+        <defs>
+          <linearGradient id={fillId} x2="0" y2="1">
+            <stop
+              offset="0%"
+              className="[stop-color:var(--color-violet-500)] dark:[stop-color:var(--color-violet-400)]"
+            />
+            <stop
+              offset="48%"
+              className="[stop-color:var(--color-violet-800)] dark:[stop-color:var(--color-violet-700)]"
+            />
+            <stop
+              offset="100%"
+              className="[stop-color:var(--color-violet-950)] dark:[stop-color:var(--color-violet-900)]"
+            />
+          </linearGradient>
+        </defs>
+        <rect y="14" width="100%" height="16" rx="8" fill="var(--mode-border)" />
         <rect
-          y="48"
-          width="100%"
-          height="12"
-          rx="6"
-          fill="var(--mode-border)"
-        />
-        <rect
-          y="48"
-          width={position}
-          height="12"
-          rx="6"
-          fill="var(--mode-action)"
+          y="14"
+          width={`${fillPercent}%`}
+          height="16"
+          rx="8"
+          fill={`url(#${fillId})`}
         />
         {checkpoints.map((checkpoint) => (
           <svg
             key={checkpoint}
             x={`${(checkpoint / targetMatches) * 100}%`}
+            y="22"
             width="1"
-            height="65"
+            height="1"
             overflow="visible"
           >
-            <circle
-              cy="54"
-              r="12"
-              fill={
-                matched >= checkpoint
-                  ? "var(--mode-action)"
-                  : "var(--mode-border)"
-              }
-            />
-            <circle cy="54" r="5" fill="var(--card)" />
+            {matched >= checkpoint ? (
+              <>
+                <circle r="20" className="fill-violet-800 dark:fill-violet-600" />
+                <path
+                  d="M -8 0 L -2 6 L 9 -6"
+                  fill="none"
+                  className="stroke-white"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </>
+            ) : (
+              <>
+                <circle
+                  r="17"
+                  fill="var(--card)"
+                  stroke="var(--mode-border)"
+                  strokeWidth="6"
+                />
+                <text
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  className="fill-foreground text-sm font-extrabold tabular-nums"
+                >
+                  {checkpoint}
+                </text>
+              </>
+            )}
           </svg>
         ))}
-        <svg x={position} width="1" height="65" overflow="visible">
-          <path
-            d="M -14 2 H 14 Q 23 2 23 11 V 27 Q 23 36 14 36 H 7 L 0 46 L -7 36 H -14 Q -23 36 -23 27 V 11 Q -23 2 -14 2 Z"
-            fill="var(--card)"
-            stroke="var(--mode-action)"
-            strokeWidth="2"
-          />
-          <text
-            y="19"
-            textAnchor="middle"
-            dominantBaseline="central"
-            className="fill-foreground text-lg font-black tabular-nums"
-          >
-            {matched}
-          </text>
-        </svg>
       </svg>
     </div>
   );
@@ -480,25 +563,25 @@ function MatchBoard({
   preferences,
   boardRef,
   pick,
-  togglePause,
 }: {
   round: Round;
   preferences: KeyboardPreferences;
   boardRef: React.RefObject<HTMLDivElement | null>;
   pick: (selection: Selection) => void;
-  togglePause: () => void;
 }) {
   const canPlay = round.phase === "playing";
+  const fadingSlots = getFadingSlots(round);
+
+  /** Skip colour transitions when a new pair replaces green cards. */
+  const incomingPair =
+    round.nextPair > round.difficulty.rows
+      ? round.deck[round.nextPair - 1]
+      : undefined;
 
   function handleKey(event: KeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.repeat) {
       if (event.key === "Enter" || event.key === " ") event.preventDefault();
-      return;
-    }
-    if (event.key === "Escape" && (canPlay || round.phase === "paused")) {
-      event.preventDefault();
-      togglePause();
       return;
     }
 
@@ -522,28 +605,21 @@ function MatchBoard({
       onKeyDown={handleKey}
       className="grid grid-cols-2 gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:gap-6"
     >
-      {columns.map(({ side, label, language, wordIndex }, columnIndex) => (
+      {columns.map(({ side, label, language }, columnIndex) => (
         <div
           key={side}
           role="group"
           aria-label={label}
           className="grid min-w-0 gap-2 sm:gap-3"
         >
-          <p
-            aria-hidden="true"
-            className="text-center text-sm font-extrabold sm:text-lg"
-          >
-            {label}
-          </p>
           {round.columns[side].map((pair, row) => {
-            const held = round.held?.[side] === row;
+            const matched = isMatched(round, side, row);
+            const fading = fadingSlots?.[side] === row;
             const selected =
               round.selected?.side === side && round.selected.row === row;
             const incorrect =
-              round.feedback !== null &&
-              round.feedback !== "correct" &&
-              round.feedback[side] === row;
-            const disabled = !canPlay || held;
+              typeof round.feedback === "object" && round.feedback?.[side] === row;
+            const disabled = !canPlay || matched;
             const hint =
               preferences.enabled && preferences.showHints
                 ? preferences.keys[
@@ -556,30 +632,32 @@ function MatchBoard({
                 key={row}
                 type="button"
                 tabIndex={disabled ? -1 : 0}
+                data-fading={fading || undefined}
+                data-incorrect={incorrect || undefined}
                 aria-disabled={disabled}
                 aria-pressed={selected}
                 onClick={() => pick({ side, row })}
                 className={cn(
-                  "relative flex min-h-12 min-w-0 items-center justify-center rounded-xl border-2 bg-card px-2 py-2 text-center text-base font-black leading-tight text-[color:var(--mode-action)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-safe:transition-colors sm:min-h-16 sm:rounded-2xl sm:px-9 sm:text-2xl lg:text-3xl",
+                  "relative flex min-h-12 min-w-0 items-center justify-center rounded-xl border-2 bg-card px-2 py-2 text-center text-base font-black leading-tight text-[color:var(--mode-action)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-16 sm:rounded-2xl sm:px-9 sm:text-2xl lg:text-3xl",
                   "border-[color:var(--mode-border)]",
-                  !disabled && "cursor-pointer hover:bg-accent",
+                  !matched &&
+                    pair !== incomingPair &&
+                    "motion-safe:transition-colors",
+                  !disabled && "cursor-pointer",
+                  !disabled && !incorrect && "hover:bg-accent",
                   selected && "border-[color:var(--mode-action)] bg-accent",
-                  held &&
-                    "border-transparent bg-[color:color-mix(in_oklab,var(--card)_82%,var(--muted-foreground))] pr-6 text-muted-foreground sm:pr-9",
+                  fading &&
+                    "border-green-600 bg-green-100 text-green-900 dark:border-green-400 dark:bg-green-950 dark:text-green-100",
+                  matched && !fading &&
+                    "bg-[color:var(--mode-action)]/10 text-muted-foreground",
                   incorrect &&
-                    "border-destructive bg-destructive/10 text-destructive",
+                    "z-10 border-destructive bg-destructive/10 text-destructive",
                 )}
               >
                 <span lang={language} className="wrap-anywhere">
-                  {wordPairs[pair][wordIndex]}
+                  {round.pairs[pair][language]}
                 </span>
-                {held && (
-                  <Check
-                    aria-hidden="true"
-                    className="absolute right-1 size-4 sm:right-3 sm:size-5"
-                  />
-                )}
-                {held && <span className="sr-only">, matched</span>}
+                {matched && <span className="sr-only">, matched</span>}
                 {!disabled && hint && (
                   <kbd
                     aria-hidden="true"
@@ -697,6 +775,9 @@ function MatchSetup({
       <p className="max-w-xl font-semibold text-muted-foreground sm:text-lg">
         {setup.description}
       </p>
+      <p className="text-sm font-bold text-muted-foreground">
+        {starterStack.name} · {starterStack.stackSize} words
+      </p>
 
       <dl className="grid w-full max-w-2xl grid-cols-3 divide-x divide-[color:var(--mode-border)] overflow-hidden rounded-2xl border border-[color:var(--mode-border)] bg-card">
         <div className="min-w-0 px-1 py-3 sm:px-2 sm:py-4">
@@ -752,38 +833,56 @@ function MatchSetup({
   );
 }
 
-/** Coaching and round actions in the shared feedback wrapper. */
+/** Keep the same replay control available across setup, play and results. */
+function ReplayButton({ phase, onRestart }: { phase: Phase; onRestart: () => void }) {
+  return (
+    <Button
+      type="button"
+      variant="learningAction"
+      className="h-12 w-full min-w-0 gap-1 px-1 text-sm has-[>svg]:px-1 disabled:pointer-events-none disabled:opacity-50 xl:gap-3"
+      disabled={phase === "ready"}
+      onClick={onRestart}
+    >
+      <RotateCcw aria-hidden="true" className="size-5" />
+      {phase === "complete" ? "Play again" : "Reset game"}
+    </Button>
+  );
+}
+
+/** Round controls and keyboard settings available from either viewport layout. */
 function RoundActions({
   phase,
-  onPause,
+  settingsId,
+  settingsOpen,
+  onToggleSettings,
   onRestart,
   onExit,
 }: {
   phase: ActivePhase;
-  onPause: () => void;
+  settingsId: string;
+  settingsOpen: boolean;
+  onToggleSettings: () => void;
   onRestart: () => void;
   onExit: () => void;
 }) {
-  const paused = phase === "paused";
-  const finished = phase === "complete" || phase === "expired";
-  const ActionIcon = finished ? RotateCcw : paused ? Play : Pause;
-  const actionLabel = finished ? "Play again" : paused ? "Resume" : "Pause";
-
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-1">
+      <ReplayButton phase={phase} onRestart={onRestart} />
       <Button
         type="button"
         variant="ghost"
-        className="h-12 w-full gap-3 border border-[color:var(--mode-border)] bg-accent text-foreground hover:bg-background focus-visible:outline-ring"
-        onClick={finished ? onRestart : onPause}
+        className="h-12 w-full min-w-0 gap-1 border border-[color:var(--mode-border)] bg-accent px-1 text-sm text-foreground hover:bg-background focus-visible:outline-ring has-[>svg]:px-1 xl:gap-3"
+        aria-expanded={settingsOpen}
+        aria-controls={settingsId}
+        onClick={onToggleSettings}
       >
-        <ActionIcon aria-hidden="true" className="size-5" />
-        {actionLabel}
+        <Settings aria-hidden="true" className="size-5" />
+        Game settings
       </Button>
       <Button
         type="button"
         variant="ghost"
-        className="h-12 w-full gap-3 border border-[color:var(--mode-border)] bg-card text-foreground hover:bg-accent focus-visible:outline-ring"
+        className="col-span-full h-12 w-full gap-3 border border-[color:var(--mode-border)] bg-card text-foreground hover:bg-accent focus-visible:outline-ring"
         onClick={onExit}
       >
         <LogOut aria-hidden="true" className="size-5" />
@@ -810,7 +909,7 @@ function CardMatcherFeed({
       aria-label="Card Matcher feedback"
       className="hidden min-w-0 xl:block"
     >
-      <FeedWrapper statusFor="/card-matcher">
+      <FeedWrapper showStatus>
         <div className="flex flex-col gap-4">
           <Card className="relative min-h-44 justify-center overflow-hidden rounded-2xl border border-[color:var(--mode-border)] bg-[color:var(--journey-hero-surface)] bg-[image:var(--journey-hero-image)] bg-cover bg-center p-4 shadow-sm ring-0 2xl:p-5">
             <div className="relative z-10 w-3/5">
@@ -841,19 +940,103 @@ function CardMatcherFeed({
   );
 }
 
-/** Active board, timer, and controls available when the feedback wrapper is hidden. */
+/** Accuracy counts each submitted pair once. */
+function getAccuracy(correct: number, attempts: number) {
+  return attempts > 0 ? Math.round((correct / attempts) * 100) : 0;
+}
+
+function RoundComplete({
+  round,
+  onContinue,
+}: {
+  round: Round;
+  onContinue: () => void;
+}) {
+  const checkpoints = getCheckpoints(round.batches);
+  const previousTarget = checkpoints[round.roundIndex - 1] ?? 0;
+  const accuracy = getAccuracy(round.matched - previousTarget, round.roundAttempts);
+
+  return (
+    <div className="grid h-full min-h-0 content-center justify-items-center gap-3 px-3 py-2 text-center sm:gap-5">
+      <h2 tabIndex={-1} className="flex items-center gap-3 text-3xl font-black sm:text-5xl">
+        Round {round.roundIndex + 1}
+        <span className="rounded-full bg-green-100 p-1.5 text-green-700 dark:bg-green-950 dark:text-green-300">
+          <Check aria-label="complete" className="size-5 sm:size-7" />
+        </span>
+      </h2>
+      <p className="grid gap-1 text-sm font-bold text-muted-foreground sm:text-lg">
+        <span className="text-4xl font-black leading-none tabular-nums text-[color:var(--mode-action)] sm:text-6xl">
+          {accuracy}%
+        </span>
+        Accuracy
+      </p>
+      <Button
+        type="button"
+        variant="learningAction"
+        className="w-3/5 max-w-sm"
+        onClick={onContinue}
+      >
+        Continue <ArrowRight aria-hidden="true" className="size-5" />
+      </Button>
+    </div>
+  );
+}
+
+function GameSummary({ round }: { round: Round }) {
+  const accuracy = getAccuracy(round.matched, round.attempts);
+  const targetMatches = getCheckpoints(round.batches).at(-1);
+  const stats = [
+    { label: "Pairs matched", value: `${round.matched} of ${targetMatches}` },
+    {
+      label: "Accuracy",
+      value: `${accuracy}%`,
+      detail: `${round.matched} correct out of ${round.attempts} attempts`,
+    },
+    {
+      label: "Rounds complete",
+      value: `${round.roundIndex + 1} of ${round.difficulty.rounds}`,
+    },
+  ];
+
+  return (
+    <div className="grid h-full min-h-0 content-center justify-items-center gap-2 px-1 py-2 text-center sm:gap-4">
+      <span className="rounded-full bg-accent p-2 text-amber-600 dark:text-amber-300 sm:p-3">
+        <Trophy aria-hidden="true" className="size-5 sm:size-8" />
+      </span>
+      <h2 tabIndex={-1} className="text-2xl font-black sm:text-4xl">Game complete</h2>
+      <p className="text-sm font-bold text-muted-foreground sm:text-base">
+        {round.difficulty.label} · {setup.languageName}
+      </p>
+      <dl className="grid w-full grid-cols-3 items-stretch gap-1.5 sm:gap-3">
+        {stats.map(({ label, value, detail }) => (
+          <div key={label} className="flex min-w-0 flex-col rounded-xl border border-border bg-card px-1 py-2 sm:px-3 sm:py-3">
+            <dt className="text-xs font-bold text-muted-foreground sm:text-sm">{label}</dt>
+            <dd className="order-first text-lg font-black tabular-nums sm:text-3xl">{value}</dd>
+            {detail && <dd className="mt-1 text-[11px] leading-tight text-muted-foreground sm:text-xs">{detail}</dd>}
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+/** Active board, match feedback, and controls available on smaller screens. */
 function MatchGame({
   round,
   boardRef,
   onPick,
-  onPause,
+  onContinue,
   mobileActions,
+  settingsId,
+  settingsOpen,
 }: {
   round: Round;
   boardRef: React.RefObject<HTMLDivElement | null>;
   onPick: (selection: Selection) => void;
-  onPause: () => void;
+  onContinue: () => void;
   mobileActions: ReactNode;
+  settingsId: string;
+  settingsOpen: boolean;
 }) {
   const savedPreferences = useSyncExternalStore(
     subscribeToPreferences,
@@ -861,56 +1044,54 @@ function MatchGame({
     () => null,
   );
   const preferences = parsePreferences(savedPreferences);
-  const seconds = Math.ceil(round.remaining / 1000);
-  const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-  const message =
-    roundMessages[round.phase] ??
-    (round.feedback === "correct"
-      ? "Correct match!"
-      : round.feedback
-        ? "Try a different pair."
-        : "");
+  const playing = round.phase === "playing";
+  const resultRef = useRef<HTMLDivElement>(null);
+  const message = round.feedback === "correct"
+    ? "Correct match!"
+    : round.feedback ? "Try a different pair." : "";
 
   useEffect(() => {
-    boardRef.current?.focus();
-  }, [boardRef]);
-
+    if (playing) boardRef.current?.focus();
+    else resultRef.current?.querySelector("h2")?.focus();
+  }, [boardRef, playing]);
   return (
     <section
       aria-label="Card Matcher game"
       className="min-w-0 rounded-3xl border border-[color:var(--mode-border)] bg-[color:color-mix(in_oklab,var(--card)_78%,var(--accent))] px-3 pt-3 pb-4 shadow-sm sm:px-6 sm:pt-5 sm:pb-5"
     >
-      <MatchProgress matched={round.matched} rounds={round.difficulty.rounds} />
+      <MatchProgress matched={round.matched} batches={round.batches} />
 
-      <div className="flex min-h-14 items-center justify-between gap-2 px-1 sm:min-h-20">
-        <p role="status" className="font-bold text-muted-foreground">
-          {message}
-        </p>
-        <span
-          role="timer"
-          aria-label="Time remaining"
-          className="flex shrink-0 items-center gap-1.5 text-sm font-bold text-muted-foreground tabular-nums"
-        >
-          <Clock3 aria-hidden="true" className="size-4" />
-          {time}
-        </span>
+      <div className="relative">
+        {/* Keep the board in the layout so results occupy the same space. */}
+        <div className={cn(!playing && "invisible")} inert={!playing}>
+          <p role="status" className="flex min-h-10 items-center px-1 font-bold text-muted-foreground sm:min-h-12">
+            {message}
+          </p>
+          <MatchBoard
+            round={round}
+            preferences={preferences}
+            boardRef={boardRef}
+            pick={onPick}
+          />
+        </div>
+        {!playing && (
+          <div ref={resultRef} className="absolute inset-0">
+            {round.phase === "roundComplete" ? (
+              <RoundComplete round={round} onContinue={onContinue} />
+            ) : (
+              <GameSummary round={round} />
+            )}
+          </div>
+        )}
       </div>
-
-      <MatchBoard
-        round={round}
-        preferences={preferences}
-        boardRef={boardRef}
-        pick={onPick}
-        togglePause={onPause}
-      />
 
       <div className="mt-5 border-t border-border pt-3 xl:hidden">
         {mobileActions}
       </div>
 
-      {round.phase === "paused" && (
-        <KeyboardOptions preferences={preferences} />
-      )}
+      <div id={settingsId} hidden={!settingsOpen} className="mt-4">
+        {settingsOpen && <KeyboardOptions preferences={preferences} />}
+      </div>
     </section>
   );
 }
@@ -918,22 +1099,59 @@ function MatchGame({
 export default function CardMatcherPage() {
   const [difficulty, setDifficulty] = useState<Difficulty>(difficulties[0]);
   const [round, dispatch] = useReducer(roundReducer, null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsId = useId();
   const boardRef = useRef<HTMLDivElement>(null);
   const phase = round?.phase ?? "ready";
+  const fadingSlots = getFadingSlots(round);
+  const mismatch = typeof round?.feedback === "object" ? round.feedback : null;
 
-  useEffect(() => {
-    if (phase !== "playing") return;
+  /** Clear only the current mismatch, keeping the status message available. */
+  useLayoutEffect(() => {
+    if (!mismatch || !boardRef.current) return;
 
-    const timer = window.setInterval(() => {
-      dispatch({ type: "tick", now: performance.now() });
-    }, clockTickMs);
-    return () => window.clearInterval(timer);
-  }, [phase]);
+    const cards = boardRef.current.querySelectorAll("button[data-incorrect]");
+    const { duration, keyframes } = mismatchAnimation;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const shakes = reduced
+      ? []
+      : Array.from(cards, (card) => card.animate(keyframes, duration));
+    const timeout = window.setTimeout(() => {
+      dispatch({ type: "shakeComplete", slots: mismatch });
+    }, duration);
+
+    return () => {
+      window.clearTimeout(timeout);
+      for (const shake of shakes) shake.cancel();
+    };
+  }, [mismatch]);
+
+  /** Keep both cards on one fade cycle, even during unrelated selections. */
+  useLayoutEffect(() => {
+    if (fadingSlots === undefined || !boardRef.current) return;
+
+    const cards = boardRef.current.querySelectorAll("button[data-fading]");
+    const fades = Array.from(cards, (card) =>
+      card.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: fadeMs,
+        fill: "forwards",
+      }),
+    );
+    fades[0].onfinish = () =>
+      dispatch({ type: "fadeComplete", slots: fadingSlots });
+
+    return () => {
+      for (const fade of fades) {
+        fade.onfinish = null;
+        fade.cancel();
+      }
+    };
+  }, [fadingSlots]);
 
   function begin() {
     dispatch({
       type: "start",
-      round: createRound(difficulty, performance.now()),
+      round: createRound(difficulty, starterStack),
     });
   }
 
@@ -941,32 +1159,26 @@ export default function CardMatcherPage() {
     dispatch({
       type: "pick",
       selection,
-      now: performance.now(),
-      placement: Math.floor(Math.random() * 4),
+      useNewer: {
+        left: Math.random() < newerSlotChance,
+        right: Math.random() < newerSlotChance,
+      },
     });
-  }
-
-  function togglePause() {
-    dispatch({ type: "pause", now: performance.now() });
-    if (phase === "paused") boardRef.current?.focus();
   }
 
   function restart() {
     if (!round) return;
 
+    setSettingsOpen(false);
     dispatch({
       type: "start",
-      round: createRound(
-        round.difficulty,
-        performance.now(),
-        shuffle(deckOrder),
-        shuffle(openingOrder),
-      ),
+      round: createRound(round.difficulty, starterStack, true),
     });
     boardRef.current?.focus();
   }
 
   function exitRound() {
+    setSettingsOpen(false);
     dispatch({ type: "reset" });
     setDifficulty(difficulties[0]);
   }
@@ -974,12 +1186,17 @@ export default function CardMatcherPage() {
   const controls = round ? (
     <RoundActions
       phase={round.phase}
-      onPause={togglePause}
+      settingsId={settingsId}
+      settingsOpen={settingsOpen}
+      onToggleSettings={() => setSettingsOpen((open) => !open)}
       onRestart={restart}
       onExit={exitRound}
     />
   ) : (
-    <DifficultySelector difficulty={difficulty} onSelect={setDifficulty} />
+    <div className="grid gap-3">
+      <ReplayButton phase={phase} onRestart={restart} />
+      <DifficultySelector difficulty={difficulty} onSelect={setDifficulty} />
+    </div>
   );
 
   return (
@@ -991,8 +1208,10 @@ export default function CardMatcherPage() {
             round={round}
             boardRef={boardRef}
             onPick={pick}
-            onPause={togglePause}
+            onContinue={() => dispatch({ type: "continue", rightOrder: shuffle(openingOrder) })}
             mobileActions={controls}
+            settingsId={settingsId}
+            settingsOpen={settingsOpen}
           />
         ) : (
           <MatchSetup

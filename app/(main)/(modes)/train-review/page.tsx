@@ -524,7 +524,6 @@ function TrainReviewPractice({
   const pathwayRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
-  const languageDetails = TRAIN_REVIEW_LANGUAGES[language];
   const nextIndex = TRAIN_REVIEW_CHECKPOINTS.findIndex(
     (_, index) => !progress.completed.includes(index + 1),
   );
@@ -714,7 +713,7 @@ function TrainReviewPractice({
         )}
       </section>
       <aside aria-label="Training feedback" className="hidden min-w-0 xl:block">
-        <FeedWrapper statusFor={TRAIN_REVIEW_PATH} language={languageDetails}>
+        <FeedWrapper showStatus>
           <Card className="gap-2 rounded-2xl border border-border p-4 shadow-sm ring-0">
             <h2 className="text-xl font-extrabold">Training progress</h2>
             <p className="text-sm text-muted-foreground">
