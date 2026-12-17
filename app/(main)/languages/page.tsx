@@ -13,6 +13,10 @@ import { Button } from "@/components/ui/button";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 import { cn } from "@/lib/utils";
 
+/** Shared map styling for regions that offer courses. */
+const selectableRegionClass =
+  "cursor-pointer fill-[color:var(--mode-action)] hover:fill-violet-800 focus-visible:fill-violet-800 focus-visible:stroke-foreground dark:hover:fill-violet-200 dark:focus-visible:fill-violet-200";
+
 /** Shared map keyboard activation for selectable regions. */
 function activateWithKeyboard(event: KeyboardEvent<SVGGElement>, select: () => void) {
   if (event.key !== "Enter" && event.key !== " ") return;
@@ -128,9 +132,9 @@ export default function LanguagesPage() {
             viewBox={viewBox ?? "0 0 900 360"}
             role="group"
             aria-label={continent ? continent + " course map" : "World course map"}
-            className="block aspect-[5/3] w-full overflow-hidden bg-background sm:aspect-[5/2]"
+            className="block aspect-[5/3] w-full overflow-hidden bg-background fill-slate-500 stroke-background sm:aspect-[5/2]"
           >
-            {continent ? WORLD_MAP_COUNTRIES.map(([code, region, path]) => {
+            {continent ? WORLD_MAP_COUNTRIES.map(([code, , path]) => {
               const course = regionalCourses.find((item) => item.code === code);
               const selected = code === country;
               return (
@@ -143,10 +147,9 @@ export default function LanguagesPage() {
                   onClick={course ? () => setCountry(code) : undefined}
                   onKeyDown={course ? (event) => activateWithKeyboard(event, () => setCountry(code)) : undefined}
                   className={cn(
-                    "stroke-background outline-none",
-                    course ? "cursor-pointer fill-violet-400 hover:fill-violet-600 focus-visible:fill-violet-600 dark:fill-violet-500" : "fill-muted",
-                    region !== continent && "opacity-60",
-                    selected && "fill-violet-700 dark:fill-violet-300",
+                    course && "outline-none",
+                    course && selectableRegionClass,
+                    selected && "fill-violet-950 stroke-foreground dark:fill-violet-100",
                   )}
                 >
                   <path d={path} fillRule="evenodd" vectorEffect="non-scaling-stroke" strokeWidth={0.7} />
@@ -163,8 +166,8 @@ export default function LanguagesPage() {
                   onClick={enabled ? () => openContinent(region) : undefined}
                   onKeyDown={enabled ? (event) => activateWithKeyboard(event, () => openContinent(region)) : undefined}
                   className={cn(
-                    "stroke-background outline-none",
-                    enabled ? "cursor-pointer fill-violet-400 hover:fill-violet-600 focus-visible:fill-violet-600 dark:fill-violet-500" : "fill-muted",
+                    enabled && "outline-none",
+                    enabled && selectableRegionClass,
                   )}
                 >
                   {WORLD_MAP_COUNTRIES.filter(([, group]) => group === region).map(([code, , path]) => (

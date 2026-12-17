@@ -20,7 +20,86 @@ import {
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+
+/** Allow the active section to defer a navigation action for confirmation. */
+type SectionNavigationGuard = (navigate: () => void) => void;
+type SectionNavigationContextValue = {
+  register: (guard: SectionNavigationGuard) => () => void;
+  intercept: (navigate: () => void) => boolean;
+};
+
+const SectionNavigationContext =
+  createContext<SectionNavigationContextValue | null>(null);
+
+export function SectionNavigationProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const currentGuard = useRef<SectionNavigationGuard | null>(null);
+  const value = useMemo<SectionNavigationContextValue>(
+    () => ({
+      register(guard) {
+        currentGuard.current = guard;
+        return () => {
+          if (currentGuard.current === guard) currentGuard.current = null;
+        };
+      },
+      intercept(navigate) {
+        const guard = currentGuard.current;
+        if (!guard) return false;
+        guard(navigate);
+        return true;
+      },
+    }),
+    [],
+  );
+
+  return (
+    <SectionNavigationContext.Provider value={value}>
+      {children}
+    </SectionNavigationContext.Provider>
+  );
+}
+
+export function useSectionNavigationGuard() {
+  return useContext(SectionNavigationContext)?.register;
+}
+
+export function SectionLink({
+  href,
+  ...props
+}: Omit<ComponentProps<typeof Link>, "href" | "onNavigate"> & {
+  href: string;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const navigation = useContext(SectionNavigationContext);
+
+  return (
+    <Link
+      {...props}
+      href={href}
+      onNavigate={(event) => {
+        if (
+          href !== pathname &&
+          navigation?.intercept(() => router.push(href))
+        ) {
+          event.preventDefault();
+        }
+      }}
+    />
+  );
+}
 
 const icons = {
   house: House,
@@ -68,11 +147,13 @@ export const SidebarItem = ({
         active
           ? "border-[color:var(--sidebar-active-border)] bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary"
           : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-        collapsed ? "justify-center gap-0 px-0 has-[>svg]:px-0" : "justify-start",
+        collapsed
+          ? "justify-center gap-0 px-0 has-[>svg]:px-0"
+          : "justify-start",
       )}
       asChild
     >
-      <Link
+      <SectionLink
         href={href}
         aria-current={active ? "page" : undefined}
         title={collapsed ? label : undefined}
@@ -94,7 +175,7 @@ export const SidebarItem = ({
         ) : null}
 
         <span className={collapsed ? "sr-only" : undefined}>{label}</span>
-      </Link>
+      </SectionLink>
     </Button>
   );
 };

@@ -1,4 +1,3 @@
-import { LANGUAGES_PATH } from "./languages-map";
 import type { ModeItemProps } from "../types/global.types";
 
 /** Routes shared by navigation, games, and learning status. */
@@ -14,7 +13,6 @@ export const SIDEBAR_NAVIGATION_ITEMS = [
   { label: "Train & Review", href: TRAIN_REVIEW_PATH, icon: "target" },
   { label: "LeaderBoards", href: LEADERS_PATH, icon: "trophy" },
   { label: "Explore Dictionary", href: "/dictionary", icon: "book" },
-  { label: "Languages", href: LANGUAGES_PATH, icon: "globe" },
   { label: "Profile", href: "/profile", icon: "user" },
 ] as const;
 

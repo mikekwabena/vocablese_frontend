@@ -5,11 +5,10 @@ import {
 import { cn } from "@/lib/utils";
 import { CircleArrowLeft, CircleArrowRight } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 
 import miniLogo from "@/public/images/logo/v2/app icon and favicon/Vocablese cockatoo on purple gradient-3.png";
 import { SettingsMenu } from "./settings-menu";
-import { SidebarItem } from "./sidebarItem";
+import { SectionLink, SidebarItem } from "./sidebarItem";
 
 type Props = {
   className?: string;
@@ -29,7 +28,7 @@ export const Sidebar = ({ className, collapsed = false, onToggle }: Props) => {
         className,
       )}
     >
-      <Link
+      <SectionLink
         href={DASHBOARD_PATH}
         aria-label="Vocablese dashboard"
         className={cn(
@@ -54,7 +53,7 @@ export const Sidebar = ({ className, collapsed = false, onToggle }: Props) => {
             className="dark:brightness-0 dark:invert"
           />
         )}
-      </Link>
+      </SectionLink>
       <nav
         id={onToggle ? "desktop-sidebar-navigation" : undefined}
         aria-label="Main navigation"

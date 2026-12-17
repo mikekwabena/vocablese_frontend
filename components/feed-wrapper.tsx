@@ -1,8 +1,10 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { LOCAL_PRACTICE_LEARNER_ID } from "@/app/constants/game-constants";
 import { DEFAULT_LEARNING_COURSE, MAP_COURSES, STARTER_LEARNING_COURSES, type MapCourse } from "@/app/constants/languages-map";
 import { LEARNING_STATUS_PLACEHOLDERS } from "@/app/constants/modes-constants";
+import type { WordStack } from "@/app/types/global.types";
 import { Card } from "@/components/ui/card";
 import {
   DropdownMenu,
@@ -12,7 +14,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { BookOpen, ChevronDown, Clock3, Gem, Heart, Layers } from "lucide-react";
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  Clock3,
+  Gem,
+  Heart,
+  Layers,
+} from "lucide-react";
 import Image from "next/image";
 
 /** Placeholder progress and leaderboard data for the dashboard feed. */
@@ -46,50 +56,113 @@ const leaderboard = [
 const numberFormat = new Intl.NumberFormat("en-GB");
 
 /** Keep the prototype language selections for the current app session. */
+type StackUpdate = Pick<WordStack, "name" | "entries">;
+
 type LearningLanguages = {
   active: MapCourse;
   added: MapCourse["code"][];
   add: (code: MapCourse["code"]) => void;
   remove: (code: MapCourse["code"]) => void;
   switchTo: (code: MapCourse["code"]) => void;
+  customStacks: readonly WordStack[];
+  createStack: (language: WordStack["languages"][0]) => string;
+  updateStack: (id: string, update: (stack: WordStack) => StackUpdate) => void;
+  deleteStack: (id: string) => void;
   lives: number;
   diamonds: number;
 };
 
 const LearningLanguagesContext = createContext<LearningLanguages | null>(null);
 
-export function LearningLanguagesProvider({ children }: { children: ReactNode }) {
+export function LearningLanguagesProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const [{ activeCode, added }, setSelection] = useState<{
     activeCode: MapCourse["code"];
     added: MapCourse["code"][];
-  }>({ activeCode: DEFAULT_LEARNING_COURSE, added: [...STARTER_LEARNING_COURSES] });
-  const active = MAP_COURSES.find(({ code }) => code === activeCode) ?? MAP_COURSES[0];
+  }>({
+    activeCode: DEFAULT_LEARNING_COURSE,
+    added: [...STARTER_LEARNING_COURSES],
+  });
+  const active =
+    MAP_COURSES.find(({ code }) => code === activeCode) ?? MAP_COURSES[0];
+  const [customStacks, setCustomStacks] = useState<WordStack[]>([]);
+  const nextStackNumber = useRef(1);
 
   function add(code: MapCourse["code"]) {
-    setSelection((current) => current.added.includes(code)
-      ? current
-      : { ...current, added: [...current.added, code] });
+    setSelection((current) =>
+      current.added.includes(code)
+        ? current
+        : { ...current, added: [...current.added, code] },
+    );
   }
 
   function remove(code: MapCourse["code"]) {
     setSelection((current) => {
-      if (current.added.length < 2 || !current.added.includes(code)) return current;
+      if (current.added.length < 2 || !current.added.includes(code))
+        return current;
       const remaining = current.added.filter((item) => item !== code);
       return {
         added: remaining,
-        activeCode: current.activeCode === code ? remaining[0] : current.activeCode,
+        activeCode:
+          current.activeCode === code ? remaining[0] : current.activeCode,
       };
     });
   }
 
   function switchTo(code: MapCourse["code"]) {
-    setSelection((current) => current.added.includes(code)
-      ? { ...current, activeCode: code }
-      : current);
+    if (code === activeCode || !added.includes(code)) return;
+    setSelection((current) =>
+      current.added.includes(code) ? { ...current, activeCode: code } : current,
+    );
+  }
+
+  /** Keep learner-created stacks scoped to this app session and language pair. */
+  function createStack(language: WordStack["languages"][0]) {
+    const number = nextStackNumber.current++;
+    const stack: WordStack = {
+      id: `stack-custom-${number}`,
+      learnerId: LOCAL_PRACTICE_LEARNER_ID,
+      name: `Custom ${number}`,
+      stackSize: 0,
+      languages: [language, "en"],
+      entries: [],
+    };
+    setCustomStacks((current) => [...current, stack]);
+    return stack.id;
+  }
+
+  function updateStack(id: string, update: (stack: WordStack) => StackUpdate) {
+    setCustomStacks((current) =>
+      current.map((stack) => {
+        if (stack.id !== id) return stack;
+        const changes = update(stack);
+        return { ...stack, ...changes, stackSize: changes.entries.length };
+      }),
+    );
+  }
+
+  function deleteStack(id: string) {
+    setCustomStacks((current) => current.filter((stack) => stack.id !== id));
   }
 
   return (
-    <LearningLanguagesContext.Provider value={{ active, added, add, remove, switchTo, ...LEARNING_STATUS_PLACEHOLDERS }}>
+    <LearningLanguagesContext.Provider
+      value={{
+        active,
+        added,
+        add,
+        remove,
+        switchTo,
+        customStacks,
+        createStack,
+        updateStack,
+        deleteStack,
+        ...LEARNING_STATUS_PLACEHOLDERS,
+      }}
+    >
       {children}
     </LearningLanguagesContext.Provider>
   );
@@ -146,7 +219,7 @@ function LearningLanguageMenu() {
           }}
         >
           {courses.map((course) => (
-            <DropdownMenuRadioItem key={course.code} value={course.code} className="min-h-9 gap-2 font-bold">
+            <DropdownMenuRadioItem key={course.code} value={course.code} closeOnClick className="min-h-9 gap-2 font-bold">
               <Image src={course.flagSrc} alt="" width={24} height={18} className="h-auto w-5 shrink-0 rounded-xs" />
               {course.label}
             </DropdownMenuRadioItem>
@@ -154,6 +227,49 @@ function LearningLanguageMenu() {
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** Select an added course from the Profile language tiles. */
+export function LearningLanguageTiles() {
+  const { active, added, switchTo } = useLearningLanguages();
+  const courses = MAP_COURSES.filter(({ code }) => added.includes(code));
+
+  return (
+    <ul className="flex flex-wrap gap-3 sm:gap-4">
+      {courses.map(({ code, label, flagSrc }) => {
+        const isActive = active.code === code;
+
+        return (
+          <li key={code}>
+            <button
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => switchTo(code)}
+              className="relative flex aspect-square w-27 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-[color:var(--mode-border)] bg-card p-2 text-sm font-extrabold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-accent sm:w-32"
+            >
+              {isActive && (
+                <span className="absolute top-2 right-2 rounded-full bg-green-700 p-0.5 text-white">
+                  <Check
+                    aria-hidden="true"
+                    className="size-4"
+                    strokeWidth={3}
+                  />
+                </span>
+              )}
+              <Image
+                src={flagSrc}
+                alt=""
+                width={48}
+                height={36}
+                className="h-auto w-12 rounded-md"
+              />
+              {label}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -165,13 +281,15 @@ export function LearningStatus() {
       aria-label="Learning status"
       className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,0.75fr)_minmax(0,1fr)] divide-x divide-border text-xs font-extrabold tabular-nums sm:text-sm"
     >
-      <div className="min-w-0 px-1 sm:px-2">
+      <div className="flex min-w-0 items-center px-1 sm:px-2">
         <dt className="sr-only">Learning language</dt>
-        <dd><LearningLanguageMenu /></dd>
+        <dd className="w-full min-w-0">
+          <LearningLanguageMenu />
+        </dd>
       </div>
-      <div className="min-w-0 px-1 sm:px-2">
+      <div className="flex min-w-0 items-center px-1 sm:px-2">
         <dt className="sr-only">Lives</dt>
-        <dd className="flex items-center justify-center gap-1 sm:gap-2">
+        <dd className="flex w-full items-center justify-center gap-1 sm:gap-2">
           <Heart
             className="size-5 shrink-0 fill-destructive text-destructive"
             aria-hidden="true"
@@ -179,9 +297,9 @@ export function LearningStatus() {
           {lives}
         </dd>
       </div>
-      <div className="min-w-0 px-1 sm:px-2">
+      <div className="flex min-w-0 items-center px-1 sm:px-2">
         <dt className="sr-only">Diamonds</dt>
-        <dd className="flex items-center justify-center gap-1 sm:gap-2">
+        <dd className="flex w-full items-center justify-center gap-1 sm:gap-2">
           <Gem
             className="size-5 shrink-0 fill-sky-200 text-sky-700 dark:fill-sky-950 dark:text-sky-300"
             aria-hidden="true"

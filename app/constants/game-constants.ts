@@ -1,5 +1,5 @@
 import type { WordStack } from "../types/global.types";
-import { ENGLISH_TO_CHICHEWA } from "./languages-constants";
+import { ENGLISH_VOCABULARY_BY_LANGUAGE } from "./languages-constants";
 
 export const GameConstants = {
   MAX_ROWS_DISPLAYED: 6,
@@ -7,33 +7,34 @@ export const GameConstants = {
 };
 
 const STARTER_STACK_SIZE = 30;
+export const LOCAL_PRACTICE_LEARNER_ID = "learner-ID-001";
 
-export const LOCAL_WORD_BANK = ENGLISH_TO_CHICHEWA.slice(
-  0,
-  STARTER_STACK_SIZE,
-).map(([wordId, en, ny]) => ({
-  wordId,
-  meanings: [
-    { id: `meaning-ID-${wordId.slice(-3)}`, forms: { singular: { en, ny } } },
-  ],
-}));
-
-export const LOCAL_WORD_STACK: WordStack = {
-  id: "stack-ID-001",
-  learnerId: "learner-ID-001",
-  name: "Starter vocabulary",
-  stackSize: LOCAL_WORD_BANK.length,
-  languages: ["ny", "en"],
-  entries: LOCAL_WORD_BANK.map(({ wordId, meanings }) => ({
+/** Each language has a separate starter pool until learner progress loads. */
+export function getLocalStarterPool(language: WordStack["languages"][0]) {
+  const words = ENGLISH_VOCABULARY_BY_LANGUAGE[language];
+  const bank = words.map(([wordId, en, translation]) => ({
     wordId,
-    meaningIds: meanings.map(({ id }) => id),
-  })),
-};
+    meanings: [{ id: `meaning-ID-${wordId.slice(-3)}`, en, translation }],
+  }));
+  const starterEntries = bank.slice(0, STARTER_STACK_SIZE);
+  const stack: WordStack = {
+    id: `stack-ID-001-${language}`,
+    learnerId: LOCAL_PRACTICE_LEARNER_ID,
+    name: "Main",
+    stackSize: starterEntries.length,
+    languages: [language, "en"],
+    entries: starterEntries.map(({ wordId, meanings }) => ({
+      wordId,
+      meaningIds: meanings.map(({ id }) => id),
+    })),
+  };
+  return { bank, stack };
+}
 
 /** Card Matcher board layout. */
 export const CARD_MATCHER_COLUMNS = [
   { side: "left", label: "English", language: "en" },
-  { side: "right", label: "Chichewa", language: "ny" },
+  { side: "right", label: "Translation", language: "translation" },
 ] as const;
 export const CARD_MATCHER_SHORTCUT_ROWS = GameConstants.MAX_ROWS_DISPLAYED;
 export const CARD_MATCHER_STARTING_FILL_PERCENT = 5;
@@ -75,7 +76,7 @@ export const CARD_MATCHER_FEED_MESSAGES: Record<
 > = {
   ready: {
     title: "Find your first pair",
-    detail: "Match English words with their Chichewa translations.",
+    detail: "Match English words with their translations.",
   },
   playing: {
     title: "You're on a roll!",
@@ -91,19 +92,29 @@ export const CARD_MATCHER_FEED_MESSAGES: Record<
   },
 };
 
-/** Difficulty choices determine the number of checkpoints and rows per column. */
+/** Difficulty choices determine the board size and match targets per round. */
 export const CARD_MATCHER_DIFFICULTIES = [
-  { id: "easy", label: "Easy", rounds: 4, rows: 4 },
-  { id: "intermediate", label: "Intermediate", rounds: 4, rows: 5 },
-  { id: "hard", label: "Hard", rounds: 5, rows: 6 },
+  { id: "easy", label: "Easy", rows: 4, matchTargets: [10, 20, 30] },
+  {
+    id: "intermediate",
+    label: "Intermediate",
+    rows: 5,
+    matchTargets: [10, 20, 40, 50],
+  },
+  { id: "hard", label: "Hard", rows: 6, matchTargets: [20, 30, 40, 60, 80] },
 ] as const;
+
+/** Copy for confirming that an unfinished game will be discarded. */
+export const CARD_MATCHER_QUIT_CONFIRMATION = {
+  message: "You’re about to quit this game",
+  confirmLabel: "Quit",
+  cancelLabel: "Go back",
+} as const;
 
 /** Copy and preview reward shown before a Card Matcher run begins. */
 export const CARD_MATCHER_SETUP = {
   description:
     "Make fewer mistakes to build your streak and climb the leagues!",
-  language: "Eng ↔ Chi",
-  languageName: "English and Chichewa",
   previewXp: 20,
 } as const;
 

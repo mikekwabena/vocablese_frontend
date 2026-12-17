@@ -533,3 +533,133 @@ export const ENGLISH_VOCABULARY_BY_LANGUAGE = {
   yo: ENGLISH_TO_YORUBA,
   es: ENGLISH_TO_SPANISH,
 } as const;
+
+/** Word Stacker levels and their matching light and dark artwork. */
+export const WORD_STACKER_LEVELS = [
+  { name: "Basic", image: "/images/sections/word-stacker/basic" },
+  { name: "Intermediate", image: "/images/sections/word-stacker/intermediate" },
+  { name: "Advanced", image: "/images/sections/word-stacker/advanced" },
+  { name: "Expert", image: "/images/sections/word-stacker/expert" },
+  { name: "Native", image: "/images/sections/word-stacker/native" },
+] as const;
+
+export type WordStackerGroup = {
+  name: string;
+  words?: readonly string[];
+  subgroups?: readonly WordStackerGroup[];
+  premium?: boolean;
+  language?: keyof typeof ENGLISH_VOCABULARY_BY_LANGUAGE;
+};
+
+/** Notion group catalogue with preliminary tags for the starter vocabulary. */
+export const WORD_STACKER_GROUPS: readonly WordStackerGroup[] = [
+  {
+    name: "Animals",
+    words: [
+      "animal",
+      "fish",
+      "bird",
+      "dog",
+      "cat",
+      "goat",
+      "chicken",
+      "cow",
+      "sheep",
+      "horse",
+      "elephant",
+      "louse",
+      "snake",
+      "worm",
+    ],
+    subgroups: [{ name: "Dogs", words: ["dog"] }],
+  },
+  {
+    name: "Mornings",
+    subgroups: [
+      {
+        name: "Breakfast",
+        words: ["bread", "milk", "water", "tea", "egg", "banana", "corn"],
+      },
+      { name: "Getting ready", words: ["hat", "day", "today"] },
+    ],
+  },
+  {
+    name: "Work",
+    premium: true,
+    words: ["work", "money", "market", "farmer"],
+    subgroups: [{ name: "Office", words: ["desk", "computer"] }],
+  },
+  {
+    name: "Driving",
+    premium: true,
+    words: ["bicycle", "journey"],
+    subgroups: [{ name: "Vehicle", words: ["steering wheel", "seat belt"] }],
+  },
+  {
+    name: "Food",
+    words: ["food", "meat", "bread", "milk", "onion", "corn", "water", "fish"],
+  },
+  { name: "Places", words: ["house", "market", "forest"] },
+  { name: "Location", premium: true, words: ["house", "market", "forest"] },
+  { name: "Body Parts", words: ["eye", "ear", "nose", "hand", "leg"] },
+  { name: "Music", premium: true },
+  { name: "Expressions", premium: true },
+  {
+    name: "Family",
+    words: [
+      "mother",
+      "father",
+      "child",
+      "woman",
+      "man",
+      "person",
+      "friend",
+      "wife",
+      "husband",
+    ],
+  },
+  { name: "Conjugations", premium: true },
+  { name: "Culture", premium: true },
+  { name: "Medicine", premium: true },
+  { name: "False Friends", premium: true, language: "es" },
+  {
+    name: "Tenses",
+    premium: true,
+    language: "es",
+    subgroups: [{ name: "Past" }, { name: "Present" }, { name: "Future" }],
+  },
+  { name: "Slang", premium: true },
+  { name: "18+ Vocabulary", premium: true },
+  { name: "Holiday Bundle", premium: true },
+  {
+    name: "Health Bundle",
+    premium: true,
+    words: ["eye", "ear", "nose", "hand", "leg"],
+  },
+  {
+    name: "Food Bundle",
+    premium: true,
+    words: ["food", "meat", "bread", "milk", "onion", "corn", "water", "fish"],
+  },
+  { name: "Romance Bundle", premium: true },
+  { name: "Location Bundle", premium: true },
+  {
+    name: "Numbers and Maths",
+    premium: true,
+    words: [
+      "one",
+      "two",
+      "three",
+      "four",
+      "five",
+      "six",
+      "seven",
+      "eight",
+      "nine",
+      "ten",
+    ],
+  },
+  { name: "Science", premium: true },
+  { name: "Law", premium: true },
+  { name: "Astrology", premium: true },
+];

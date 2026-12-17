@@ -1,9 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { LearningLanguagesProvider, LearningStatus } from "@/components/feed-wrapper";
+import {
+  LearningLanguagesProvider,
+  LearningStatus,
+} from "@/components/feed-wrapper";
 import { MobileHeader } from "@/components/navigation/mobile-header";
 import { Sidebar } from "@/components/navigation/sidebar";
+import { SectionNavigationProvider } from "@/components/navigation/sidebarItem";
 import { Topbar } from "@/components/navigation/topbar";
 import {
   PageTitleProvider,
@@ -53,7 +57,9 @@ const MainLayoutContent = ({ children }: Props) => {
 const MainLayout = ({ children }: Props) => (
   <PageTitleProvider>
     <LearningLanguagesProvider>
-      <MainLayoutContent>{children}</MainLayoutContent>
+      <SectionNavigationProvider>
+        <MainLayoutContent>{children}</MainLayoutContent>
+      </SectionNavigationProvider>
     </LearningLanguagesProvider>
   </PageTitleProvider>
 );

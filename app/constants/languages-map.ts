@@ -186,11 +186,11 @@ export const STARTER_LEARNING_COURSES = ["MWI", "ESP"] as const;
 
 /** Local course availability and region framing for the Languages page. */
 export const MAP_COURSES = [
-  { code: "MWI", continent: "Africa", country: "Malawi", label: "Chichewa", flagSrc: "/images/flags/mw.svg" },
-  { code: "GHA", continent: "Africa", country: "Ghana", label: "Twi", flagSrc: "/images/flags/gh.svg" },
-  { code: "KEN", continent: "Africa", country: "Kenya", label: "Swahili", flagSrc: "/images/flags/ke.svg" },
-  { code: "NGA", continent: "Africa", country: "Nigeria", label: "Yoruba", flagSrc: "/images/flags/ng.svg" },
-  { code: "ESP", continent: "Europe", country: "Spain", label: "Spanish", flagSrc: "/images/flags/es.svg" },
+  { code: "MWI", language: "ny", continent: "Africa", country: "Malawi", label: "Chichewa", flagSrc: "/images/flags/mw.svg" },
+  { code: "GHA", language: "tw", continent: "Africa", country: "Ghana", label: "Twi", flagSrc: "/images/flags/gh.svg" },
+  { code: "KEN", language: "sw", continent: "Africa", country: "Kenya", label: "Swahili", flagSrc: "/images/flags/ke.svg" },
+  { code: "NGA", language: "yo", continent: "Africa", country: "Nigeria", label: "Yoruba", flagSrc: "/images/flags/ng.svg" },
+  { code: "ESP", language: "es", continent: "Europe", country: "Spain", label: "Spanish", flagSrc: "/images/flags/es.svg" },
 ] as const;
 export type MapCourse = (typeof MAP_COURSES)[number];
 

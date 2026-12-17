@@ -1,3 +1,4 @@
+import type { ENGLISH_VOCABULARY_BY_LANGUAGE } from "../constants/languages-constants";
 import type { ReactNode } from "react";
 
 export type TopBarProps = {
@@ -27,6 +28,6 @@ export type WordStack = {
   learnerId: string;
   name: string;
   stackSize: number;
-  languages: readonly ["ny", "en"];
+  languages: readonly [keyof typeof ENGLISH_VOCABULARY_BY_LANGUAGE, "en"];
   entries: readonly WordStackEntry[];
 };

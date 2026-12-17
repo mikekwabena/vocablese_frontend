@@ -1,10 +1,10 @@
 import { DASHBOARD_PATH } from "@/app/constants/modes-constants";
 import { cn } from "@/lib/utils";
-import Link from "next/link";
 
 import { ClerkLoading, ClerkLoaded, UserButton } from "@clerk/nextjs";
 import { Bell, Loader } from "lucide-react";
 import type { TopBarProps } from "@/app/types/global.types";
+import { SectionLink } from "./sidebarItem";
 
 export const Topbar = ({ title, actions, className }: TopBarProps) => {
   const hasUnreadNotifications = true;
@@ -19,13 +19,13 @@ export const Topbar = ({ title, actions, className }: TopBarProps) => {
       <div className="flex flex-row ">
         <div className="flex w-1/5  min-w-[300px]">
           <div className="flex flex-row">
-            <Link href={DASHBOARD_PATH}>
+            <SectionLink href={DASHBOARD_PATH}>
               <div className="h-20 pl-8 flex items-center ">
                 <h1 className="items-center text-2xl font-extrabold tracking-wide">
                   {title}
                 </h1>
               </div>
-            </Link>
+            </SectionLink>
           </div>
           <div className="flex flex-row"></div>
         </div>
