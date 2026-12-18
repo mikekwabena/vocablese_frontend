@@ -183,14 +183,55 @@ export const WORLD_MAP_COUNTRIES: readonly (readonly [code: string, continent: s
 export const LANGUAGES_PATH = "/languages";
 export const DEFAULT_LEARNING_COURSE = "MWI";
 export const STARTER_LEARNING_COURSES = ["MWI", "ESP"] as const;
+export const ENGLISH_ABBREVIATION = "eng";
 
-/** Local course availability and region framing for the Languages page. */
+/** Local course availability, region framing, and ISO 639-2 abbreviations. */
 export const MAP_COURSES = [
-  { code: "MWI", language: "ny", continent: "Africa", country: "Malawi", label: "Chichewa", flagSrc: "/images/flags/mw.svg" },
-  { code: "GHA", language: "tw", continent: "Africa", country: "Ghana", label: "Twi", flagSrc: "/images/flags/gh.svg" },
-  { code: "KEN", language: "sw", continent: "Africa", country: "Kenya", label: "Swahili", flagSrc: "/images/flags/ke.svg" },
-  { code: "NGA", language: "yo", continent: "Africa", country: "Nigeria", label: "Yoruba", flagSrc: "/images/flags/ng.svg" },
-  { code: "ESP", language: "es", continent: "Europe", country: "Spain", label: "Spanish", flagSrc: "/images/flags/es.svg" },
+  {
+    code: "MWI",
+    language: "ny",
+    abbreviation: "nya",
+    continent: "Africa",
+    country: "Malawi",
+    label: "Chichewa",
+    flagSrc: "/images/flags/mw.svg",
+  },
+  {
+    code: "GHA",
+    language: "tw",
+    abbreviation: "twi",
+    continent: "Africa",
+    country: "Ghana",
+    label: "Twi",
+    flagSrc: "/images/flags/gh.svg",
+  },
+  {
+    code: "KEN",
+    language: "sw",
+    abbreviation: "swa",
+    continent: "Africa",
+    country: "Kenya",
+    label: "Swahili",
+    flagSrc: "/images/flags/ke.svg",
+  },
+  {
+    code: "NGA",
+    language: "yo",
+    abbreviation: "yor",
+    continent: "Africa",
+    country: "Nigeria",
+    label: "Yoruba",
+    flagSrc: "/images/flags/ng.svg",
+  },
+  {
+    code: "ESP",
+    language: "es",
+    abbreviation: "spa",
+    continent: "Europe",
+    country: "Spain",
+    label: "Spanish",
+    flagSrc: "/images/flags/es.svg",
+  },
 ] as const;
 export type MapCourse = (typeof MAP_COURSES)[number];
 

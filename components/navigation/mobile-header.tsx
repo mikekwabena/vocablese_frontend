@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export const MobileHeader = ({ status }: { status?: ReactNode }) => {
   return (
-    <nav className="fixed top-0 z-50 flex h-[50px] w-full items-center border-b border-border bg-card px-4 text-card-foreground lg:hidden">
+    <nav className="fixed top-0 z-50 flex h-[50px] w-full items-center border-b border-border bg-sidebar px-4 text-card-foreground lg:hidden">
       <MobileSidebar />
       {status && <div className="ml-auto min-w-0">{status}</div>}
     </nav>

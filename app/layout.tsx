@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { Nunito } from "next/font/google";
 import "./globals.css";
 import "./app.scss";
-import { ThemeProvider } from "@/components/theme/theme-provider";
+import { ThemeProvider } from "@/app/providers/theme-provider";
+import { MasterUserProvider } from "@/app/providers/master-user-provider";
 import { CLERK_CUSTOM_APPEARANCE } from "./constants/styling-constants";
 
 // const geistSans = Geist({
@@ -53,7 +54,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* <ExitModal /> */}
           {/* <HeartsModal /> */}
           {/* <PracticeModal /> */}
-          <ThemeProvider>{children}</ThemeProvider>
+          <ThemeProvider>
+            <MasterUserProvider>{children}</MasterUserProvider>
+          </ThemeProvider>
         </body>
       </html>
     </ClerkProvider>

@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import { ChevronRight, Crown, ImageIcon, Trash2 } from "lucide-react";
 
-import { getLocalStarterPool } from "@/app/constants/game-constants";
+import { getLocalWordBank } from "@/app/constants/game-constants";
 import {
   WORD_STACKER_GROUPS,
   WORD_STACKER_LEVELS,
@@ -12,8 +12,14 @@ import {
 } from "@/app/constants/languages-constants";
 import type { MapCourse } from "@/app/constants/languages-map";
 import { STYLING_CLASSES } from "@/app/constants/styling-constants";
-import type { WordStack, WordStackEntry } from "@/app/types/global.types";
-import { FeedWrapper, useLearningLanguages } from "@/components/feed-wrapper";
+import type {
+  MasterUserCourse,
+  WordStack,
+  WordStackEntry,
+} from "@/app/types/global.types";
+import { useMasterUser } from "@/app/providers/master-user-provider";
+import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
+import { FeedWrapper } from "@/components/feed-wrapper";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
@@ -22,8 +28,13 @@ import { cn } from "@/lib/utils";
 /** Views, vocabulary paths, and stack entries used by the preliminary builder. */
 type View = "builder" | "stacks" | "viewer";
 type Level = (typeof WORD_STACKER_LEVELS)[number]["name"];
-type Bank = ReturnType<typeof getLocalStarterPool>["bank"];
-type StackWord = { entry: WordStackEntry; en: string; translation: string };
+type Bank = ReturnType<typeof getLocalWordBank>;
+type StackWord = {
+  entry: WordStackEntry;
+  en: string;
+  translation: string;
+  Groups: Bank[number]["Groups"];
+};
 type VocabularyPath = {
   level?: Level;
   group?: WordStackerGroup;
@@ -34,7 +45,7 @@ const panelClass =
   "min-w-0 rounded-2xl border border-border p-4 shadow-sm ring-0";
 const scrollPanelClass = "scrollbar-hide xl:min-h-0 xl:overflow-y-auto";
 const tileClass =
-  "relative flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-[color:var(--mode-border)] bg-card p-3 text-center font-extrabold hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:bg-muted disabled:text-muted-foreground disabled:opacity-65";
+  "relative flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-[color:var(--mode-border)] bg-card p-3 text-center font-extrabold hover:bg-accent enabled:hover:shadow-journey-card-hover motion-safe:transition-shadow motion-safe:duration-150 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:bg-muted disabled:text-muted-foreground disabled:opacity-65";
 
 /** Resolve display words in stack order without duplicating word-bank text. */
 function getStackWords(stack: WordStack | undefined, bank: Bank): StackWord[] {
@@ -43,29 +54,44 @@ function getStackWords(stack: WordStack | undefined, bank: Bank): StackWord[] {
   );
 
   return (stack?.entries ?? []).flatMap((entry) => {
-    const meaning = bankById
-      .get(entry.wordId)
-      ?.meanings.find(({ id }) => entry.meaningIds.includes(id));
-    return meaning
-      ? [{ entry, en: meaning.en, translation: meaning.translation }]
+    const word = bankById.get(entry.wordId);
+    const meaning = word?.meanings.find(({ id }) =>
+      entry.meaningIds.includes(id),
+    );
+    return word && meaning
+      ? [
+          {
+            entry,
+            en: meaning.en,
+            translation: meaning.translation,
+            Groups: word.Groups,
+          },
+        ]
       : [];
   });
+}
+
+/** Include a group's own tags and its accessible descendants in the word list. */
+function getVisibleGroupIds(
+  group: WordStackerGroup,
+  hasPremium: boolean,
+): string[] {
+  const children = group.subgroups ?? [];
+  return [
+    group.id,
+    ...children
+      .filter(({ premium }) => hasPremium || !premium)
+      .flatMap((child) => getVisibleGroupIds(child, hasPremium)),
+  ];
 }
 
 function getGroupWords(
   group: WordStackerGroup,
   words: readonly StackWord[],
+  hasPremium: boolean,
 ): StackWord[] {
-  const directWords = new Set(group.words);
-  const descendantIds = new Set(
-    group.subgroups
-      ?.filter(({ premium }) => !premium)
-      .flatMap((subgroup) => getGroupWords(subgroup, words))
-      .map(({ entry }) => entry.wordId),
-  );
-  return words.filter(
-    ({ en, entry }) => directWords.has(en) || descendantIds.has(entry.wordId),
-  );
+  const groupIds = new Set(getVisibleGroupIds(group, hasPremium));
+  return words.filter(({ Groups }) => Groups.some((id) => groupIds.has(id)));
 }
 
 /** Keep individual vocabulary entries in a plain bilingual list. */
@@ -136,12 +162,14 @@ function VocabularyGrid({
   path,
   groups,
   words,
+  hasPremium,
   onNavigate,
   wordsPanel,
 }: {
   path: VocabularyPath;
   groups: readonly WordStackerGroup[];
   words: readonly StackWord[];
+  hasPremium: boolean;
   onNavigate: (path: VocabularyPath) => void;
   wordsPanel: ReactNode;
 }) {
@@ -187,14 +215,15 @@ function VocabularyGrid({
         )}
       >
         {showTiles && (
-          <div
-            data-word-stacker-scroll
-            className={cn("min-w-0", scrollPanelClass)}
-          >
+          <div data-learning-scroll className={cn("min-w-0", scrollPanelClass)}>
             {level ? (
               <ul className="grid grid-cols-2 gap-2 sm:gap-3">
                 {(group?.subgroups ?? groups).map((item) => {
-                  const wordCount = getGroupWords(item, words).length;
+                  const wordCount = getGroupWords(
+                    item,
+                    words,
+                    hasPremium,
+                  ).length;
                   const label = [
                     item.name,
                     item.premium && "Premium",
@@ -205,14 +234,16 @@ function VocabularyGrid({
                     .join(", ");
 
                   return (
-                    <li key={item.name} className="min-w-0">
+                    <li key={item.id} className="min-w-0">
                       <button
                         type="button"
                         className={cn(
                           tileClass,
                           "min-h-24 w-full pb-8 wrap-anywhere",
                         )}
-                        disabled={item.premium || wordCount === 0}
+                        disabled={
+                          wordCount === 0 || (item.premium && !hasPremium)
+                        }
                         aria-label={label}
                         onClick={() =>
                           onNavigate(
@@ -287,19 +318,37 @@ function VocabularyGrid({
 
 export default function WordStackerPage() {
   const { active } = useLearningLanguages();
-  return <WordStackerSession key={active.code} course={active} />;
+  const { masterUser } = useMasterUser();
+  const courseData = masterUser.courses.find(
+    ({ courseId }) => courseId === active.code,
+  );
+  if (!courseData) return null;
+  return (
+    <WordStackerSession
+      key={active.code}
+      course={active}
+      courseData={courseData}
+    />
+  );
 }
 
-function WordStackerSession({ course }: { course: MapCourse }) {
-  const { customStacks, createStack, updateStack, deleteStack } =
-    useLearningLanguages();
+function WordStackerSession({
+  course,
+  courseData,
+}: {
+  course: MapCourse;
+  courseData: MasterUserCourse;
+}) {
+  const { masterUser, createStack, updateStack, deleteStack } = useMasterUser();
   const [view, setView] = useState<View>("builder");
   const [path, setPath] = useState<VocabularyPath>({});
   const [stackId, setStackId] = useState<string>();
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
 
   /** Starter vocabulary stands in for learned-word progress in this version. */
-  const { bank, stack: mainStack } = getLocalStarterPool(course.language);
+  const bank = getLocalWordBank(course.language);
+  const { mainStack, customStacks: languageStacks } = courseData;
+  const hasPremium = masterUser.isPremium;
   const learnedWords = getStackWords(mainStack, bank);
   const groups = WORD_STACKER_GROUPS.filter(
     ({ language }) => !language || language === course.language,
@@ -307,13 +356,10 @@ function WordStackerSession({ course }: { course: MapCourse }) {
   const levelWords = path.level === "Basic" ? learnedWords : [];
   const selectedGroup = path.subgroup ?? path.group;
   const visibleWords = selectedGroup
-    ? getGroupWords(selectedGroup, levelWords)
+    ? getGroupWords(selectedGroup, levelWords, hasPremium)
     : levelWords;
 
   /** Resolve the active stack from the current language's saved choices. */
-  const languageStacks = customStacks.filter(
-    ({ languages }) => languages[0] === course.language,
-  );
   const customStack = languageStacks.find(({ id }) => id === stackId);
   const selectedStack = stackId === mainStack.id ? mainStack : customStack;
   const savedWords = getStackWords(customStack, bank);
@@ -360,16 +406,16 @@ function WordStackerSession({ course }: { course: MapCourse }) {
   return (
     <>
       <SetPageTitle title="Word Stacker" />
-      <div className="mx-auto grid min-h-full w-full max-w-6xl min-w-0 items-start gap-4 px-3 pt-4 pb-16 sm:px-6 sm:pt-6 lg:px-8 xl:h-full xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)] xl:grid-rows-[minmax(0,1fr)] xl:items-stretch">
+      <div className="mx-auto grid min-h-full w-full max-w-6xl min-w-0 items-start gap-4 px-3 pt-4 pb-16 sm:px-6 lg:px-8 xl:h-full xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)] xl:grid-rows-[minmax(0,1fr)] xl:items-stretch">
         <aside
-          data-word-stacker-scroll
+          data-learning-scroll
           aria-label="Word Stacker controls"
           className={cn(
             "min-w-0 xl:col-start-2 xl:row-start-1",
             scrollPanelClass,
           )}
         >
-          <FeedWrapper showStatus>
+          <FeedWrapper showStatus showPremiumPromo>
             <Card className={panelClass}>
               <div
                 className="grid grid-cols-2 gap-2"
@@ -427,7 +473,7 @@ function WordStackerSession({ course }: { course: MapCourse }) {
               {view === "builder" && (
                 <>
                   <section
-                    data-word-stacker-scroll
+                    data-learning-scroll
                     aria-labelledby="word-stacker-current-stack"
                     className="scrollbar-hide grid max-h-48 gap-2 overflow-y-auto border-t border-border pt-3"
                   >
@@ -457,10 +503,11 @@ function WordStackerSession({ course }: { course: MapCourse }) {
               path={path}
               groups={groups}
               words={levelWords}
+              hasPremium={hasPremium}
               onNavigate={setPath}
               wordsPanel={
                 <Card
-                  data-word-stacker-scroll
+                  data-learning-scroll
                   className={cn(panelClass, scrollPanelClass)}
                 >
                   <h2 className="text-xl font-extrabold">Words</h2>
@@ -488,7 +535,7 @@ function WordStackerSession({ course }: { course: MapCourse }) {
 
           {view === "stacks" && (
             <Card
-              data-word-stacker-scroll
+              data-learning-scroll
               className={cn(panelClass, scrollPanelClass, "xl:flex-1")}
             >
               <h1 className={STYLING_CLASSES.h1}>Stacks</h1>
@@ -510,7 +557,7 @@ function WordStackerSession({ course }: { course: MapCourse }) {
 
           {view === "viewer" && selectedStack && (
             <Card
-              data-word-stacker-scroll
+              data-learning-scroll
               className={cn(panelClass, scrollPanelClass, "xl:flex-1")}
             >
               <h1 className={STYLING_CLASSES.h1}>Stack Viewer</h1>

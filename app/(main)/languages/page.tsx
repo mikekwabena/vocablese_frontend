@@ -8,7 +8,8 @@ import {
   WORLD_MAP_COUNTRIES,
   type MapContinent,
 } from "@/app/constants/languages-map";
-import { FeedWrapper, useLearningLanguages } from "@/components/feed-wrapper";
+import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
+import { FeedWrapper } from "@/components/feed-wrapper";
 import { Button } from "@/components/ui/button";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 import { cn } from "@/lib/utils";

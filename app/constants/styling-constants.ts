@@ -4,6 +4,11 @@ export const STYLING_CLASSES = {
   h2: ``,
   h3: ``,
   h4: ``,
+  sidebarRow:
+    "flex h-[52px] w-full shrink-0 items-center justify-start gap-3 border-2 border-transparent px-3 py-0",
+  sidebarIcon: "size-[38.5px] shrink-0",
+  sidebarFooterIcon: "size-7 shrink-0",
+  sidebarLabel: "text-[15px] font-extrabold",
 };
 
 export const CLERK_CUSTOM_APPEARANCE = {

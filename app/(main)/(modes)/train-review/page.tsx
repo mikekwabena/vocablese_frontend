@@ -1,22 +1,26 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 
 import {
+  getLocalWordBank,
+  TRAIN_REVIEW_BATCH_SIZE,
   TRAIN_REVIEW_CHECKPOINTS,
   TRAIN_REVIEW_COMPETENCE_LEVELS,
   TRAIN_REVIEW_LANDSCAPE,
   TRAIN_REVIEW_ONBOARDING,
   TRAIN_REVIEW_STAR_SLOTS,
 } from "@/app/constants/game-constants";
-import {
-  TRAIN_REVIEW_LANGUAGES,
-  TRAIN_REVIEW_PATH,
-  getTrainReviewLanguage,
-  type TrainReviewLanguage,
-} from "@/app/constants/modes-constants";
-import { FeedWrapper } from "@/components/feed-wrapper";
+import { MASTER_USER_DEFAULTS } from "@/app/constants/modes-constants";
+import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
+import { useMasterUser } from "@/app/providers/master-user-provider";
+import type {
+  TrainingProgress,
+  WordStack,
+  WordStackEntry,
+} from "@/app/types/global.types";
+import { DailyQuestsCard, FeedWrapper } from "@/components/feed-wrapper";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
@@ -24,10 +28,11 @@ import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 /** Training stages and progress for the selected course. */
 type CompetenceLevel = (typeof TRAIN_REVIEW_COMPETENCE_LEVELS)[number];
 type OnboardingLocale = keyof typeof TRAIN_REVIEW_ONBOARDING;
-type Checkpoint = (typeof TRAIN_REVIEW_CHECKPOINTS)[number];
-type TrainingProgress = {
-  level: CompetenceLevel | null;
-  completed: number[];
+type Checkpoint = {
+  word: string;
+  meaning: string;
+  options: readonly string[];
+  entry?: WordStackEntry;
 };
 type TrainingView =
   | { kind: "pathway" }
@@ -35,6 +40,26 @@ type TrainingView =
   | { kind: "training"; checkpoint: number }
   | { kind: "review"; index: number }
   | { kind: "review-complete" };
+
+/** Resolve checkpoint questions from the same word and meaning IDs used in stacks. */
+function getVocabularyQuestions(language: WordStack["languages"][0]) {
+  const bank = getLocalWordBank(language);
+  return bank.flatMap(({ wordId, meanings }, index) =>
+    meanings.map(({ id, en, translation }) => {
+      const distractors = [...bank.slice(index + 1), ...bank.slice(0, index)]
+        .flatMap((word) => word.meanings.map((meaning) => meaning.en))
+        .filter((meaning) => meaning !== en);
+      const options = [...new Set(distractors)].slice(0, 2);
+      options.splice(index % (options.length + 1), 0, en);
+      return {
+        word: translation,
+        meaning: en,
+        options,
+        entry: { wordId, meaningIds: [id] },
+      };
+    }),
+  );
+}
 
 /** Render the supplied meadow as a tall landscape with independent map layers. */
 function drawTerrain(
@@ -186,10 +211,12 @@ function drawRoute(
 /** Display the scrollable map using real buttons in checkpoint order. */
 function TrainingPathway({
   progress,
+  checkpointNumbers,
   current,
   onSelect,
 }: {
   progress: TrainingProgress;
+  checkpointNumbers: readonly number[];
   current?: number;
   onSelect: (checkpoint: number, trigger: HTMLButtonElement) => void;
 }) {
@@ -197,8 +224,9 @@ function TrainingPathway({
   const terrainRef = useRef<HTMLCanvasElement>(null);
   const routeRef = useRef<HTMLCanvasElement>(null);
   const showStart = progress.level === null;
-  const numbers = TRAIN_REVIEW_CHECKPOINTS.map((_, index) => index + 1);
-  const checkpoints = showStart ? [0, ...numbers] : numbers;
+  const checkpoints = showStart ? [0, ...checkpointNumbers] : checkpointNumbers;
+  const firstCheckpoint = checkpointNumbers[0];
+  const checkpointCount = checkpointNumbers.length;
 
   useEffect(() => {
     const map = mapRef.current;
@@ -229,14 +257,15 @@ function TrainingPathway({
       resize.disconnect();
       image.removeEventListener("load", redraw);
     };
-  }, [showStart]);
+  }, [showStart, firstCheckpoint, checkpointCount]);
 
   return (
     <div
+      data-learning-scroll
       role="region"
       aria-label="Training pathway"
       tabIndex={0}
-      className="training-pathway overflow-auto overscroll-contain rounded-2xl border border-border bg-[#8eb22d] shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="training-pathway scrollbar-hide min-h-0 overflow-hidden rounded-2xl border border-border bg-[#8eb22d] shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring xl:flex-1 xl:overflow-y-auto xl:overscroll-contain"
     >
       <div ref={mapRef} className="relative isolate">
         <canvas
@@ -398,7 +427,7 @@ function VocabularyExercise({
   onNext,
 }: {
   checkpoint: Checkpoint;
-  language: TrainReviewLanguage;
+  language: string;
   heading: string;
   introduce: boolean;
   nextLabel: string;
@@ -409,7 +438,7 @@ function VocabularyExercise({
   const [stage, setStage] = useState(introduce ? "intro" : "question");
   const [feedback, setFeedback] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const word = checkpoint.words[language];
+  const word = checkpoint.word;
 
   useEffect(() => {
     if (stage !== "intro") headingRef.current?.focus({ preventScroll: true });
@@ -509,38 +538,48 @@ function TrainReviewPractice({
   language,
   locale,
   progress,
-  onLanguageChange,
+  checkpoints,
   onProgressChange,
 }: {
-  language: TrainReviewLanguage;
+  language: string;
   locale: OnboardingLocale;
   progress: TrainingProgress;
-  onLanguageChange: (value: TrainReviewLanguage) => void;
+  checkpoints: readonly Checkpoint[];
   onProgressChange: (
     update: (current: TrainingProgress) => TrainingProgress,
+    entry?: WordStackEntry,
   ) => void;
 }) {
   const [view, setView] = useState<TrainingView>({ kind: "pathway" });
   const pathwayRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
-  const nextIndex = TRAIN_REVIEW_CHECKPOINTS.findIndex(
+  const nextIndex = checkpoints.findIndex(
     (_, index) => !progress.completed.includes(index + 1),
   );
-  const current =
-    progress.level === null ? 0 : nextIndex < 0 ? undefined : nextIndex + 1;
+  const nextCheckpoint = nextIndex < 0 ? undefined : nextIndex + 1;
+  const current = progress.level === null ? 0 : nextCheckpoint;
+  const batchIndex = Math.floor(
+    (nextIndex < 0 ? Math.max(0, checkpoints.length - 1) : nextIndex) /
+      TRAIN_REVIEW_BATCH_SIZE,
+  );
+  const batchStart = batchIndex * TRAIN_REVIEW_BATCH_SIZE;
+  const checkpointNumbers = checkpoints
+    .slice(batchStart, batchStart + TRAIN_REVIEW_BATCH_SIZE)
+    .map((_, index) => batchStart + index + 1);
+  const reviewWords = progress.completed.flatMap((checkpoint) => {
+    const word = checkpoints[checkpoint - 1];
+    return word ? [word] : [];
+  });
   const isReview = view.kind === "review";
   const checkpointNumber =
-    view.kind === "training"
-      ? view.checkpoint
-      : isReview
-        ? progress.completed[view.index]
-        : undefined;
-  const exercise = checkpointNumber
-    ? TRAIN_REVIEW_CHECKPOINTS[checkpointNumber - 1]
-    : undefined;
-  const lastReviewWord =
-    isReview && view.index === progress.completed.length - 1;
+    view.kind === "training" ? view.checkpoint : undefined;
+  const exercise = isReview
+    ? reviewWords[view.index]
+    : checkpointNumber
+      ? checkpoints[checkpointNumber - 1]
+      : undefined;
+  const lastReviewWord = isReview && view.index === reviewWords.length - 1;
 
   useEffect(() => {
     if (view.kind !== "pathway") {
@@ -578,10 +617,12 @@ function TrainReviewPractice({
 
   function completeExercise() {
     if (view.kind !== "training") return;
-    onProgressChange((value) =>
-      value.completed.includes(view.checkpoint)
-        ? value
-        : { ...value, completed: [...value.completed, view.checkpoint] },
+    onProgressChange(
+      (value) =>
+        value.completed.includes(view.checkpoint)
+          ? value
+          : { ...value, completed: [...value.completed, view.checkpoint] },
+      exercise?.entry,
     );
   }
 
@@ -598,58 +639,51 @@ function TrainReviewPractice({
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-[105rem] items-start gap-4 p-4 sm:p-6 xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]">
-      <section aria-label="Train & Review" className="min-w-0">
-        <div ref={pathwayRef} hidden={view.kind !== "pathway"}>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <label className="flex items-center gap-2 text-sm font-bold">
-              Language
-              <select
-                value={language}
-                onChange={(event) =>
-                  onLanguageChange(
-                    getTrainReviewLanguage(event.currentTarget.value),
-                  )
-                }
-                className="min-h-10 rounded-lg border border-border bg-card px-2.5 text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                {Object.entries(TRAIN_REVIEW_LANGUAGES).map(
-                  ([code, details]) => (
-                    <option key={code} value={code}>
-                      {details.label}
-                    </option>
-                  ),
-                )}
-              </select>
-            </label>
-            <div className="flex flex-wrap items-center gap-2">
-              {current !== undefined && (
-                <Button
-                  type="button"
-                  variant="learningAction"
-                  onClick={(event) =>
-                    openCheckpoint(current, event.currentTarget)
-                  }
-                >
-                  {current === 0 ? "Get started" : "Continue"}
-                </Button>
-              )}
+    <div className="mx-auto grid min-h-full w-full max-w-[105rem] items-start gap-4 px-3 pt-4 pb-16 sm:px-6 lg:px-8 xl:h-full xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)] xl:grid-rows-[minmax(0,1fr)] xl:items-stretch">
+      <section
+        aria-label="Train & Review"
+        className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6 xl:min-h-0"
+      >
+        <div
+          ref={pathwayRef}
+          hidden={view.kind !== "pathway"}
+          className={
+            view.kind === "pathway" ? "flex min-h-0 flex-1 flex-col" : undefined
+          }
+        >
+          <Card
+            role="group"
+            aria-label="Training actions"
+            className="mb-3 shrink-0 flex-row flex-wrap items-center justify-end gap-2 rounded-xl bg-[color:var(--mode-action)] px-3 py-2 ring-0"
+          >
+            {current !== undefined && (
               <Button
                 type="button"
-                variant="default"
-                disabled={!progress.completed.length}
-                className="disabled:cursor-not-allowed disabled:opacity-55"
-                onClick={(event) => {
-                  returnFocus.current = event.currentTarget;
-                  setView({ kind: "review", index: 0 });
-                }}
+                variant="ghost"
+                className="bg-card text-foreground hover:bg-accent focus-visible:outline-foreground active:shadow-none"
+                onClick={(event) =>
+                  openCheckpoint(current, event.currentTarget)
+                }
               >
-                Review words
+                {current === 0 ? "Get started" : "Continue"}
               </Button>
-            </div>
-          </div>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={!reviewWords.length}
+              className="border border-current text-[color:var(--mode-action-foreground)] hover:bg-[color:var(--mode-action-foreground)]/10 focus-visible:outline-foreground active:shadow-none disabled:opacity-55"
+              onClick={(event) => {
+                returnFocus.current = event.currentTarget;
+                setView({ kind: "review", index: 0 });
+              }}
+            >
+              Review words
+            </Button>
+          </Card>
           <TrainingPathway
             progress={progress}
+            checkpointNumbers={checkpointNumbers}
             current={current}
             onSelect={openCheckpoint}
           />
@@ -657,8 +691,9 @@ function TrainReviewPractice({
         {view.kind !== "pathway" && (
           <div
             ref={stageRef}
+            data-learning-scroll
             tabIndex={-1}
-            className="w-full max-w-2xl outline-none"
+            className="scrollbar-hide w-full max-w-2xl outline-none xl:min-h-0 xl:overflow-y-auto"
           >
             {view.kind === "onboarding" && (
               <TrainingOnboarding
@@ -670,12 +705,16 @@ function TrainReviewPractice({
             )}
             {exercise && (
               <VocabularyExercise
-                key={`${view.kind}-${checkpointNumber}`}
+                key={
+                  isReview
+                    ? `review-${view.index}`
+                    : `training-${checkpointNumber}`
+                }
                 checkpoint={exercise}
                 language={language}
                 heading={
                   isReview
-                    ? `Review word ${view.index + 1} of ${progress.completed.length}`
+                    ? `Review word ${view.index + 1} of ${reviewWords.length}`
                     : `Checkpoint ${checkpointNumber}`
                 }
                 introduce={!isReview}
@@ -695,8 +734,8 @@ function TrainReviewPractice({
               <Card className="gap-4 rounded-2xl border border-border p-4 shadow-sm ring-0 sm:p-6">
                 <h2 className="text-2xl font-black">Review complete</h2>
                 <p>
-                  You practised {progress.completed.length}{" "}
-                  {progress.completed.length === 1 ? "word" : "words"}.
+                  You practised {reviewWords.length}{" "}
+                  {reviewWords.length === 1 ? "word" : "words"}.
                 </p>
                 <div>
                   <Button
@@ -712,64 +751,61 @@ function TrainReviewPractice({
           </div>
         )}
       </section>
-      <aside aria-label="Training feedback" className="hidden min-w-0 xl:block">
-        <FeedWrapper showStatus>
-          <Card className="gap-2 rounded-2xl border border-border p-4 shadow-sm ring-0">
-            <h2 className="text-xl font-extrabold">Training progress</h2>
-            <p className="text-sm text-muted-foreground">
-              {progress.completed.length} of {TRAIN_REVIEW_CHECKPOINTS.length}{" "}
-              checkpoints complete
-            </p>
-            {progress.completed.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                Complete a checkpoint to practise its word in review.
-              </p>
-            )}
-          </Card>
+      <aside
+        data-learning-scroll
+        aria-label="Training feedback"
+        className="scrollbar-hide hidden min-h-0 min-w-0 xl:block xl:overflow-y-auto"
+      >
+        <FeedWrapper showStatus showPremiumPromo>
+          <DailyQuestsCard />
         </FeedWrapper>
       </aside>
     </div>
   );
 }
 
-/** Select a course and keep its progress for the current visit. */
+/** Load training progress for the current account and language. */
 function TrainReviewContent() {
   const parameters = useSearchParams();
-  const router = useRouter();
-  const [courses, setCourses] = useState<
-    Partial<Record<TrainReviewLanguage, TrainingProgress>>
-  >({});
-  const language = getTrainReviewLanguage(parameters.get("language"));
+  const { active } = useLearningLanguages();
+  const { masterUser, updateTraining } = useMasterUser();
+  const requestedLanguage = parameters.get("language");
+  const course =
+    masterUser.courses.find(({ language }) => language === requestedLanguage) ??
+    masterUser.courses.find(({ language }) => language === active.language);
+  const language =
+    requestedLanguage === "fr" ? "fr" : (course?.language ?? active.language);
+  const savedProgress =
+    masterUser.trainingByLanguage[language] ??
+    MASTER_USER_DEFAULTS.trainingProgress;
+  const assessedLevel =
+    course?.language === language
+      ? course.onboarding.assessedLevel
+      : (savedProgress.level ?? null);
   const requestedLocale = parameters.get("locale");
   const locale =
     requestedLocale && Object.hasOwn(TRAIN_REVIEW_ONBOARDING, requestedLocale)
       ? (requestedLocale as OnboardingLocale)
       : "en";
-  const progress = courses[language] ?? { level: null, completed: [] };
-
-  function changeLanguage(value: TrainReviewLanguage) {
-    const query = new URLSearchParams(parameters.toString());
-    query.set("language", value);
-    router.replace(`${TRAIN_REVIEW_PATH}?${query}`, { scroll: false });
-  }
-
-  function updateProgress(
-    update: (current: TrainingProgress) => TrainingProgress,
-  ) {
-    setCourses((previous) => ({
-      ...previous,
-      [language]: update(previous[language] ?? progress),
-    }));
-  }
+  const checkpoints =
+    language === "fr"
+      ? TRAIN_REVIEW_CHECKPOINTS.map(({ words, meaning, options }) => ({
+          word: words.fr,
+          meaning,
+          options,
+        }))
+      : getVocabularyQuestions(language);
 
   return (
     <TrainReviewPractice
       key={language}
       language={language}
       locale={locale}
-      progress={progress}
-      onLanguageChange={changeLanguage}
-      onProgressChange={updateProgress}
+      progress={{ completed: savedProgress.completed, level: assessedLevel }}
+      checkpoints={checkpoints}
+      onProgressChange={(update, entry) =>
+        updateTraining(language, update, entry)
+      }
     />
   );
 }

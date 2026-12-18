@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { Search, X, Globe2, LayoutGrid, BarChart3, Tag, ChevronDown, Bookmark, Volume2, Check, Sparkles, BookOpen, Quote, Lightbulb, ArrowRight, ChevronLeft, ChevronRight, SlidersHorizontal, Clock3, Heart, Compass, Leaf, Coffee, type LucideIcon } from "lucide-react";
 import { categories, getLanguage, languages, normalizeSearch, type DictionaryEntry, type LanguageId } from "@/lib/dictionary-data";
-import { useDictionary } from "./dictionary-provider";
+import { useDictionary } from "@/app/providers/dictionary-provider";
 import styles from "./dictionary.module.css";
 
 const PAGE_SIZE = 6;

@@ -1,10 +1,14 @@
 "use client";
 
-import { createContext, useContext, useRef, useState, type ReactNode } from "react";
-import { LOCAL_PRACTICE_LEARNER_ID } from "@/app/constants/game-constants";
-import { DEFAULT_LEARNING_COURSE, MAP_COURSES, STARTER_LEARNING_COURSES, type MapCourse } from "@/app/constants/languages-map";
-import { LEARNING_STATUS_PLACEHOLDERS } from "@/app/constants/modes-constants";
-import type { WordStack } from "@/app/types/global.types";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { MAP_COURSES } from "@/app/constants/languages-map";
+import {
+  PROFILE_SOCIAL_PLACEHOLDERS,
+  TRAIN_REVIEW_DAILY_QUESTS,
+} from "@/app/constants/modes-constants";
+import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
+import { useMasterUser } from "@/app/providers/master-user-provider";
+import { useSectionNavigation } from "@/app/providers/section-navigation-provider";
 import { Card } from "@/components/ui/card";
 import {
   DropdownMenu,
@@ -15,15 +19,21 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import {
+  ArrowUp,
   BookOpen,
   Check,
   ChevronDown,
+  ChevronRight,
   Clock3,
   Gem,
   Heart,
   Layers,
+  MailPlus,
+  Search,
+  type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
+import { Promo, QuickShop } from "@/components/promo";
 
 /** Placeholder progress and leaderboard data for the dashboard feed. */
 const dailyGoals = [
@@ -55,173 +65,172 @@ const leaderboard = [
 
 const numberFormat = new Intl.NumberFormat("en-GB");
 
-/** Keep the prototype language selections for the current app session. */
-type StackUpdate = Pick<WordStack, "name" | "entries">;
+/** Include the viewport and its independently scrollable panels. */
+function getLearningScrollAreas(viewport: HTMLDivElement) {
+  return [
+    viewport,
+    ...viewport.querySelectorAll<HTMLElement>("[data-learning-scroll]"),
+  ];
+}
 
-type LearningLanguages = {
-  active: MapCourse;
-  added: MapCourse["code"][];
-  add: (code: MapCourse["code"]) => void;
-  remove: (code: MapCourse["code"]) => void;
-  switchTo: (code: MapCourse["code"]) => void;
-  customStacks: readonly WordStack[];
-  createStack: (language: WordStack["languages"][0]) => string;
-  updateStack: (id: string, update: (stack: WordStack) => StackUpdate) => void;
-  deleteStack: (id: string) => void;
-  lives: number;
-  diamonds: number;
-};
+/** Keep a learning section within the viewport and reset its scrollable areas. */
+export function LearningViewport({ children }: { children: ReactNode }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const [showBackToTop, setShowBackToTop] = useState(false);
 
-const LearningLanguagesContext = createContext<LearningLanguages | null>(null);
+  useEffect(() => {
+    const container = viewport.current;
+    if (!container) return;
 
-export function LearningLanguagesProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const [{ activeCode, added }, setSelection] = useState<{
-    activeCode: MapCourse["code"];
-    added: MapCourse["code"][];
-  }>({
-    activeCode: DEFAULT_LEARNING_COURSE,
-    added: [...STARTER_LEARNING_COURSES],
-  });
-  const active =
-    MAP_COURSES.find(({ code }) => code === activeCode) ?? MAP_COURSES[0];
-  const [customStacks, setCustomStacks] = useState<WordStack[]>([]);
-  const nextStackNumber = useRef(1);
-
-  function add(code: MapCourse["code"]) {
-    setSelection((current) =>
-      current.added.includes(code)
-        ? current
-        : { ...current, added: [...current.added, code] },
-    );
-  }
-
-  function remove(code: MapCourse["code"]) {
-    setSelection((current) => {
-      if (current.added.length < 2 || !current.added.includes(code))
-        return current;
-      const remaining = current.added.filter((item) => item !== code);
-      return {
-        added: remaining,
-        activeCode:
-          current.activeCode === code ? remaining[0] : current.activeCode,
-      };
-    });
-  }
-
-  function switchTo(code: MapCourse["code"]) {
-    if (code === activeCode || !added.includes(code)) return;
-    setSelection((current) =>
-      current.added.includes(code) ? { ...current, activeCode: code } : current,
-    );
-  }
-
-  /** Keep learner-created stacks scoped to this app session and language pair. */
-  function createStack(language: WordStack["languages"][0]) {
-    const number = nextStackNumber.current++;
-    const stack: WordStack = {
-      id: `stack-custom-${number}`,
-      learnerId: LOCAL_PRACTICE_LEARNER_ID,
-      name: `Custom ${number}`,
-      stackSize: 0,
-      languages: [language, "en"],
-      entries: [],
+    const updateVisibility = () => {
+      setShowBackToTop(
+        getLearningScrollAreas(container).some((area) => area.scrollTop > 0),
+      );
     };
-    setCustomStacks((current) => [...current, stack]);
-    return stack.id;
-  }
 
-  function updateStack(id: string, update: (stack: WordStack) => StackUpdate) {
-    setCustomStacks((current) =>
-      current.map((stack) => {
-        if (stack.id !== id) return stack;
-        const changes = update(stack);
-        return { ...stack, ...changes, stackSize: changes.entries.length };
-      }),
-    );
-  }
+    const observer = new MutationObserver(updateVisibility);
+    observer.observe(container, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ["hidden"],
+    });
+    container.addEventListener("scroll", updateVisibility, true);
+    updateVisibility();
 
-  function deleteStack(id: string) {
-    setCustomStacks((current) => current.filter((stack) => stack.id !== id));
+    return () => {
+      observer.disconnect();
+      container.removeEventListener("scroll", updateVisibility, true);
+    };
+  }, []);
+
+  function scrollToTop() {
+    const container = viewport.current;
+    if (!container) return;
+
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)")
+      .matches
+      ? "instant"
+      : "smooth";
+    for (const area of getLearningScrollAreas(container)) {
+      if (area.scrollTop > 0) area.scrollTo({ top: 0, behavior });
+    }
   }
 
   return (
-    <LearningLanguagesContext.Provider
-      value={{
-        active,
-        added,
-        add,
-        remove,
-        switchTo,
-        customStacks,
-        createStack,
-        updateStack,
-        deleteStack,
-        ...LEARNING_STATUS_PLACEHOLDERS,
-      }}
-    >
-      {children}
-    </LearningLanguagesContext.Provider>
+    <div className="relative h-[calc(100dvh-3rem)] w-full lg:h-[calc(100dvh-5rem)]">
+      <div ref={viewport} className="scrollbar-hide h-full overflow-y-auto">
+        {children}
+      </div>
+      {showBackToTop && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 mx-auto grid max-w-[105rem] gap-4 px-3 sm:px-6 lg:px-8 xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]">
+          <button
+            type="button"
+            aria-label="Back to top"
+            title="Back to top"
+            onClick={scrollToTop}
+            className="pointer-events-auto mr-3 grid size-11 cursor-pointer place-items-center justify-self-end rounded-full bg-[color:var(--mode-action)] text-[color:var(--mode-action-foreground)] shadow-sm hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <ArrowUp aria-hidden="true" className="size-5" />
+          </button>
+        </div>
+      )}
+    </div>
   );
-}
-
-export function useLearningLanguages() {
-  const selection = useContext(LearningLanguagesContext);
-  if (!selection) throw new Error("Learning status requires LearningLanguagesProvider.");
-  return selection;
 }
 
 /** Shared feed layout and status header for supported learning pages. */
 type FeedWrapperProps = {
   children?: ReactNode;
   showStatus?: boolean;
+  showPremiumPromo?: boolean;
 };
 
-export const FeedWrapper = ({ children, showStatus = false }: FeedWrapperProps) => (
+export const FeedWrapper = ({
+  children,
+  showStatus = false,
+  showPremiumPromo = false,
+}: FeedWrapperProps) => (
   <div className="relative top-0 flex-1 pb-10">
     {showStatus && (
-      <div className="hidden xl:block">
-        <Card className="mb-4 rounded-2xl border border-border py-3 shadow-sm ring-0">
+      <div className="mb-4 hidden xl:grid xl:gap-4">
+        <Card className="rounded-2xl border border-border py-3 shadow-sm ring-0">
           <LearningStatus />
         </Card>
+        {showPremiumPromo && <LearningPremiumPromo />}
       </div>
     )}
     {children}
   </div>
 );
 
+/** Pick the next offer using the user's currently active Premium tiers. */
+function LearningPremiumPromo() {
+  const { masterUser } = useMasterUser();
+  const { isPremium, hasPathways } = masterUser;
+
+  if (!isPremium) return <Promo offer="pro" />;
+  return <Promo offer={hasPathways ? "boosters" : "pathways"} />;
+}
+
+/** Keep the status controls the same size and give each the same hover surface. */
+const statusControlClass =
+  "flex h-8 w-full min-w-0 items-center justify-center gap-1 rounded-md px-1 group-hover:bg-accent sm:gap-2";
+
 /** The active course is selectable from any shared status header. */
 function LearningLanguageMenu() {
   const { active, added, switchTo } = useLearningLanguages();
+  const navigation = useSectionNavigation();
   const courses = MAP_COURSES.filter(({ code }) => added.includes(code));
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         type="button"
-        aria-label={"Change learning language, current language " + active.label}
-        className="flex min-h-8 w-full min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring sm:gap-2"
+        aria-label={`Change learning language, current language ${active.label}`}
+        className={`${statusControlClass} cursor-pointer focus-visible:outline-2 focus-visible:outline-ring`}
       >
-        <Image src={active.flagSrc} alt="" width={24} height={18} className="h-auto w-5 shrink-0 rounded-xs sm:w-6" />
-        <span className="truncate">{active.label}</span>
+        <Image
+          src={active.flagSrc}
+          alt=""
+          width={24}
+          height={18}
+          className="h-auto w-5 shrink-0 rounded-xs sm:w-6"
+        />
+        <span className="truncate uppercase">{active.abbreviation}</span>
         <ChevronDown aria-hidden="true" className="size-3 shrink-0" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="learning-app min-w-36 border border-border">
+      <DropdownMenuContent
+        align="end"
+        className="learning-app min-w-36 border border-border"
+      >
         <DropdownMenuRadioGroup
           aria-label="Added learning languages"
           value={active.code}
           onValueChange={(code) => {
             const course = courses.find((item) => item.code === code);
-            if (course) switchTo(course.code);
+            if (!course || course.code === active.code) return;
+
+            const changeLanguage = () => switchTo(course.code);
+            if (!navigation?.intercept(changeLanguage)) changeLanguage();
           }}
         >
           {courses.map((course) => (
-            <DropdownMenuRadioItem key={course.code} value={course.code} closeOnClick className="min-h-9 gap-2 font-bold">
-              <Image src={course.flagSrc} alt="" width={24} height={18} className="h-auto w-5 shrink-0 rounded-xs" />
-              {course.label}
+            <DropdownMenuRadioItem
+              key={course.code}
+              value={course.code}
+              label={course.label}
+              aria-label={course.label}
+              closeOnClick
+              className="min-h-9 gap-2 font-bold"
+            >
+              <Image
+                src={course.flagSrc}
+                alt=""
+                width={24}
+                height={18}
+                className="h-auto w-5 shrink-0 rounded-xs"
+              />
+              <span className="uppercase">{course.abbreviation}</span>
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
@@ -274,55 +283,88 @@ export function LearningLanguageTiles() {
 }
 
 export function LearningStatus() {
-  const { lives, diamonds } = useLearningLanguages();
+  const { masterUser } = useMasterUser();
+  const { lives, gems } = masterUser;
+  const [shop, setShop] = useState<"hearts" | "gems" | null>(null);
 
   return (
     <dl
       aria-label="Learning status"
-      className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,0.75fr)_minmax(0,1fr)] divide-x divide-border text-xs font-extrabold tabular-nums sm:text-sm"
+      className="grid grid-cols-3 text-xs font-extrabold tabular-nums sm:text-sm"
     >
       <div className="flex min-w-0 items-center px-1 sm:px-2">
         <dt className="sr-only">Learning language</dt>
-        <dd className="w-full min-w-0">
+        <dd className="group w-full min-w-0">
           <LearningLanguageMenu />
         </dd>
       </div>
       <div className="flex min-w-0 items-center px-1 sm:px-2">
         <dt className="sr-only">Lives</dt>
-        <dd className="flex w-full items-center justify-center gap-1 sm:gap-2">
-          <Heart
-            className="size-5 shrink-0 fill-destructive text-destructive"
-            aria-hidden="true"
-          />
-          {lives}
+        <dd className="group w-full min-w-0">
+          <button
+            type="button"
+            onClick={() => setShop("hearts")}
+            aria-label={`Lives: ${masterUser.isPremium ? "unlimited" : lives}, open quick shop`}
+            className={`${statusControlClass} cursor-pointer focus-visible:outline-2 focus-visible:outline-ring`}
+          >
+            <Heart
+              className="size-5 shrink-0 fill-destructive text-destructive"
+              aria-hidden="true"
+            />
+            {masterUser.isPremium ? "∞" : lives}
+          </button>
         </dd>
       </div>
       <div className="flex min-w-0 items-center px-1 sm:px-2">
         <dt className="sr-only">Diamonds</dt>
-        <dd className="flex w-full items-center justify-center gap-1 sm:gap-2">
-          <Gem
-            className="size-5 shrink-0 fill-sky-200 text-sky-700 dark:fill-sky-950 dark:text-sky-300"
-            aria-hidden="true"
-          />
-          {numberFormat.format(diamonds)}
+        <dd className="group w-full min-w-0">
+          <button
+            type="button"
+            onClick={() => setShop("gems")}
+            aria-label={`Gems: ${numberFormat.format(gems)}, open quick shop`}
+            className={`${statusControlClass} cursor-pointer focus-visible:outline-2 focus-visible:outline-ring`}
+          >
+            <Gem
+              className="size-5 shrink-0 fill-sky-200 text-sky-700 dark:fill-sky-950 dark:text-sky-300"
+              aria-hidden="true"
+            />
+            {numberFormat.format(gems)}
+          </button>
         </dd>
       </div>
+      {shop && <QuickShop initialTab={shop} onClose={() => setShop(null)} />}
     </dl>
   );
 }
 
-function DailyGoals() {
+/** Display goal or quest progress in the shared learning feed style. */
+export function QuestProgressCard({
+  title,
+  quests,
+  showDividers = true,
+}: {
+  title: string;
+  showDividers?: boolean;
+  quests: readonly {
+    label: string;
+    current: number;
+    target: number;
+    icon: LucideIcon;
+  }[];
+}) {
+  const headingId = useId();
+
   return (
     <Card
       role="region"
-      aria-labelledby="journey-daily-goals"
+      aria-labelledby={headingId}
       className="gap-3 rounded-2xl border border-border p-4 shadow-sm ring-0 sm:p-5"
     >
-      <h2 id="journey-daily-goals" className="text-xl font-extrabold">
-        Daily Goals
+      <h2 id={headingId} className="text-xl font-extrabold">
+        {title}
       </h2>
-      <ul className="divide-y divide-border">
-        {dailyGoals.map(({ label, current, target, icon: Icon }) => (
+      <ul className={showDividers ? "divide-y divide-border" : undefined}>
+        {quests.map(({ label, current, target, icon: Icon }) => (
           <li
             key={label}
             className="flex items-center gap-3 py-3 first:pt-1 last:pb-0"
@@ -351,6 +393,106 @@ function DailyGoals() {
         ))}
       </ul>
     </Card>
+  );
+}
+
+/** Shared daily quest card used by the training and shop feeds. */
+export function DailyQuestsCard() {
+  return (
+    <QuestProgressCard
+      title="Daily quests"
+      quests={TRAIN_REVIEW_DAILY_QUESTS}
+      showDividers={false}
+    />
+  );
+}
+
+/** Show the selected placeholder social list and pending friend actions. */
+export function ProfileSocialPanels() {
+  const [list, setList] =
+    useState<keyof typeof PROFILE_SOCIAL_PLACEHOLDERS>("following");
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card className="gap-0 rounded-2xl border border-border p-0 shadow-sm ring-0">
+        <div
+          role="group"
+          aria-label="Profile connections"
+          className="grid grid-cols-2 border-b border-border"
+        >
+          {(["following", "followers"] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={list === option}
+              onClick={() => setList(option)}
+              className="cursor-pointer rounded-t-xl border-b-2 border-transparent px-2 py-3 text-sm font-extrabold uppercase hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-[color:var(--mode-action)] aria-pressed:text-[color:var(--mode-action)]"
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+        <ul aria-label={list} className="flex flex-col gap-4 p-4 sm:p-5">
+          {PROFILE_SOCIAL_PLACEHOLDERS[list].map(({ name, xp }) => (
+            <li key={name} className="flex min-w-0 items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-lg font-extrabold text-accent-foreground"
+              >
+                {name.charAt(0)}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate font-extrabold">{name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {numberFormat.format(xp)} XP
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          disabled
+          className="flex w-full items-center justify-between gap-2 border-t border-border px-4 py-3 font-bold text-muted-foreground sm:px-5"
+        >
+          View more
+          <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
+        </button>
+      </Card>
+      <Card className="gap-3 rounded-2xl border border-border p-4 shadow-sm ring-0 sm:p-5">
+        <h2 className="text-xl font-extrabold">Add friends</h2>
+        <button
+          type="button"
+          disabled
+          className="flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left font-bold"
+        >
+          <Search
+            aria-hidden="true"
+            className="size-8 shrink-0 text-[color:var(--mode-action)]"
+          />
+          <span className="flex-1">Find friends</span>
+          <ChevronRight
+            aria-hidden="true"
+            className="size-5 shrink-0 text-muted-foreground"
+          />
+        </button>
+        <button
+          type="button"
+          disabled
+          className="flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left font-bold"
+        >
+          <MailPlus
+            aria-hidden="true"
+            className="size-8 shrink-0 text-[color:var(--mode-action)]"
+          />
+          <span className="flex-1">Invite friends</span>
+          <ChevronRight
+            aria-hidden="true"
+            className="size-5 shrink-0 text-muted-foreground"
+          />
+        </button>
+      </Card>
+    </div>
   );
 }
 
@@ -401,13 +543,10 @@ function Leaderboard() {
 
 export function DashboardFeed() {
   return (
-    <aside
-      aria-label="Learning feed"
-      className="hidden min-w-0 pt-4 pr-4 xl:block"
-    >
-      <FeedWrapper showStatus>
+    <aside aria-label="Learning feed" className="hidden min-w-0 pt-4 xl:block">
+      <FeedWrapper showStatus showPremiumPromo>
         <div className="flex flex-col gap-4">
-          <DailyGoals />
+          <QuestProgressCard title="Daily Goals" quests={dailyGoals} />
           <Leaderboard />
         </div>
       </FeedWrapper>

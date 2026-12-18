@@ -12,7 +12,7 @@ export const Topbar = ({ title, actions, className }: TopBarProps) => {
   return (
     <div
       className={cn(
-        "flex flex-col border-b-2 border-border bg-card text-card-foreground lg:fixed lg:top-0 lg:right-0 lg:h-20",
+        "flex flex-col border-b-2 border-border bg-sidebar text-card-foreground lg:fixed lg:top-0 lg:right-0 lg:h-20",
         className,
       )}
     >

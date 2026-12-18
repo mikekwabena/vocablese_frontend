@@ -2,6 +2,7 @@ import {
   DASHBOARD_PATH,
   SIDEBAR_NAVIGATION_ITEMS,
 } from "@/app/constants/modes-constants";
+import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import { cn } from "@/lib/utils";
 import { CircleArrowLeft, CircleArrowRight } from "lucide-react";
 import Image from "next/image";
@@ -57,19 +58,14 @@ export const Sidebar = ({ className, collapsed = false, onToggle }: Props) => {
       <nav
         id={onToggle ? "desktop-sidebar-navigation" : undefined}
         aria-label="Main navigation"
-        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto"
+        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-1"
       >
         {SIDEBAR_NAVIGATION_ITEMS.map((item) => (
           <SidebarItem key={item.href} {...item} collapsed={collapsed} />
         ))}
       </nav>
-      <div className={cn("shrink-0 py-4", !collapsed && "px-4")}>
-        <div
-          className={cn(
-            "flex flex-col gap-1 border-t border-sidebar-border pt-3",
-            !collapsed && "px-3",
-          )}
-        >
+      <div className="shrink-0 py-4">
+        <div className="flex flex-col gap-2 border-t border-sidebar-border pt-3">
           <SettingsMenu
             collapsed={collapsed}
             side={onToggle ? "right" : "top"}
@@ -82,11 +78,24 @@ export const Sidebar = ({ className, collapsed = false, onToggle }: Props) => {
               title={collapsed ? toggleLabel : undefined}
               onClick={onToggle}
               className={cn(
-                "flex w-full cursor-pointer items-center gap-3 rounded-lg py-3 text-sm font-semibold text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-sidebar-ring",
-                collapsed ? "justify-center" : "px-3",
+                "cursor-pointer rounded-lg text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-sidebar-ring",
+                STYLING_CLASSES.sidebarRow,
+                STYLING_CLASSES.sidebarLabel,
+                collapsed && "justify-center gap-0 px-0",
               )}
             >
-              <ToggleIcon className="size-5" aria-hidden="true" />
+              <span
+                className={cn(
+                  STYLING_CLASSES.sidebarIcon,
+                  "grid place-items-center",
+                )}
+              >
+                <ToggleIcon
+                  className={STYLING_CLASSES.sidebarFooterIcon}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              </span>
               <span className={collapsed ? "sr-only" : undefined}>
                 {toggleLabel}
               </span>

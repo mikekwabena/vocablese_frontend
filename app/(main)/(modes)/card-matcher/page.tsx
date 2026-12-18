@@ -14,21 +14,39 @@ import {
   CARD_MATCHER_SETUP as setup,
   CARD_MATCHER_SHORTCUT_ROWS as shortcutRows,
   CARD_MATCHER_STARTING_FILL_PERCENT as startingFillPercent,
-  getLocalStarterPool,
+  getLocalWordBank,
   type CardMatcherPhase as Phase,
 } from "@/app/constants/game-constants";
-import type { MapCourse } from "@/app/constants/languages-map";
-import { DASHBOARD_PATH } from "@/app/constants/modes-constants";
+import {
+  ENGLISH_ABBREVIATION,
+  type MapCourse,
+} from "@/app/constants/languages-map";
+import {
+  DASHBOARD_PATH,
+  SHOP_HEART_REFILL,
+  TRAIN_REVIEW_PATH,
+} from "@/app/constants/modes-constants";
 import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import type { WordStack } from "@/app/types/global.types";
-import { FeedWrapper, useLearningLanguages } from "@/components/feed-wrapper";
-import { useSectionNavigationGuard } from "@/components/navigation/sidebarItem";
+import { useMasterUser } from "@/app/providers/master-user-provider";
+import { useGameSystem } from "@/app/providers/game-system-provider";
+import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
+import { FeedWrapper } from "@/components/feed-wrapper";
+import { QuickGemPurchases } from "@/components/promo";
+import { useSectionNavigationGuard } from "@/app/providers/section-navigation-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 import { cn } from "@/lib/utils";
-import { ArrowRight, Check, LogOut, RotateCcw, Settings, Trophy } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  LogOut,
+  RotateCcw,
+  Settings,
+  Trophy,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -47,7 +65,12 @@ import {
 type Difficulty = (typeof difficulties)[number];
 type ActivePhase = Exclude<Phase, "ready">;
 type Side = (typeof columns)[number]["side"];
-type Pair = { wordId: string; meaningId: string; en: string; translation: string };
+type Pair = {
+  wordId: string;
+  meaningId: string;
+  en: string;
+  translation: string;
+};
 type Slots = Record<Side, number>;
 type Selection = { side: Side; row: number };
 type Feedback = "correct" | "incorrect" | Slots | null;
@@ -93,7 +116,10 @@ function shuffle(items: number[]) {
 function resolveStack({
   bank: wordBank,
   stack,
-}: ReturnType<typeof getLocalStarterPool>) {
+}: {
+  bank: ReturnType<typeof getLocalWordBank>;
+  stack: WordStack;
+}) {
   const vocabulary = new Map<string, (typeof wordBank)[number]>(
     wordBank.map((word) => [word.wordId, word]),
   );
@@ -128,16 +154,29 @@ function createBatches(deck: number[], matchTargets: readonly number[]) {
 }
 
 /** Open a fresh board from a single batch and preserve the run totals. */
-function startBatch(deck: number[], rows: number, rightOrder: number[]): Pick<
+function startBatch(
+  deck: number[],
+  rows: number,
+  rightOrder: number[],
+): Pick<
   Round,
-  "columns" | "deck" | "nextPair" | "selected" | "matchedQueue" | "feedback" | "roundAttempts" | "phase"
+  | "columns"
+  | "deck"
+  | "nextPair"
+  | "selected"
+  | "matchedQueue"
+  | "feedback"
+  | "roundAttempts"
+  | "phase"
 > {
   const left = deck.slice(0, rows);
   return {
     deck,
     columns: {
       left,
-      right: rightOrder.filter((index) => index < left.length).map((index) => left[index]),
+      right: rightOrder
+        .filter((index) => index < left.length)
+        .map((index) => left[index]),
     },
     nextPair: left.length,
     selected: null,
@@ -160,7 +199,11 @@ function createRound(
     difficulty.matchTargets,
   );
   return {
-    ...startBatch(batches[0], difficulty.rows, replay ? shuffle(openingOrder) : openingOrder),
+    ...startBatch(
+      batches[0],
+      difficulty.rows,
+      replay ? shuffle(openingOrder) : openingOrder,
+    ),
     difficulty,
     course,
     pairs,
@@ -182,7 +225,11 @@ function getCheckpoints(matchTargets: readonly number[]) {
 
 /** Pause pending fades between rounds and after the game ends. */
 function getFadingSlots(round: Round | null) {
-  if (!round || round.phase !== "playing" || round.nextPair >= round.deck.length) {
+  if (
+    !round ||
+    round.phase !== "playing" ||
+    round.nextPair >= round.deck.length
+  ) {
     return undefined;
   }
   return round.matchedQueue[0];
@@ -254,7 +301,11 @@ function roundReducer(round: Round | null, action: RoundAction): Round | null {
     if (round.phase !== "roundComplete") return round;
     return {
       ...round,
-      ...startBatch(round.batches[round.roundIndex + 1], round.difficulty.rows, action.rightOrder),
+      ...startBatch(
+        round.batches[round.roundIndex + 1],
+        round.difficulty.rows,
+        action.rightOrder,
+      ),
       roundIndex: round.roundIndex + 1,
     };
   }
@@ -305,7 +356,10 @@ function roundReducer(round: Round | null, action: RoundAction): Round | null {
   const checkpoints = getCheckpoints(round.difficulty.matchTargets);
   let phase: ActivePhase = "playing";
   if (matched === checkpoints[round.roundIndex]) {
-    phase = round.roundIndex + 1 === checkpoints.length ? "complete" : "roundComplete";
+    phase =
+      round.roundIndex + 1 === checkpoints.length
+        ? "complete"
+        : "roundComplete";
   }
 
   const resolved: Round = {
@@ -379,7 +433,11 @@ function savePreferences(preferences: KeyboardPreferences) {
   window.dispatchEvent(new Event(preferenceKey));
 }
 
-function KeyboardOptions({ preferences }: { preferences: KeyboardPreferences }) {
+function KeyboardOptions({
+  preferences,
+}: {
+  preferences: KeyboardPreferences;
+}) {
   const [message, setMessage] = useState("");
 
   function assignKey(position: number, value: string) {
@@ -548,7 +606,13 @@ function MatchProgress({
             />
           </linearGradient>
         </defs>
-        <rect y="14" width="100%" height="16" rx="8" fill="var(--mode-border)" />
+        <rect
+          y="14"
+          width="100%"
+          height="16"
+          rx="8"
+          fill="var(--mode-border)"
+        />
         <rect
           y="14"
           width={`${fillPercent}%`}
@@ -567,7 +631,10 @@ function MatchProgress({
           >
             {matched >= checkpoint ? (
               <>
-                <circle r="20" className="fill-violet-800 dark:fill-violet-600" />
+                <circle
+                  r="20"
+                  className="fill-violet-800 dark:fill-violet-600"
+                />
                 <path
                   d="M -8 0 L -2 6 L 9 -6"
                   fill="none"
@@ -603,17 +670,19 @@ function MatchProgress({
 
 function MatchBoard({
   round,
+  blocked,
   preferences,
   boardRef,
   pick,
 }: {
   round: Round;
+  blocked: boolean;
   preferences: KeyboardPreferences;
   boardRef: React.RefObject<HTMLDivElement | null>;
   pick: (selection: Selection) => void;
 }) {
-  const canPlay = round.phase === "playing";
-  const fadingSlots = getFadingSlots(round);
+  const canPlay = round.phase === "playing" && !blocked;
+  const fadingSlots = blocked ? undefined : getFadingSlots(round);
 
   /** Skip colour transitions when a new pair replaces green cards. */
   const incomingPair =
@@ -661,7 +730,8 @@ function MatchBoard({
             const selected =
               round.selected?.side === side && round.selected.row === row;
             const incorrect =
-              typeof round.feedback === "object" && round.feedback?.[side] === row;
+              typeof round.feedback === "object" &&
+              round.feedback?.[side] === row;
             const disabled = !canPlay || matched;
             const hint =
               preferences.enabled && preferences.showHints
@@ -695,13 +765,17 @@ function MatchBoard({
                     "border-[color:var(--mode-action)] bg-[color:var(--mode-action)] text-[color:var(--mode-action-foreground)]",
                   fading &&
                     "border-green-600 bg-green-100 text-green-900 dark:border-green-400 dark:bg-green-950 dark:text-green-100",
-                  matched && !fading &&
+                  matched &&
+                    !fading &&
                     "bg-[color:var(--mode-action)]/10 text-muted-foreground",
                   incorrect &&
                     "z-10 border-destructive bg-destructive/10 text-destructive",
                 )}
               >
-                <span lang={side === "left" ? "en" : round.course.language} className="wrap-anywhere">
+                <span
+                  lang={side === "left" ? "en" : round.course.language}
+                  className="wrap-anywhere"
+                >
                   {round.pairs[pair][language]}
                 </span>
                 {matched && <span className="sr-only">, matched</span>}
@@ -752,12 +826,7 @@ function DifficultySelector({
               onChange={() => onSelect(option)}
               className="size-4 shrink-0 accent-[var(--mode-action)]"
             />
-            <span className="grid">
-              <span className="font-bold">{option.label}</span>
-              <span className="text-sm text-muted-foreground">
-                {option.matchTargets.length} rounds · {option.rows} rows
-              </span>
-            </span>
+            <span className="font-bold">{option.label}</span>
           </label>
         ))}
       </div>
@@ -840,6 +909,7 @@ function MatchSetup({
   course,
   stack,
   canBegin,
+  hasHearts,
   onBegin,
   mobileSelector,
 }: {
@@ -847,6 +917,7 @@ function MatchSetup({
   course: MapCourse;
   stack: WordStack | undefined;
   canBegin: boolean;
+  hasHearts: boolean;
   onBegin: () => void;
   mobileSelector: ReactNode;
 }) {
@@ -898,9 +969,6 @@ function MatchSetup({
       <p className="max-w-xl font-semibold text-muted-foreground sm:text-lg">
         {setup.description}
       </p>
-      <p className="min-h-5 text-sm font-bold text-muted-foreground">
-        {stack && `${stack.name} · ${stack.stackSize} words`}
-      </p>
 
       <dl className="grid w-full max-w-2xl grid-cols-3 divide-x divide-[color:var(--mode-border)] overflow-hidden rounded-2xl border border-[color:var(--mode-border)] bg-card">
         <div className="min-w-0 px-1 py-3 sm:px-2 sm:py-4">
@@ -908,7 +976,10 @@ function MatchSetup({
             Language
           </dt>
           <dd className="mt-1 text-sm font-extrabold sm:text-xl">
-            English ↔ {course.label}
+            <span className="sr-only">English and {course.label}</span>
+            <span aria-hidden="true" className="uppercase">
+              {ENGLISH_ABBREVIATION} ↔ {course.abbreviation}
+            </span>
           </dd>
         </div>
         <div className="min-w-0 px-1 py-3 sm:px-2 sm:py-4">
@@ -945,6 +1016,24 @@ function MatchSetup({
           Begin
           <ArrowRight aria-hidden="true" className="size-5" />
         </Button>
+        {!hasHearts && (
+          <p className="text-sm text-muted-foreground">
+            You need at least one heart to begin. Select the heart icon to
+            refill.
+          </p>
+        )}
+        {hasHearts && !canBegin && stack?.name === "Main" && (
+          <p className="text-sm text-muted-foreground">
+            Learn more words in{" "}
+            <Link
+              href={TRAIN_REVIEW_PATH}
+              className="font-semibold underline underline-offset-4"
+            >
+              Train &amp; Review
+            </Link>{" "}
+            to play with this stack.
+          </p>
+        )}
         <Link
           href={DASHBOARD_PATH}
           className="rounded px-2 py-1 font-bold text-[color:var(--mode-action)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring motion-safe:transition-colors hover:text-foreground"
@@ -957,12 +1046,21 @@ function MatchSetup({
 }
 
 /** Keep the replay control in the same place during play and results. */
-function ReplayButton({ phase, onRestart }: { phase: ActivePhase; onRestart: () => void }) {
+function ReplayButton({
+  phase,
+  disabled,
+  onRestart,
+}: {
+  phase: ActivePhase;
+  disabled: boolean;
+  onRestart: () => void;
+}) {
   return (
     <Button
       type="button"
       variant="learningAction"
       className="h-12 w-full min-w-0 gap-1 px-1 text-sm has-[>svg]:px-1 xl:gap-3"
+      disabled={disabled}
       onClick={onRestart}
     >
       <RotateCcw aria-hidden="true" className="size-5" />
@@ -974,6 +1072,7 @@ function ReplayButton({ phase, onRestart }: { phase: ActivePhase; onRestart: () 
 /** Round controls and keyboard settings available from either viewport layout. */
 function RoundActions({
   phase,
+  canPlay,
   settingsId,
   settingsOpen,
   onToggleSettings,
@@ -981,6 +1080,7 @@ function RoundActions({
   onExit,
 }: {
   phase: ActivePhase;
+  canPlay: boolean;
   settingsId: string;
   settingsOpen: boolean;
   onToggleSettings: () => void;
@@ -989,7 +1089,7 @@ function RoundActions({
 }) {
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-1">
-      <ReplayButton phase={phase} onRestart={onRestart} />
+      <ReplayButton phase={phase} disabled={!canPlay} onRestart={onRestart} />
       <Button
         type="button"
         variant="ghost"
@@ -1031,8 +1131,12 @@ function CardMatcherFeed({
       aria-label="Card Matcher feedback"
       className="hidden min-w-0 xl:block"
     >
-      <FeedWrapper showStatus>
+      <FeedWrapper showStatus showPremiumPromo>
         <div className="flex flex-col gap-4">
+          <Card className="rounded-2xl border border-border p-4 shadow-sm ring-0 2xl:p-5">
+            {children}
+          </Card>
+
           <Card className="relative min-h-44 justify-center overflow-hidden rounded-2xl border border-[color:var(--mode-border)] bg-[color:var(--journey-hero-surface)] bg-[image:var(--journey-hero-image)] bg-cover bg-center p-4 shadow-sm ring-0 2xl:p-5">
             <div className="relative z-10 w-3/5">
               <h2 className="text-2xl leading-tight font-extrabold 2xl:text-3xl">
@@ -1051,10 +1155,6 @@ function CardMatcherFeed({
                 className="object-contain object-right-bottom"
               />
             </div>
-          </Card>
-
-          <Card className="rounded-2xl border border-border p-4 shadow-sm ring-0 2xl:p-5">
-            {children}
           </Card>
         </div>
       </FeedWrapper>
@@ -1076,11 +1176,17 @@ function RoundComplete({
 }) {
   const checkpoints = getCheckpoints(round.difficulty.matchTargets);
   const previousTarget = checkpoints[round.roundIndex - 1] ?? 0;
-  const accuracy = getAccuracy(round.matched - previousTarget, round.roundAttempts);
+  const accuracy = getAccuracy(
+    round.matched - previousTarget,
+    round.roundAttempts,
+  );
 
   return (
     <div className="grid h-full min-h-0 content-center justify-items-center gap-3 px-3 py-2 text-center sm:gap-5">
-      <h2 tabIndex={-1} className="flex items-center gap-3 text-3xl font-black sm:text-5xl">
+      <h2
+        tabIndex={-1}
+        className="flex items-center gap-3 text-3xl font-black sm:text-5xl"
+      >
         Round {round.roundIndex + 1}
         <span className="rounded-full bg-green-100 p-1.5 text-green-700 dark:bg-green-950 dark:text-green-300">
           <Check aria-label="complete" className="size-5 sm:size-7" />
@@ -1125,16 +1231,29 @@ function GameSummary({ round }: { round: Round }) {
       <span className="rounded-full bg-accent p-2 text-amber-600 dark:text-amber-300 sm:p-3">
         <Trophy aria-hidden="true" className="size-5 sm:size-8" />
       </span>
-      <h2 tabIndex={-1} className="text-2xl font-black sm:text-4xl">Game complete</h2>
+      <h2 tabIndex={-1} className="text-2xl font-black sm:text-4xl">
+        Game complete
+      </h2>
       <p className="text-sm font-bold text-muted-foreground sm:text-base">
         {round.difficulty.label} · English and {round.course.label}
       </p>
       <dl className="grid w-full grid-cols-3 items-stretch gap-1.5 sm:gap-3">
         {stats.map(({ label, value, detail }) => (
-          <div key={label} className="flex min-w-0 flex-col rounded-xl border border-border bg-card px-1 py-2 sm:px-3 sm:py-3">
-            <dt className="text-xs font-bold text-muted-foreground sm:text-sm">{label}</dt>
-            <dd className="order-first text-lg font-black tabular-nums sm:text-3xl">{value}</dd>
-            {detail && <dd className="mt-1 text-[11px] leading-tight text-muted-foreground sm:text-xs">{detail}</dd>}
+          <div
+            key={label}
+            className="flex min-w-0 flex-col rounded-xl border border-border bg-card px-1 py-2 sm:px-3 sm:py-3"
+          >
+            <dt className="text-xs font-bold text-muted-foreground sm:text-sm">
+              {label}
+            </dt>
+            <dd className="order-first text-lg font-black tabular-nums sm:text-3xl">
+              {value}
+            </dd>
+            {detail && (
+              <dd className="mt-1 text-[11px] leading-tight text-muted-foreground sm:text-xs">
+                {detail}
+              </dd>
+            )}
           </div>
         ))}
       </dl>
@@ -1145,6 +1264,7 @@ function GameSummary({ round }: { round: Round }) {
 /** Game card with fixed header and footer areas around a centred board. */
 function MatchGame({
   round,
+  blocked,
   boardRef,
   onPick,
   onContinue,
@@ -1153,6 +1273,7 @@ function MatchGame({
   settingsOpen,
 }: {
   round: Round;
+  blocked: boolean;
   boardRef: React.RefObject<HTMLDivElement | null>;
   onPick: (selection: Selection) => void;
   onContinue: () => void;
@@ -1204,6 +1325,7 @@ function MatchGame({
           <div className="my-auto shrink-0 p-2 [contain:paint]">
             <MatchBoard
               round={round}
+              blocked={blocked}
               preferences={preferences}
               boardRef={boardRef}
               pick={onPick}
@@ -1290,12 +1412,21 @@ function QuitHeart() {
 
 function CardMatcherSession({ course }: { course: MapCourse }) {
   const registerNavigationGuard = useSectionNavigationGuard();
-  const { customStacks } = useLearningLanguages();
+  const { masterUser, purchaseHearts } = useMasterUser();
+  const {
+    canPlay,
+    startGame,
+    recordMistake,
+    recordRestart,
+    quitGame,
+    setStatus,
+  } = useGameSystem();
   const [difficulty, setDifficulty] = useState<Difficulty>(difficulties[0]);
   const [mode, setMode] = useState<StackMode>("auto");
   const [stackId, setStackId] = useState("");
   const [round, dispatch] = useReducer(roundReducer, null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [refillGemsOpen, setRefillGemsOpen] = useState(false);
   const [pendingQuit, setPendingQuit] = useState<{
     action: () => void;
     refocusBoard: boolean;
@@ -1304,23 +1435,30 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
   const boardRef = useRef<HTMLDivElement>(null);
   const phase = round?.phase ?? "ready";
   const unfinished = phase === "playing" || phase === "roundComplete";
-  const fadingSlots = getFadingSlots(round);
+  const depleted = unfinished && !canPlay;
+  const refill = SHOP_HEART_REFILL.bundles[1];
+  const fadingSlots = depleted ? undefined : getFadingSlots(round);
   const mismatch = typeof round?.feedback === "object" ? round.feedback : null;
-  const availableStacks = customStacks.filter(
-    ({ languages, name }) =>
-      languages[0] === course.language && name.trim() !== "",
+  const courseData = masterUser.courses.find(
+    ({ courseId }) => courseId === course.code,
   );
-  const starterPool = round ? undefined : getLocalStarterPool(course.language);
+  const availableStacks =
+    courseData?.customStacks.filter(({ name }) => name.trim() !== "") ?? [];
   const selectedStack =
     mode === "auto"
-      ? starterPool?.stack
+      ? courseData?.mainStack
       : availableStacks.find(({ id }) => id === stackId);
   const selectedPairs =
-    starterPool && selectedStack
-      ? resolveStack({ bank: starterPool.bank, stack: selectedStack })
+    !round && selectedStack
+      ? resolveStack({
+          bank: getLocalWordBank(course.language),
+          stack: selectedStack,
+        })
       : undefined;
   const canBegin =
-    selectedPairs !== undefined && selectedPairs.length >= difficulty.rows;
+    canPlay &&
+    selectedPairs !== undefined &&
+    selectedPairs.length >= difficulty.rows;
 
   /** Defer in-app section navigation while the current game is unfinished. */
   useLayoutEffect(() => {
@@ -1329,12 +1467,15 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
       setPendingQuit(
         (pending) =>
           pending ?? {
-            action: navigate,
+            action: () => {
+              quitGame();
+              navigate();
+            },
             refocusBoard: false,
           },
       );
     });
-  }, [registerNavigationGuard, unfinished]);
+  }, [registerNavigationGuard, unfinished, quitGame]);
 
   /** Clear only the current mismatch, keeping the status message available. */
   useLayoutEffect(() => {
@@ -1342,7 +1483,9 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
 
     const cards = boardRef.current.querySelectorAll("button[data-incorrect]");
     const { duration, keyframes } = mismatchAnimation;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     const shakes = reduced
       ? []
       : Array.from(cards, (card) => card.animate(keyframes, duration));
@@ -1380,6 +1523,11 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
 
   function begin() {
     if (!canBegin) return;
+    startGame({
+      mode: "card-matcher",
+      difficulty: difficulty.id,
+      courseId: course.code,
+    });
     dispatch({
       type: "start",
       round: createRound(difficulty, course, selectedPairs),
@@ -1387,19 +1535,33 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
   }
 
   function pick(selection: Selection) {
-    dispatch({
+    if (!round || !canPlay) return;
+    const action: RoundAction = {
       type: "pick",
       selection,
       useNewer: {
         left: Math.random() < newerSlotChance,
         right: Math.random() < newerSlotChance,
       },
-    });
+    };
+    const updated = roundReducer(round, action);
+    if (!updated || updated === round) return;
+    if (updated.attempts > round.attempts && updated.matched === round.matched)
+      recordMistake();
+    if (updated.phase === "roundComplete") setStatus("round-complete");
+    if (updated.phase === "complete") setStatus("completed");
+    dispatch(action);
   }
 
   function restart() {
-    if (!round) return;
+    if (!round || !canPlay) return;
 
+    if (unfinished) recordRestart();
+    startGame({
+      mode: "card-matcher",
+      difficulty: round.difficulty.id,
+      courseId: round.course.code,
+    });
     setSettingsOpen(false);
     dispatch({
       type: "start",
@@ -1409,7 +1571,9 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
   }
 
   function exitRound() {
+    if (unfinished) quitGame();
     setSettingsOpen(false);
+    setRefillGemsOpen(false);
     dispatch({ type: "reset" });
     setDifficulty(difficulties[0]);
   }
@@ -1429,6 +1593,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
   const controls = round ? (
     <RoundActions
       phase={round.phase}
+      canPlay={canPlay}
       settingsId={settingsId}
       settingsOpen={settingsOpen}
       onToggleSettings={() => setSettingsOpen((open) => !open)}
@@ -1454,20 +1619,55 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
       <ConfirmationDialog
         {...quitConfirmation}
         open={pendingQuit !== null}
-        illustration={<QuitHeart />}
+        illustration={masterUser.isPremium ? undefined : <QuitHeart />}
         confirmFocus={pendingQuit?.refocusBoard ? boardRef : undefined}
         onResolve={resolveQuit}
       />
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8 xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]">
+      <ConfirmationDialog
+        open={depleted && pendingQuit === null}
+        message="You've run out of hearts"
+        confirmLabel={`Refill 5 hearts · ${refill.cost} gems`}
+        cancelLabel="Quit"
+        confirmDisabled={masterUser.gems < refill.cost}
+        confirmFocus={boardRef}
+        preventEscape
+        onResolve={(confirmed) => {
+          if (confirmed) {
+            purchaseHearts(refill.hearts);
+            setRefillGemsOpen(false);
+          } else exitRound();
+        }}
+      >
+        <p className="font-bold">
+          Gems: {masterUser.gems.toLocaleString("en-GB")}
+        </p>
+        {masterUser.gems < refill.cost && (
+          <button
+            type="button"
+            className="font-bold underline"
+            onClick={() => setRefillGemsOpen((open) => !open)}
+          >
+            Purchase gems
+          </button>
+        )}
+        {refillGemsOpen && <QuickGemPurchases />}
+      </ConfirmationDialog>
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-4 px-3 pt-4 pb-4 sm:px-6 sm:pb-6 lg:px-8 xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]">
         <div className="h-[calc(100dvh-5rem)] min-w-0 sm:h-[calc(100dvh-6rem)] lg:h-[calc(100dvh-8rem)]">
           {round ? (
             <MatchGame
               round={round}
+              blocked={depleted}
               boardRef={boardRef}
               onPick={pick}
-              onContinue={() =>
-                dispatch({ type: "continue", rightOrder: shuffle(openingOrder) })
-              }
+              onContinue={() => {
+                if (!canPlay) return;
+                setStatus("in-progress");
+                dispatch({
+                  type: "continue",
+                  rightOrder: shuffle(openingOrder),
+                });
+              }}
               mobileActions={controls}
               settingsId={settingsId}
               settingsOpen={settingsOpen}
@@ -1478,6 +1678,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
               course={course}
               stack={selectedStack}
               canBegin={canBegin}
+              hasHearts={canPlay}
               onBegin={begin}
               mobileSelector={controls}
             />

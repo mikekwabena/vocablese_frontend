@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { BookOpen, Bookmark, Clock3, LayoutGrid, Globe2, Sparkles, ChevronDown, Menu, X, CircleHelp, ArrowUpRight, Check, type LucideIcon } from "lucide-react";
 import { languages } from "@/lib/dictionary-data";
-import { useDictionary, type DictionaryView } from "./dictionary-provider";
+import { useDictionary, type DictionaryView } from "@/app/providers/dictionary-provider";
 import styles from "./dictionary.module.css";
 
 const navigation: { id: DictionaryView; label: string; icon: LucideIcon }[] = [

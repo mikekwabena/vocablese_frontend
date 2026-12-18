@@ -1,5 +1,7 @@
 "use client";
 
+import { useSectionNavigation } from "@/app/providers/section-navigation-provider";
+import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -16,64 +18,13 @@ import {
   ListOrdered,
   TrendingUp,
   UserRound,
+  ShoppingBag,
 } from "lucide-react";
 
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  createContext,
-  useContext,
-  useMemo,
-  useRef,
-  type ComponentProps,
-  type ReactNode,
-} from "react";
-
-/** Allow the active section to defer a navigation action for confirmation. */
-type SectionNavigationGuard = (navigate: () => void) => void;
-type SectionNavigationContextValue = {
-  register: (guard: SectionNavigationGuard) => () => void;
-  intercept: (navigate: () => void) => boolean;
-};
-
-const SectionNavigationContext =
-  createContext<SectionNavigationContextValue | null>(null);
-
-export function SectionNavigationProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const currentGuard = useRef<SectionNavigationGuard | null>(null);
-  const value = useMemo<SectionNavigationContextValue>(
-    () => ({
-      register(guard) {
-        currentGuard.current = guard;
-        return () => {
-          if (currentGuard.current === guard) currentGuard.current = null;
-        };
-      },
-      intercept(navigate) {
-        const guard = currentGuard.current;
-        if (!guard) return false;
-        guard(navigate);
-        return true;
-      },
-    }),
-    [],
-  );
-
-  return (
-    <SectionNavigationContext.Provider value={value}>
-      {children}
-    </SectionNavigationContext.Provider>
-  );
-}
-
-export function useSectionNavigationGuard() {
-  return useContext(SectionNavigationContext)?.register;
-}
+import type { ComponentProps } from "react";
 
 export function SectionLink({
   href,
@@ -83,7 +34,7 @@ export function SectionLink({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const navigation = useContext(SectionNavigationContext);
+  const navigation = useSectionNavigation();
 
   return (
     <Link
@@ -115,6 +66,7 @@ const icons = {
   listOrdered: ListOrdered,
   trendingUp: TrendingUp,
   user: UserRound,
+  shop: ShoppingBag,
 };
 
 type SidebarItemProps = {
@@ -143,13 +95,13 @@ export const SidebarItem = ({
     <Button
       variant={active ? "sidebarOutline" : "sidebar"}
       className={cn(
-        "h-[52px] shrink-0 focus-visible:outline-offset-[-3px] focus-visible:outline-sidebar-ring",
+        "focus-visible:outline-offset-[-3px] focus-visible:outline-sidebar-ring active:shadow-[0_2px_0_var(--sidebar-active-border)]",
+        STYLING_CLASSES.sidebarRow,
+        STYLING_CLASSES.sidebarLabel,
         active
           ? "border-[color:var(--sidebar-active-border)] bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary"
           : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-        collapsed
-          ? "justify-center gap-0 px-0 has-[>svg]:px-0"
-          : "justify-start",
+        collapsed && "justify-center gap-0 px-0 has-[>svg]:px-0",
       )}
       asChild
     >
@@ -160,7 +112,7 @@ export const SidebarItem = ({
       >
         {Icon ? (
           <Icon
-            className={cn("size-8 shrink-0", !collapsed && "mr-5")}
+            className={STYLING_CLASSES.sidebarIcon}
             strokeWidth={2}
             aria-hidden="true"
           />
@@ -168,9 +120,9 @@ export const SidebarItem = ({
           <Image
             src={iconSrc}
             alt=""
-            className={collapsed ? undefined : "mr-5"}
-            height={32}
-            width={32}
+            className={STYLING_CLASSES.sidebarIcon}
+            height={39}
+            width={39}
           />
         ) : null}
 

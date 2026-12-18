@@ -1,12 +1,24 @@
 import { BookOpen, Flame, Zap, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
+import { Poppins } from "next/font/google";
 import Link from "next/link";
 
 import { LANGUAGES_PATH } from "@/app/constants/languages-map";
-import { FeedWrapper, LearningLanguageTiles } from "@/components/feed-wrapper";
+import {
+  FeedWrapper,
+  LearningLanguageTiles,
+  ProfileSocialPanels,
+} from "@/components/feed-wrapper";
+import { ProfileUpgradeBanner, ProfileWalletCard } from "@/components/promo";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 
 export const metadata: Metadata = { title: "Profile | Vocablese" };
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: "900",
+  display: "swap",
+});
 
 /** Display an unavailable value until the statistic has a data source. */
 function Statistic({ label, icon: Icon }: { label: string; icon: LucideIcon }) {
@@ -26,7 +38,7 @@ function Statistic({ label, icon: Icon }: { label: string; icon: LucideIcon }) {
 
 export default function ProfilePage() {
   return (
-    <div className="mx-auto grid w-full max-w-5xl items-start gap-4 px-4 py-6 sm:px-6 sm:py-8 xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]">
+    <div className="mx-auto grid w-full max-w-6xl items-start gap-4 px-3 pt-4 pb-4 sm:px-6 sm:pb-6 lg:px-8 xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]">
       <SetPageTitle title="Profile" />
       <div className="grid min-w-0 gap-4">
         <h1 className="sr-only">Profile</h1>
@@ -51,6 +63,8 @@ export default function ProfilePage() {
           </div>
           <LearningLanguageTiles />
         </section>
+        <ProfileUpgradeBanner headingClassName={poppins.className} />
+        <ProfileWalletCard />
         <section
           aria-labelledby="statistics-title"
           className="min-w-0 rounded-2xl border border-[color:var(--mode-border)] bg-card p-4 sm:p-6"
@@ -69,7 +83,9 @@ export default function ProfilePage() {
         </section>
       </div>
       <aside aria-label="Profile feedback" className="hidden min-w-0 xl:block">
-        <FeedWrapper showStatus />
+        <FeedWrapper showStatus>
+          <ProfileSocialPanels />
+        </FeedWrapper>
       </aside>
     </div>
   );

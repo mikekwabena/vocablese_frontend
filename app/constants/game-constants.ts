@@ -1,34 +1,69 @@
 import type { WordStack } from "../types/global.types";
-import { ENGLISH_VOCABULARY_BY_LANGUAGE } from "./languages-constants";
+import {
+  ENGLISH_VOCABULARY_BY_LANGUAGE,
+  type VocabularyPair,
+} from "./languages-constants";
 
 export const GameConstants = {
   MAX_ROWS_DISPLAYED: 6,
   DEFAULT_BUTTON_STYLES: `text-black font-bold py-3 px-6 md:py-4 md:px-8 border-2 border-b-4 border-gray-400 rounded-lg btn-style flex justify-center items-center`,
 };
 
-const STARTER_STACK_SIZE = 30;
-export const LOCAL_PRACTICE_LEARNER_ID = "learner-ID-001";
+/** Initial strike thresholds for every game difficulty. */
+export const GAME_STRIKES_PER_LIFE = {
+  easy: 1,
+  intermediate: 1,
+  hard: 1,
+  ultra: 1,
+} as const;
 
-/** Each language has a separate starter pool until learner progress loads. */
-export function getLocalStarterPool(language: WordStack["languages"][0]) {
-  const words = ENGLISH_VOCABULARY_BY_LANGUAGE[language];
-  const bank = words.map(([wordId, en, translation]) => ({
+/** Fixed development rates, expressed as currency units per GBP. */
+export const CURRENCY_CONSTANTS = {
+  baseCurrency: "gbp",
+  conversionRates: {
+    gbp: 1,
+    usd: 1.25,
+    eur: 1.15,
+  },
+} as const;
+
+export type WalletCurrency = keyof typeof CURRENCY_CONSTANTS.conversionRates;
+
+/** Convert integer minor units using the fixed development rates. */
+export function convertCurrencyMinorUnits(
+  amount: number,
+  from: WalletCurrency,
+  to: WalletCurrency,
+) {
+  const rates = CURRENCY_CONSTANTS.conversionRates;
+  return Math.round((amount / rates[from]) * rates[to]);
+}
+
+export function formatCurrencyMinorUnits(
+  amount: number,
+  currency: WalletCurrency,
+) {
+  return new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+  }).format(amount / 100);
+}
+
+/** Number of checkpoints shown on each training pathway. */
+export const TRAIN_REVIEW_BATCH_SIZE = 10;
+/** Temporary Premium default for the frontend practice account. */
+export const LOCAL_PRACTICE_HAS_PREMIUM = false;
+
+/** Resolve local vocabulary independently of stack membership. */
+export function getLocalWordBank(language: WordStack["languages"][0]) {
+  const pairs: readonly VocabularyPair[] =
+    ENGLISH_VOCABULARY_BY_LANGUAGE[language];
+  return pairs.map(([wordId, en, translation, Groups = []]) => ({
     wordId,
+    Groups,
     meanings: [{ id: `meaning-ID-${wordId.slice(-3)}`, en, translation }],
   }));
-  const starterEntries = bank.slice(0, STARTER_STACK_SIZE);
-  const stack: WordStack = {
-    id: `stack-ID-001-${language}`,
-    learnerId: LOCAL_PRACTICE_LEARNER_ID,
-    name: "Main",
-    stackSize: starterEntries.length,
-    languages: [language, "en"],
-    entries: starterEntries.map(({ wordId, meanings }) => ({
-      wordId,
-      meaningIds: meanings.map(({ id }) => id),
-    })),
-  };
-  return { bank, stack };
 }
 
 /** Card Matcher board layout. */
@@ -64,10 +99,7 @@ export const CARD_MATCHER_DEFAULT_PREFERENCES = {
 };
 
 export type CardMatcherPhase =
-  | "ready"
-  | "playing"
-  | "roundComplete"
-  | "complete";
+  "ready" | "playing" | "roundComplete" | "complete";
 
 /** Coaching copy for the Card Matcher feed. */
 export const CARD_MATCHER_FEED_MESSAGES: Record<

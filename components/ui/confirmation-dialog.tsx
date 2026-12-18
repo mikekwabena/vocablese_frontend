@@ -13,6 +13,9 @@ type ConfirmationDialogProps = {
   cancelLabel: string;
   illustration?: ReactNode;
   confirmFocus?: RefObject<HTMLElement | null>;
+  confirmDisabled?: boolean;
+  children?: ReactNode;
+  preventEscape?: boolean;
   onResolve: (confirmed: boolean) => void;
 };
 
@@ -26,6 +29,9 @@ export function ConfirmationDialog({
   cancelLabel,
   illustration,
   confirmFocus,
+  confirmDisabled = false,
+  children,
+  preventEscape = false,
   onResolve,
 }: ConfirmationDialogProps) {
   const getReturnFocus = useRef<(() => HTMLElement | null) | null>(null);
@@ -51,11 +57,15 @@ export function ConfirmationDialog({
             event.preventDefault();
             getReturnFocus.current?.()?.focus({ preventScroll: true });
           }}
+          onEscapeKeyDown={(event) => {
+            if (preventEscape) event.preventDefault();
+          }}
         >
           {illustration}
           <AlertDialog.Title className="text-xl leading-tight font-black sm:text-2xl">
             {message}
           </AlertDialog.Title>
+          {children}
           <div className="grid w-full grid-cols-2 gap-3">
             <AlertDialog.Cancel
               className={cn(
@@ -67,9 +77,10 @@ export function ConfirmationDialog({
             </AlertDialog.Cancel>
             <button
               type="button"
+              disabled={confirmDisabled}
               className={cn(
                 actionClass,
-                "border-transparent bg-[color:var(--mode-action)] text-[color:var(--mode-action-foreground)] hover:brightness-95",
+                "border-transparent bg-[color:var(--mode-action)] text-[color:var(--mode-action-foreground)] not-disabled:hover:brightness-95",
               )}
               onClick={() => {
                 getReturnFocus.current = confirmFocus

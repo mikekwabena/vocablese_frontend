@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,13 +54,26 @@ export function SettingsMenu({
               type="button"
               title={collapsed ? "Settings" : undefined}
               className={cn(
-                "flex w-full items-center gap-3 rounded-lg py-3 text-sm font-semibold text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                collapsed ? "justify-center" : "px-3",
+                "rounded-lg text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                STYLING_CLASSES.sidebarRow,
+                STYLING_CLASSES.sidebarLabel,
+                collapsed && "justify-center gap-0 px-0",
               )}
             />
           }
         >
-          <Settings className="size-5" aria-hidden="true" />
+          <span
+            className={cn(
+              STYLING_CLASSES.sidebarIcon,
+              "grid place-items-center",
+            )}
+          >
+            <Settings
+              className={STYLING_CLASSES.sidebarFooterIcon}
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+          </span>
           <span className={collapsed ? "sr-only" : undefined}>Settings</span>
         </DropdownMenuTrigger>
 

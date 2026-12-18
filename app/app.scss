@@ -32,8 +32,6 @@
 .training-pathway {
   --training-sprite: url("/images/sections/training/1f63b645-f3a0-4040-9d76-db4a9bcc18b6.png");
   --training-sprite-unit: clamp(0.41px, 0.13vw, 0.6px);
-  block-size: clamp(15rem, calc(100dvh - 12rem), 50rem);
-  scrollbar-color: var(--mode-action) var(--accent);
 }
 
 .training-checkpoint[data-side="left"] {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { usePageTitle } from "@/components/ui/page-top-bar-context";
+import { usePageTitle } from "@/app/providers/page-title-provider";
 
 type Props = {
   title: string;

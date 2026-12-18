@@ -39,10 +39,10 @@ const DashboardPage = async () => {
   return (
     <>
       <SetPageTitle title="Dashboard" />
-      <div className="grid w-full grid-cols-1 xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 px-3 sm:px-6 lg:px-8 xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)] xl:gap-4">
         <div className="flex min-h-[calc(100vh-80px)] min-w-0 flex-col">
           <div className="w-full flex flex-col shrink-0 ">
-            <div className="h-[max(330px,calc((100vh-80px)*0.28125))] shrink-0 p-4 pb-2 ">
+            <div className="h-[max(330px,calc((100vh-80px)*0.28125))] shrink-0 pt-4 pb-2">
               <Card className="flex h-full w-full flex-col justify-center overflow-x-clip overflow-y-visible bg-[color:var(--journey-hero-surface)] bg-[image:var(--journey-hero-image)] bg-cover bg-center bg-no-repeat pb-0">
                 <div className="flex flex-row h-[calc(99%-0px)] ">
                   <div className="flex flex-col pl-8 justify-center w-[75%]">
@@ -76,7 +76,7 @@ const DashboardPage = async () => {
               </Card>
             </div>
 
-            <div className="hidden lg:flex h-[max(100px,calc((100vh-80px)*0.09375))] shrink-0 p-4 pt-2 ">
+            <div className="hidden lg:flex h-[max(100px,calc((100vh-80px)*0.09375))] shrink-0 pt-2 pb-4">
               <Card className="h-full w-full justify-center rounded-xl border border-border p-0">
                 <div className="flex w-full flex-row items-center divide-x divide-border [&>div]:justify-center [&>div>div:last-child]:flex-none">
                   <GoalItem
@@ -101,7 +101,7 @@ const DashboardPage = async () => {
             </div>
           </div>
 
-          <div className="min-h-[700px] flex flex-1 flex-col gap-4 p-4 ">
+          <div className="min-h-[700px] flex flex-1 flex-col gap-4 py-4">
             <h2 className="text-4xl font-bold ">
               How would you like to learn?
             </h2>

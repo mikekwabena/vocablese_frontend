@@ -51,8 +51,7 @@
 
 @theme {
   --shadow-elevation-8:
-    0 5px 5px -3px rgb(0 0 0 / 20%),
-    0 8px 10px 1px rgb(0 0 0 / 14%),
+    0 5px 5px -3px rgb(0 0 0 / 20%), 0 8px 10px 1px rgb(0 0 0 / 14%),
     0 3px 14px 2px rgb(0 0 0 / 12%);
   --shadow-journey-card-hover:
     var(--shadow-elevation-8),
@@ -129,8 +128,34 @@
 }
 
 /* Learning layout and its portaled navigation surfaces. */
-.learning-app {
+.learning-app,
+html:has(.learning-app) {
   --background: #f7f5fc;
+}
+
+.dark .learning-app,
+html.dark:has(.learning-app) {
+  --background: #211a2f;
+}
+
+/* Keep inner panels scrollable without showing their scrollbars. */
+.learning-main-scroll :where(*) {
+  scrollbar-width: none;
+}
+
+/* Reserve desktop scrollbar space below the fixed navigation. */
+@media (width >= 64rem) {
+  html:has(.learning-app) {
+    scrollbar-gutter: auto;
+  }
+
+  .learning-main-scroll {
+    background-color: var(--background);
+    scrollbar-gutter: stable;
+  }
+}
+
+.learning-app {
   --foreground: #28154d;
   --card: #ffffff;
   --card-foreground: var(--foreground);
@@ -163,7 +188,6 @@
 }
 
 .dark .learning-app {
-  --background: #151122;
   --foreground: #f5f1ff;
   --card: #221a33;
   --muted-foreground: #c9bddb;
@@ -222,6 +246,27 @@
   --mode-action: #55d6a9;
 }
 
+button:disabled,
+[role="button"][aria-disabled="true"],
+button:disabled:hover,
+button:disabled:active,
+[role="button"][aria-disabled="true"]:hover,
+[role="button"][aria-disabled="true"]:active {
+  cursor: default;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  border: 1px solid transparent;
+  box-shadow: none;
+  filter: grayscale(1);
+  opacity: 0.75;
+  translate: none;
+  rotate: none;
+  scale: none;
+  transform: none;
+  transition: none;
+  animation: none;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -230,6 +275,8 @@
     @apply bg-background text-foreground;
   }
   html {
-    @apply font-sans;
+    @apply bg-background font-sans;
+    scrollbar-color: var(--muted-foreground) var(--background);
+    scrollbar-gutter: stable;
   }
 }
