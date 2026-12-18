@@ -1,7 +1,4 @@
-import type {
-  CURRENCY_CONSTANTS,
-  TRAIN_REVIEW_COMPETENCE_LEVELS,
-} from "../constants/game-constants";
+import type { TRAIN_REVIEW_COMPETENCE_LEVELS } from "../constants/game-constants";
 import type { ENGLISH_VOCABULARY_BY_LANGUAGE } from "../constants/languages-constants";
 import type { ReactNode } from "react";
 
@@ -73,12 +70,9 @@ export type MasterUser = {
   proExpiresAt: number | null;
   totalXp: number;
   gems: number;
-  wallet: {
-    baseCurrency: typeof CURRENCY_CONSTANTS.baseCurrency;
-    activeCurrency: keyof typeof CURRENCY_CONSTANTS.conversionRates;
-    /** Wallet funds in base-currency minor units (GBP pence). */
-    balance: number;
-    conversionRate: number;
+  credits: {
+    /** Vocablese Credits in integer hundredths, independent of currency. */
+    balanceMinor: number;
   };
   preferences: {
     selectedLanguage: string | null;
@@ -100,7 +94,7 @@ export type MasterUser = {
 export type GameSession = {
   gameId: string;
   mode: string;
-  difficulty: "easy" | "intermediate" | "hard" | "ultra";
+  difficulty: "easy" | "normal" | "hard" | "ultra";
   courseId: string;
   status:
     | "in-progress"

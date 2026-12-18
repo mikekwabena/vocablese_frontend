@@ -9,7 +9,7 @@ import {
   LearningLanguageTiles,
   ProfileSocialPanels,
 } from "@/components/feed-wrapper";
-import { ProfileUpgradeBanner, ProfileWalletCard } from "@/components/promo";
+import { ProfileUpgradeBanner, CreditsBalanceCard } from "@/components/promo";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 
 export const metadata: Metadata = { title: "Profile | Vocablese" };
@@ -64,7 +64,7 @@ export default function ProfilePage() {
           <LearningLanguageTiles />
         </section>
         <ProfileUpgradeBanner headingClassName={poppins.className} />
-        <ProfileWalletCard />
+        <CreditsBalanceCard />
         <section
           aria-labelledby="statistics-title"
           className="min-w-0 rounded-2xl border border-[color:var(--mode-border)] bg-card p-4 sm:p-6"

@@ -11,7 +11,6 @@ import {
 } from "react";
 
 import {
-  convertCurrencyMinorUnits,
   getLocalWordBank,
   LOCAL_PRACTICE_HAS_PREMIUM,
 } from "@/app/constants/game-constants";
@@ -21,12 +20,14 @@ import {
   STARTER_LEARNING_COURSES,
 } from "@/app/constants/languages-map";
 import {
-  getWalletOrderDetails,
+  getShopOrderDetails,
   LEARNING_STATUS_PLACEHOLDERS,
   MASTER_USER_DEFAULTS,
   HEART_ECONOMY_STORAGE_KEY,
   SHOP_HEART_REFILL,
-  type WalletOrder,
+  SHOP_CREDIT_BUNDLES,
+  type ShopOrder,
+  type ShopPaymentMethod,
 } from "@/app/constants/modes-constants";
 import type {
   MasterUser,
@@ -38,12 +39,12 @@ import type {
 
 /** Shared updates for the current signed-in session. */
 type StackUpdate = Pick<WordStack, "name" | "entries">;
-type WalletTransactionResult = { id: number; success: boolean };
+type ShopTransactionResult = { id: number; success: boolean };
 type MasterUserState = {
   masterUser: MasterUser;
-  walletTransaction: WalletTransactionResult | null;
-  addWalletFunds: (amountMinor: number) => number;
-  purchaseWalletOrder: (order: WalletOrder) => number;
+  shopTransaction: ShopTransactionResult | null;
+  purchaseCredits: (quantity: number) => number;
+  purchaseShopOrder: (order: ShopOrder, method?: ShopPaymentMethod) => number;
   loseHeart: () => void;
   purchaseHearts: (hearts: number) => void;
   addCourse: (courseId: string) => void;
@@ -225,9 +226,9 @@ function MasterUserSession({
 }) {
   const [session, setSession] = useState(() => ({
     masterUser: getInitialUser(clerkUserId),
-    walletTransaction: null as WalletTransactionResult | null,
+    shopTransaction: null as ShopTransactionResult | null,
   }));
-  const { masterUser, walletTransaction } = session;
+  const { masterUser, shopTransaction } = session;
   const nextStackNumber = useRef(1);
   const nextTransactionNumber = useRef(1);
 
@@ -307,7 +308,7 @@ function MasterUserSession({
   }
 
   /** Perform only simulated transactions in development and test builds. */
-  function runWalletTransaction(
+  function runShopTransaction(
     update: (current: MasterUser) => MasterUser | null,
   ) {
     const id = nextTransactionNumber.current++;
@@ -318,39 +319,34 @@ function MasterUserSession({
           : update(current.masterUser);
       return {
         masterUser: updated ?? current.masterUser,
-        walletTransaction: { id, success: updated !== null },
+        shopTransaction: { id, success: updated !== null },
       };
     });
     return id;
   }
 
-  function addWalletFunds(amountMinor: number) {
-    return runWalletTransaction((current) => {
-      if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) return null;
-      const { wallet } = current;
-      const credit = convertCurrencyMinorUnits(
-        amountMinor,
-        wallet.activeCurrency,
-        wallet.baseCurrency,
-      );
-      const balance = wallet.balance + credit;
-      if (credit <= 0 || !Number.isSafeInteger(balance)) return null;
-      return { ...current, wallet: { ...wallet, balance } };
+  function purchaseCredits(quantity: number) {
+    return runShopTransaction((current) => {
+      if (!SHOP_CREDIT_BUNDLES.some((bundle) => bundle === quantity))
+        return null;
+      const balanceMinor = current.credits.balanceMinor + quantity * 100;
+      if (!Number.isSafeInteger(balanceMinor)) return null;
+      return { ...current, credits: { balanceMinor } };
     });
   }
 
-  function purchaseWalletOrder(order: WalletOrder) {
+  function purchaseShopOrder(
+    order: ShopOrder,
+    method: ShopPaymentMethod = "cash",
+  ) {
     const now = Date.now();
-    return runWalletTransaction((current) => {
-      const details = getWalletOrderDetails(order);
+    return runShopTransaction((current) => {
+      const details = getShopOrderDetails(order);
       if (!details || (order.kind === "pro" && current.isPremium)) return null;
-      const { wallet } = current;
-      const cost = convertCurrencyMinorUnits(
-        details.priceMinor,
-        details.currency,
-        wallet.baseCurrency,
-      );
-      if (wallet.balance < cost) return null;
+      const cost = details.pricePence;
+      if (method !== "cash" && method !== "credits") return null;
+      if (method === "credits" && current.credits.balanceMinor < cost)
+        return null;
       const gems = current.gems + (order.kind === "gems" ? order.gems : 0);
       if (!Number.isSafeInteger(gems)) return null;
       const expiry = new Date(now);
@@ -360,7 +356,10 @@ function MasterUserSession({
       }
       return {
         ...current,
-        wallet: { ...wallet, balance: wallet.balance - cost },
+        credits:
+          method === "credits"
+            ? { balanceMinor: current.credits.balanceMinor - cost }
+            : current.credits,
         gems,
         isPremium: current.isPremium || order.kind === "pro",
         proExpiresAt:
@@ -528,9 +527,9 @@ function MasterUserSession({
     <MasterUserContext.Provider
       value={{
         masterUser,
-        walletTransaction,
-        addWalletFunds,
-        purchaseWalletOrder,
+        shopTransaction,
+        purchaseCredits,
+        purchaseShopOrder,
         loseHeart,
         purchaseHearts,
         addCourse,

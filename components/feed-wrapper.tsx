@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { MAP_COURSES } from "@/app/constants/languages-map";
 import {
   PROFILE_SOCIAL_PLACEHOLDERS,
+  SHOP_HEART_REFILL,
   TRAIN_REVIEW_DAILY_QUESTS,
 } from "@/app/constants/modes-constants";
 import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
@@ -33,7 +34,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
-import { Promo, QuickShop } from "@/components/promo";
+import { HeartRegenerationTimer, Promo, QuickShop } from "@/components/promo";
 
 /** Placeholder progress and leaderboard data for the dashboard feed. */
 const dailyGoals = [
@@ -284,7 +285,11 @@ export function LearningLanguageTiles() {
 
 export function LearningStatus() {
   const { masterUser } = useMasterUser();
-  const { lives, gems } = masterUser;
+  const { lives, gems, isPremium, nextHeartAt } = masterUser;
+  const regenerating =
+    !isPremium &&
+    lives < SHOP_HEART_REFILL.regenerationCap &&
+    nextHeartAt !== null;
   const [shop, setShop] = useState<"hearts" | "gems" | null>(null);
 
   return (
@@ -305,13 +310,20 @@ export function LearningStatus() {
             type="button"
             onClick={() => setShop("hearts")}
             aria-label={`Lives: ${masterUser.isPremium ? "unlimited" : lives}, open quick shop`}
-            className={`${statusControlClass} cursor-pointer focus-visible:outline-2 focus-visible:outline-ring`}
+            className={cn(
+              statusControlClass,
+              "cursor-pointer focus-visible:outline-2 focus-visible:outline-ring",
+              regenerating && "sm:gap-1",
+            )}
           >
             <Heart
               className="size-5 shrink-0 fill-destructive text-destructive"
               aria-hidden="true"
             />
             {masterUser.isPremium ? "∞" : lives}
+            {regenerating && nextHeartAt !== null && (
+              <HeartRegenerationTimer nextHeartAt={nextHeartAt} />
+            )}
           </button>
         </dd>
       </div>

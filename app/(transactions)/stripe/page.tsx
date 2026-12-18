@@ -3,18 +3,20 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, Heart, Wallet } from "lucide-react";
+import { ArrowLeft, Heart, Wallet } from "lucide-react";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 
 import {
-  convertCurrencyMinorUnits,
+  formatCredits,
   formatCurrencyMinorUnits,
 } from "@/app/constants/game-constants";
 import {
-  getWalletOrderDetails,
+  getShopOrderDetails,
   SHOP_PATH,
+  SHOP_CREDIT_BUNDLES,
   SHOP_PRO_PLANS,
-  type WalletOrder,
+  type ShopOrder,
+  type ShopPaymentMethod,
 } from "@/app/constants/modes-constants";
 import {
   MasterUserGate,
@@ -22,18 +24,11 @@ import {
 } from "@/app/providers/master-user-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CreditBundleOptions, ShopPaymentOptions } from "@/components/promo";
 
 type CheckoutStep = "choose" | "order" | "funds";
-type PendingTransaction = { id: number; kind: "funds" | "purchase" };
 
-/** Keep amounts in integer minor units throughout the simulated checkout. */
-function parseAmount(value: string): number | null {
-  if (!/^\d+(?:\.\d{1,2})?$/.test(value)) return null;
-  const amount = Math.round(Number(value) * 100);
-  return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
-}
-
-/** Present the approved checkout layout using the authenticated test wallet. */
+/** Present the approved checkout layout using the authenticated simulated payment methods. */
 function CheckoutContent({
   isProOrder,
   gemQuantity,
@@ -44,84 +39,49 @@ function CheckoutContent({
   returnPath: string;
 }) {
   const router = useRouter();
-  const { masterUser, walletTransaction, addWalletFunds, purchaseWalletOrder } =
+  const { masterUser, shopTransaction, purchaseCredits, purchaseShopOrder } =
     useMasterUser();
-  const { wallet } = masterUser;
   const [plan, setPlan] = useState<keyof typeof SHOP_PRO_PLANS>("monthly");
   const [step, setStep] = useState<CheckoutStep>(
     isProOrder ? "choose" : gemQuantity !== null ? "order" : "funds",
   );
-  const [amount, setAmount] = useState("");
-  const [pending, setPending] = useState<PendingTransaction | null>(null);
+  const [quantity, setQuantity] = useState<number>(SHOP_CREDIT_BUNDLES[0]);
+  const [method, setMethod] = useState<ShopPaymentMethod>("cash");
+  const [pending, setPending] = useState<number | null>(null);
 
-  const order: WalletOrder | null = isProOrder
+  const order: ShopOrder | null = isProOrder
     ? { kind: "pro", plan }
     : gemQuantity !== null
       ? { kind: "gems", gems: Number(gemQuantity) }
       : null;
-  const details = order ? getWalletOrderDetails(order) : null;
+  const details = order ? getShopOrderDetails(order) : null;
   const receipt =
-    pending && walletTransaction?.id === pending.id ? walletTransaction : null;
-  const returning =
-    receipt?.success && (pending?.kind === "purchase" || !order);
-  const busy = Boolean(pending && !receipt) || Boolean(returning);
-  const currentStep =
-    step === "funds" && order && pending?.kind === "funds" && receipt?.success
-      ? "order"
-      : step;
-  const balance = convertCurrencyMinorUnits(
-    wallet.balance,
-    wallet.baseCurrency,
-    wallet.activeCurrency,
-  );
-  const cost = details
-    ? convertCurrencyMinorUnits(
-        details.priceMinor,
-        details.currency,
-        wallet.baseCurrency,
-      )
-    : 0;
-  const price = convertCurrencyMinorUnits(
-    cost,
-    wallet.baseCurrency,
-    wallet.activeCurrency,
-  );
-  const shortfall = convertCurrencyMinorUnits(
-    Math.max(0, cost - wallet.balance),
-    wallet.baseCurrency,
-    wallet.activeCurrency,
-  );
-  const remaining = convertCurrencyMinorUnits(
-    Math.max(0, wallet.balance - cost),
-    wallet.baseCurrency,
-    wallet.activeCurrency,
-  );
-  const sufficient = wallet.balance >= cost;
+    pending !== null && shopTransaction?.id === pending
+      ? shopTransaction
+      : null;
+  const returning = receipt?.success;
+  const busy = (pending !== null && !receipt) || Boolean(returning);
+  const balance = masterUser.credits.balanceMinor;
+  const cost = details?.pricePence ?? 0;
+  const remaining = Math.max(0, balance - cost);
+  const usingCredits = method === "credits";
+  const sufficient = !usingCredits || balance >= cost;
   const alreadyPro = isProOrder && masterUser.isPremium;
-  const fundingAmount = parseAmount(amount);
-  const format = (value: number) =>
-    formatCurrencyMinorUnits(value, wallet.activeCurrency);
 
   useEffect(() => {
     if (returning) router.replace(returnPath);
   }, [returning, returnPath, router]);
 
-  function openFunding() {
-    setPending(null);
-    setAmount(shortfall > 0 ? (shortfall / 100).toFixed(2) : "");
-    setStep("funds");
-  }
-
   function submitFunds(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || fundingAmount === null) return;
-    setPending({ id: addWalletFunds(fundingAmount), kind: "funds" });
+    if (busy) return;
+    setPending(purchaseCredits(quantity));
   }
 
   function confirmPurchase() {
     if (!order || !details || !sufficient || busy || alreadyPro) return;
     setStep("order");
-    setPending({ id: purchaseWalletOrder(order), kind: "purchase" });
+    setPending(purchaseShopOrder(order, method));
   }
 
   if (order && !details) {
@@ -140,9 +100,9 @@ function CheckoutContent({
       <Card className="min-w-0 justify-between gap-6 rounded-2xl border border-border bg-accent p-6 ring-0 sm:min-h-[28rem] sm:p-8">
         <div className="grid gap-4">
           <h1 className="text-3xl font-black sm:text-4xl">
-            {details?.title ?? "Add funds to your wallet"}
+            {details?.title ?? "Buy Vocablese Credits"}
           </h1>
-          {currentStep === "choose" ? (
+          {step === "choose" ? (
             <p className="text-xl font-bold">
               Unlimited hearts and Premium Word Groups
             </p>
@@ -150,16 +110,16 @@ function CheckoutContent({
             <>
               <p className="text-xl font-bold">{details.description}</p>
               <p className="text-3xl font-black tabular-nums">
-                {formatCurrencyMinorUnits(details.priceMinor, details.currency)}
+                {formatCurrencyMinorUnits(details.pricePence, "gbp")}
                 {details.period && (
                   <span className="text-lg"> / {details.period}</span>
                 )}
               </p>
             </>
           ) : null}
-          {(currentStep !== "order" || !details) && (
+          {(step !== "order" || !details) && (
             <p className="text-lg font-bold">
-              Wallet balance {format(balance)}
+              Credit balance {formatCredits(balance)}
             </p>
           )}
         </div>
@@ -184,7 +144,7 @@ function CheckoutContent({
       </Card>
 
       <Card className="min-w-0 gap-6 rounded-2xl border border-[color:var(--mode-border)] p-6 ring-0 sm:p-8">
-        {currentStep === "choose" && (
+        {step === "choose" && (
           <>
             <h2 className="text-3xl font-black">Choose your plan</h2>
             <fieldset className="grid gap-3" aria-label="Pro plan">
@@ -202,11 +162,8 @@ function CheckoutContent({
                   />
                   <span className="flex-1">{option.label}</span>
                   <span className="tabular-nums">
-                    {formatCurrencyMinorUnits(
-                      option.priceMinor,
-                      option.currency,
-                    )}{" "}
-                    / {option.period}
+                    {formatCurrencyMinorUnits(option.pricePence, "gbp")} /{" "}
+                    {option.period}
                   </span>
                 </label>
               ))}
@@ -222,50 +179,49 @@ function CheckoutContent({
           </>
         )}
 
-        {currentStep === "order" && (
+        {step === "order" && (
           <>
-            <h2 className="text-3xl font-black">
-              {sufficient ? "Confirm your order" : "Wallet balance"}
-            </h2>
+            <h2 className="text-3xl font-black">Confirm your order</h2>
+            <ShopPaymentOptions
+              method={method}
+              balance={balance}
+              onChange={setMethod}
+              disabled={busy}
+            />
             <dl className="grid gap-3 font-bold">
               <div className="flex justify-between gap-2 rounded-xl bg-accent p-3">
-                <dt>{sufficient ? "Wallet balance" : "Available balance"}</dt>
-                <dd className="tabular-nums">{format(balance)}</dd>
-              </div>
-              <div className="flex justify-between gap-2 rounded-xl bg-accent p-3">
                 <dt>Order total</dt>
-                <dd className="tabular-nums">{format(price)}</dd>
-              </div>
-              <div className="flex justify-between gap-2 rounded-xl border border-[color:var(--mode-border)] bg-accent p-3">
-                <dt>{sufficient ? "Remaining balance" : "Amount needed"}</dt>
                 <dd className="tabular-nums">
-                  {format(sufficient ? remaining : shortfall)}
+                  {formatCurrencyMinorUnits(cost, "gbp")}
                 </dd>
               </div>
+              {usingCredits && (
+                <div className="flex justify-between gap-2 rounded-xl border border-[color:var(--mode-border)] bg-accent p-3">
+                  <dt>{sufficient ? "Remaining credits" : "Credits needed"}</dt>
+                  <dd className="tabular-nums">
+                    {formatCredits(sufficient ? remaining : cost - balance)}
+                  </dd>
+                </div>
+              )}
             </dl>
             <p
               role="status"
-              className={
-                sufficient
-                  ? "flex items-center justify-center gap-2 font-bold text-green-700 dark:text-green-300"
-                  : "text-center font-bold text-amber-700 dark:text-amber-300"
-              }
+              className="text-center font-bold text-muted-foreground"
             >
-              {sufficient && <Check aria-hidden="true" className="size-5" />}
               {alreadyPro
                 ? "Pro already active"
-                : sufficient
-                  ? "Sufficient funds"
-                  : "Insufficient funds"}
+                : !sufficient
+                  ? "Insufficient credits. Buy credits from Profile or Shop, or pay in GBP."
+                  : ""}
             </p>
             <Button
               type="button"
               variant="learningAction"
               size="lg"
-              disabled={busy || alreadyPro}
-              onClick={sufficient ? confirmPurchase : openFunding}
+              disabled={busy || alreadyPro || !sufficient}
+              onClick={confirmPurchase}
             >
-              {sufficient ? "Confirm purchase" : "Add funds"}
+              Confirm purchase
             </Button>
             {isProOrder && (
               <button
@@ -283,47 +239,22 @@ function CheckoutContent({
           </>
         )}
 
-        {currentStep === "funds" && (
+        {step === "funds" && (
           <form className="flex flex-col gap-6" onSubmit={submitFunds}>
-            <h2 className="text-3xl font-black">Add funds</h2>
-            {order && (
-              <p className="text-lg font-bold">
-                Amount needed {format(shortfall)}
-              </p>
-            )}
-            <label className="grid gap-2 font-bold">
-              Amount to add ({wallet.activeCurrency.toUpperCase()})
-              <input
-                type="text"
-                inputMode="decimal"
-                placeholder="0.00"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                className="h-14 w-full rounded-xl border border-border bg-background px-4 text-xl focus-visible:outline-2 focus-visible:outline-ring"
-                required
-              />
-            </label>
+            <h2 className="text-3xl font-black">Buy credits</h2>
+            <CreditBundleOptions
+              quantity={quantity}
+              onChange={setQuantity}
+              disabled={busy}
+            />
             <Button
               type="submit"
               variant="learningAction"
               size="lg"
-              disabled={busy || fundingAmount === null}
+              disabled={busy}
             >
-              Add funds
+              Buy {quantity} credits
             </Button>
-            {order && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setPending(null);
-                  setStep("order");
-                }}
-                className="self-center font-bold text-[color:var(--mode-action)] underline"
-              >
-                Back to order
-              </button>
-            )}
           </form>
         )}
         {receipt && !receipt.success && (

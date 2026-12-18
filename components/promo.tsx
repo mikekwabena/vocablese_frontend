@@ -2,17 +2,19 @@
 
 import {
   PREMIUM_PROMOTIONS,
-  PROFILE_WALLET_PATH,
+  PROFILE_CREDITS_PATH,
   PRO_CHECKOUT_PATH,
   SHOP_HEART_REFILL,
   SHOP_GEM_PACKS,
+  SHOP_CREDIT_BUNDLES,
   SHOP_PATH,
   SHOP_PATHWAYS_BANNER,
   SHOP_PRO_FEATURES,
   SHOP_PRO_PLANS,
+  type ShopPaymentMethod,
 } from "@/app/constants/modes-constants";
 import {
-  convertCurrencyMinorUnits,
+  formatCredits,
   formatCurrencyMinorUnits,
 } from "@/app/constants/game-constants";
 import { useMasterUser } from "@/app/providers/master-user-provider";
@@ -20,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { ArrowRight, Gem, Heart, Infinity, Wallet } from "lucide-react";
 import Image from "next/image";
 import { Dialog } from "radix-ui";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { JourneyHero } from "./journey/journey-hero";
 import { SectionLink } from "./navigation/sidebarItem";
 import { Button } from "./ui/button";
@@ -95,36 +97,35 @@ export function ProfileUpgradeBanner({
   );
 }
 
-/** Display the shared wallet and its development funding entry point. */
-export function ProfileWalletCard() {
+/** Display the shared credit balance and its development purchase entry point. */
+export function CreditsBalanceCard({
+  checkoutHref = PROFILE_CREDITS_PATH,
+}: {
+  checkoutHref?: string;
+}) {
   const { masterUser } = useMasterUser();
-  const { wallet } = masterUser;
-  const balance = convertCurrencyMinorUnits(
-    wallet.balance,
-    wallet.baseCurrency,
-    wallet.activeCurrency,
-  );
+  const balance = masterUser.credits.balanceMinor;
 
   return (
-    <Card className="flex-row flex-wrap items-center justify-between gap-4 rounded-2xl border border-border p-4 shadow-sm ring-0 sm:p-6">
+    <Card className="shrink-0 flex-row flex-wrap items-center justify-between gap-4 rounded-2xl border border-border p-4 shadow-sm ring-0 sm:p-6">
       <div className="flex min-w-0 flex-1 items-center gap-4">
         <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-accent text-[color:var(--mode-action)]">
           <Wallet aria-hidden="true" className="size-8" />
         </span>
         <div className="min-w-0 border-l border-border pl-4">
-          <h2 className="text-lg font-extrabold">Wallet balance</h2>
+          <h2 className="text-lg font-extrabold">Credit balance</h2>
           <p className="text-3xl font-black tabular-nums">
-            {formatCurrencyMinorUnits(balance, wallet.activeCurrency)}
+            {formatCredits(balance)}
           </p>
         </div>
       </div>
       {process.env.NODE_ENV === "production" ? (
         <Button type="button" variant="learningAction" disabled>
-          Add funds
+          Buy credits
         </Button>
       ) : (
         <Button variant="learningAction" asChild>
-          <SectionLink href={PROFILE_WALLET_PATH}>Add funds</SectionLink>
+          <SectionLink href={checkoutHref}>Buy credits</SectionLink>
         </Button>
       )}
     </Card>
@@ -209,7 +210,7 @@ export function ShopProCard() {
           >
             <p className="font-bold text-muted-foreground">{plan.label}</p>
             <p className="text-lg font-extrabold tabular-nums">
-              {formatCurrencyMinorUnits(plan.priceMinor, plan.currency)}
+              {formatCurrencyMinorUnits(plan.pricePence, "gbp")}
               <span className="text-sm font-semibold text-muted-foreground">
                 {" "}
                 / {plan.period}
@@ -277,6 +278,39 @@ export function ShopProCard() {
   );
 }
 
+/** Display the time remaining until the next automatic heart regeneration. */
+export function HeartRegenerationTimer({
+  nextHeartAt,
+}: {
+  nextHeartAt: number;
+}) {
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    const interval = window.setInterval(update, 1000);
+    window.addEventListener("focus", update);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", update);
+    };
+  }, []);
+
+  const seconds = Math.max(0, Math.ceil((nextHeartAt - now) / 1000));
+  const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
+  const remainder = String(seconds % 60).padStart(2, "0");
+
+  return (
+    <span
+      role="timer"
+      aria-label={`Next heart in ${minutes}:${remainder}`}
+      className="shrink-0 whitespace-nowrap text-[10px] font-semibold text-muted-foreground tabular-nums sm:text-xs"
+    >
+      {minutes}:{remainder}
+    </span>
+  );
+}
+
 /** Shared availability rules for all heart purchases. */
 export function HeartPurchaseOptions({ onBuyGems }: { onBuyGems: () => void }) {
   const { masterUser, purchaseHearts } = useMasterUser();
@@ -316,79 +350,116 @@ export function HeartPurchaseOptions({ onBuyGems }: { onBuyGems: () => void }) {
   );
 }
 
-/** Buy the existing small gem packs through the development wallet. */
-export function QuickGemPurchases() {
-  const { masterUser, purchaseWalletOrder, addWalletFunds } = useMasterUser();
-  const { wallet } = masterUser;
-  const [amount, setAmount] = useState("");
-  const [fundingOpen, setFundingOpen] = useState(false);
-  const development = process.env.NODE_ENV !== "production";
-  const fundingMinor = Math.round(Number(amount) * 100);
+/** Select an approved credit bundle at its GBP purchase price. */
+export function CreditBundleOptions({
+  quantity,
+  onChange,
+  disabled = false,
+}: {
+  quantity: number;
+  onChange: (quantity: number) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <fieldset
+      className="grid grid-cols-2 gap-3"
+      disabled={disabled}
+      aria-label="Credit bundles"
+    >
+      {SHOP_CREDIT_BUNDLES.map((bundle) => (
+        <label
+          key={bundle}
+          className="flex cursor-pointer flex-wrap items-center gap-2 rounded-xl border border-border bg-background p-3 font-bold has-checked:border-[color:var(--mode-action)] has-checked:bg-accent"
+        >
+          <input
+            type="radio"
+            name="credit-bundle"
+            checked={quantity === bundle}
+            onChange={() => onChange(bundle)}
+            className="size-4 shrink-0 accent-[var(--mode-action)]"
+          />
+          <span className="flex-1">{bundle} credits</span>
+          <span>{formatCurrencyMinorUnits(bundle * 100, "gbp")}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 
-  function submitFunds(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!Number.isSafeInteger(fundingMinor) || fundingMinor <= 0) return;
-    addWalletFunds(fundingMinor);
-    setAmount("");
-    setFundingOpen(false);
-  }
+/** Choose cash or the available in-app credit balance for a product purchase. */
+export function ShopPaymentOptions({
+  method,
+  balance,
+  onChange,
+  disabled = false,
+}: {
+  method: ShopPaymentMethod;
+  balance: number;
+  onChange: (method: ShopPaymentMethod) => void;
+  disabled?: boolean;
+}) {
+  const name = useId();
+  return (
+    <fieldset
+      className="grid gap-2"
+      aria-label="Payment method"
+      disabled={disabled}
+    >
+      <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background p-3 font-bold has-checked:border-[color:var(--mode-action)] has-checked:bg-accent">
+        <input
+          type="radio"
+          name={name}
+          checked={method === "cash"}
+          onChange={() => onChange("cash")}
+          className="size-4 accent-[var(--mode-action)]"
+        />
+        Pay in GBP
+      </label>
+      <label className="flex cursor-pointer flex-wrap items-center gap-3 rounded-xl border border-border bg-background p-3 font-bold has-checked:border-[color:var(--mode-action)] has-checked:bg-accent">
+        <input
+          type="radio"
+          name={name}
+          checked={method === "credits"}
+          onChange={() => onChange("credits")}
+          className="size-4 accent-[var(--mode-action)]"
+        />
+        <span className="flex-1">Use credits</span>
+        <span className="text-sm">{formatCredits(balance)} available</span>
+      </label>
+    </fieldset>
+  );
+}
+
+/** Buy the existing small gem packs with cash or optional credits. */
+export function QuickGemPurchases() {
+  const { masterUser, purchaseShopOrder } = useMasterUser();
+  const balance = masterUser.credits.balanceMinor;
+  const [method, setMethod] = useState<ShopPaymentMethod>("cash");
+  const development = process.env.NODE_ENV !== "production";
 
   return (
     <div className="grid w-full gap-3 text-left">
-      <p className="font-bold">
-        Wallet:{" "}
-        {formatCurrencyMinorUnits(
-          convertCurrencyMinorUnits(
-            wallet.balance,
-            wallet.baseCurrency,
-            wallet.activeCurrency,
-          ),
-          wallet.activeCurrency,
-        )}
-      </p>
+      <ShopPaymentOptions
+        method={method}
+        balance={balance}
+        onChange={setMethod}
+        disabled={!development}
+      />
       {SHOP_GEM_PACKS.slice(0, 2).map(({ gems, pricePence }) => (
         <Button
           key={gems}
           type="button"
           variant="learningAction"
-          disabled={!development || wallet.balance < pricePence}
-          onClick={() => purchaseWalletOrder({ kind: "gems", gems })}
+          disabled={
+            !development || (method === "credits" && balance < pricePence)
+          }
+          onClick={() => purchaseShopOrder({ kind: "gems", gems }, method)}
         >
           <Gem aria-hidden="true" className="size-4" />{" "}
           {gems.toLocaleString("en-GB")} gems ·{" "}
           {formatCurrencyMinorUnits(pricePence, "gbp")}
         </Button>
       ))}
-      <Button
-        type="button"
-        variant="default"
-        disabled={!development}
-        onClick={() => setFundingOpen((open) => !open)}
-      >
-        Add wallet funds
-      </Button>
-      {fundingOpen && (
-        <form onSubmit={submitFunds} className="grid gap-2">
-          <label className="font-bold">
-            Amount ({wallet.activeCurrency.toUpperCase()})
-            <input
-              type="number"
-              min="0.01"
-              step="0.01"
-              required
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-border bg-background p-2"
-            />
-          </label>
-          <Button
-            type="submit"
-            disabled={!Number.isSafeInteger(fundingMinor) || fundingMinor <= 0}
-          >
-            Add funds
-          </Button>
-        </form>
-      )}
     </div>
   );
 }
@@ -427,7 +498,16 @@ export function QuickShop({
         >
           <Dialog.Title className="text-xl font-black">Quick Shop</Dialog.Title>
           <div className="flex justify-between font-bold">
-            <span>Hearts: {masterUser.isPremium ? "∞" : masterUser.lives}</span>
+            <span className="flex items-center gap-2">
+              Hearts: {masterUser.isPremium ? "∞" : masterUser.lives}
+              {!masterUser.isPremium &&
+                masterUser.lives < SHOP_HEART_REFILL.regenerationCap &&
+                masterUser.nextHeartAt !== null && (
+                  <HeartRegenerationTimer
+                    nextHeartAt={masterUser.nextHeartAt}
+                  />
+                )}
+            </span>
             <span>Gems: {masterUser.gems.toLocaleString("en-GB")}</span>
           </div>
           <div className="grid grid-cols-2 gap-2">

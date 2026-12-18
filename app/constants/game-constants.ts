@@ -1,6 +1,7 @@
 import type { WordStack } from "../types/global.types";
 import {
   ENGLISH_VOCABULARY_BY_LANGUAGE,
+  ENGLISH_WORD_DEFINITIONS,
   type VocabularyPair,
 } from "./languages-constants";
 
@@ -12,7 +13,7 @@ export const GameConstants = {
 /** Initial strike thresholds for every game difficulty. */
 export const GAME_STRIKES_PER_LIFE = {
   easy: 1,
-  intermediate: 1,
+  normal: 1,
   hard: 1,
   ultra: 1,
 } as const;
@@ -50,6 +51,13 @@ export function formatCurrencyMinorUnits(
   }).format(amount / 100);
 }
 
+/** Display a currency-independent balance stored in hundredths of a credit. */
+export function formatCredits(amountMinor: number) {
+  return `${new Intl.NumberFormat("en-GB", {
+    maximumFractionDigits: 2,
+  }).format(amountMinor / 100)} credits`;
+}
+
 /** Number of checkpoints shown on each training pathway. */
 export const TRAIN_REVIEW_BATCH_SIZE = 10;
 /** Temporary Premium default for the frontend practice account. */
@@ -59,10 +67,20 @@ export const LOCAL_PRACTICE_HAS_PREMIUM = false;
 export function getLocalWordBank(language: WordStack["languages"][0]) {
   const pairs: readonly VocabularyPair[] =
     ENGLISH_VOCABULARY_BY_LANGUAGE[language];
-  return pairs.map(([wordId, en, translation, Groups = []]) => ({
+  return pairs.map(([wordId, en, translation, Groups = [], definition]) => ({
     wordId,
     Groups,
-    meanings: [{ id: `meaning-ID-${wordId.slice(-3)}`, en, translation }],
+    meanings: [
+      {
+        id: `meaning-ID-${wordId.slice(-3)}`,
+        en,
+        translation,
+        definition: {
+          en: definition?.en ?? ENGLISH_WORD_DEFINITIONS[en],
+          [language]: definition?.translation ?? null,
+        },
+      },
+    ],
   }));
 }
 
@@ -128,8 +146,8 @@ export const CARD_MATCHER_FEED_MESSAGES: Record<
 export const CARD_MATCHER_DIFFICULTIES = [
   { id: "easy", label: "Easy", rows: 4, matchTargets: [10, 20, 30] },
   {
-    id: "intermediate",
-    label: "Intermediate",
+    id: "normal",
+    label: "Normal",
     rows: 5,
     matchTargets: [10, 20, 40, 50],
   },

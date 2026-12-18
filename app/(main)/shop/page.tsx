@@ -13,7 +13,12 @@ import {
   FeedWrapper,
   LearningViewport,
 } from "@/components/feed-wrapper";
-import { ShopPathwaysBanner, ShopProCard } from "@/components/promo";
+import {
+  CreditsBalanceCard,
+  ShopPathwaysBanner,
+  ShopProCard,
+} from "@/components/promo";
+import { formatCurrencyMinorUnits } from "@/app/constants/game-constants";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SectionLink } from "@/components/navigation/sidebarItem";
@@ -21,11 +26,7 @@ import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 
 export const metadata: Metadata = { title: "Shop | Vocablese" };
 
-/** Format the agreed Gem bundle quantities and GBP prices. */
-const gemPriceFormat = new Intl.NumberFormat("en-GB", {
-  style: "currency",
-  currency: "GBP",
-});
+/** Format the agreed Gem bundle quantities. */
 const gemQuantityFormat = new Intl.NumberFormat("en-GB");
 
 function ShopGemsCard() {
@@ -55,15 +56,15 @@ function ShopGemsCard() {
                 disabled
                 className="w-full disabled:hover:translate-y-0"
               >
-                {gemPriceFormat.format(pricePence / 100)}
+                {formatCurrencyMinorUnits(pricePence, "gbp")}
               </Button>
             ) : (
               <Button variant="learningAction" className="w-full" asChild>
                 <SectionLink
                   href={`${STRIPE_PATH}?gems=${gems}`}
-                  aria-label={`Purchase ${gemQuantityFormat.format(gems)} gems for ${gemPriceFormat.format(pricePence / 100)}`}
+                  aria-label={`Purchase ${gemQuantityFormat.format(gems)} gems for ${formatCurrencyMinorUnits(pricePence, "gbp")}`}
                 >
-                  {gemPriceFormat.format(pricePence / 100)}
+                  {formatCurrencyMinorUnits(pricePence, "gbp")}
                 </SectionLink>
               </Button>
             )}
@@ -128,6 +129,7 @@ export default function ShopPage() {
         >
           <ShopPathwaysBanner />
           <ShopProCard />
+          <CreditsBalanceCard checkoutHref={STRIPE_PATH} />
           <ShopGemsCard />
           <ShopPackSection title="Game Helpers" helpers={SHOP_GAME_HELPERS} />
           <ShopPackSection title="Timers" helpers={SHOP_TIMER_HELPERS} />
