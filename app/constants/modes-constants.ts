@@ -32,12 +32,12 @@ export const SIDEBAR_NAVIGATION_ITEMS = [
   {
     label: "Card Matcher",
     href: "/card-matcher",
-    iconSrc: "/images/side-bar/card-matcher.png",
+    iconSrc: "/images/side-bar/card-matcher.png?v=2",
   },
   {
     label: "Word Stacker",
     href: "/word-stacker",
-    iconSrc: "/images/side-bar/word-stacker.png",
+    iconSrc: "/images/side-bar/word-stacker.png?v=2",
   },
   {
     label: "Train & Review",
@@ -160,6 +160,15 @@ export const SHOP_HEART_REFILL = {
 export const HEART_ECONOMY_STORAGE_KEY = "vocablese:heart-economy";
 /** One credit costs £1; real currency conversion will be added later. */
 export const SHOP_CREDIT_BUNDLES = [5, 10, 25, 100] as const;
+/** Amounts granted by the development-only balance controls. */
+export const DEV_CONTROL_AMOUNTS = {
+  gems: 1000,
+  credits: 100,
+} as const;
+export const DEV_CONTROL_ACCOUNT = {
+  username: "m2e_mic-e",
+  email: "m2e_mic-e@hotmail.com",
+} as const;
 export const SHOP_GEM_PACKS = [
   { gems: 250, pricePence: 89 },
   { gems: 1200, pricePence: 429 },

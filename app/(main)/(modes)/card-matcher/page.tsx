@@ -5,7 +5,7 @@ import {
   CARD_MATCHER_DEFAULT_PREFERENCES as defaultPreferences,
   CARD_MATCHER_DIFFICULTIES as difficulties,
   CARD_MATCHER_FADE_MS as fadeMs,
-  CARD_MATCHER_FEED_MESSAGES as feedMessages,
+  CARD_MATCHER_GAME_MODES,
   CARD_MATCHER_MISMATCH as mismatchAnimation,
   CARD_MATCHER_NEWER_SLOT_CHANCE as newerSlotChance,
   CARD_MATCHER_OPENING_ORDER as openingOrder,
@@ -47,7 +47,6 @@ import {
   Settings,
   Trophy,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import {
   useEffect,
@@ -796,6 +795,43 @@ function MatchBoard({
   );
 }
 
+/** Show the default game and the forthcoming matching mode. */
+function GameModeSelector() {
+  const groupId = useId();
+
+  return (
+    <fieldset className="grid gap-3 border-b border-border pb-3 text-left">
+      <legend className="sr-only">Game Mode</legend>
+      <p aria-hidden="true" className="text-xl font-extrabold 2xl:text-2xl">
+        Game Mode
+      </p>
+      <div className="grid grid-cols-2 gap-3">
+        {CARD_MATCHER_GAME_MODES.map(({ id, label, available }) => (
+          <label
+            key={id}
+            className={cn(
+              "flex min-h-10 items-center justify-center rounded-xl border px-2 text-center text-sm font-extrabold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+              available
+                ? "cursor-pointer border-[color:var(--mode-action)] bg-[color:var(--mode-action)] text-[color:var(--mode-action-foreground)]"
+                : "border-transparent bg-muted text-muted-foreground grayscale opacity-75",
+            )}
+          >
+            <input
+              type="radio"
+              name={groupId}
+              value={id}
+              defaultChecked={id === "card-matcher"}
+              disabled={!available}
+              className="sr-only"
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 /** Pre-game summary, artwork, and difficulty selection. */
 function DifficultySelector({
   difficulty,
@@ -854,9 +890,9 @@ function StackSelector({
 
   return (
     <fieldset className="grid gap-3 border-t border-border pt-3 text-left">
-      <legend className="sr-only">Mode</legend>
+      <legend className="sr-only">Stack</legend>
       <p aria-hidden="true" className="text-xl font-extrabold 2xl:text-2xl">
-        Mode
+        Stack
       </p>
       <div className="grid grid-cols-2 gap-3">
         <label className={optionClass}>
@@ -1114,49 +1150,16 @@ function RoundActions({
   );
 }
 
-function CardMatcherFeed({
-  phase,
-  matched,
-  children,
-}: {
-  phase: Phase;
-  matched: number;
-  children: ReactNode;
-}) {
-  const { title, detail } =
-    feedMessages[phase === "playing" && matched === 0 ? "ready" : phase];
-
+function CardMatcherFeed({ children }: { children: ReactNode }) {
   return (
     <aside
       aria-label="Card Matcher feedback"
       className="hidden min-w-0 xl:block"
     >
       <FeedWrapper showStatus showPremiumPromo>
-        <div className="flex flex-col gap-4">
-          <Card className="rounded-2xl border border-border p-4 shadow-sm ring-0 2xl:p-5">
-            {children}
-          </Card>
-
-          <Card className="relative min-h-44 justify-center overflow-hidden rounded-2xl border border-[color:var(--mode-border)] bg-[color:var(--journey-hero-surface)] bg-[image:var(--journey-hero-image)] bg-cover bg-center p-4 shadow-sm ring-0 2xl:p-5">
-            <div className="relative z-10 w-3/5">
-              <h2 className="text-2xl leading-tight font-extrabold 2xl:text-3xl">
-                {title}
-              </h2>
-              <p className="mt-2 text-sm font-semibold 2xl:text-base">
-                {detail}
-              </p>
-            </div>
-            <div className="pointer-events-none absolute right-0 bottom-0 h-[90%] w-2/5">
-              <Image
-                src="/images/mascot-default-pose.png"
-                alt=""
-                fill
-                sizes="(min-width: 1536px) 200px, 130px"
-                className="object-contain object-right-bottom"
-              />
-            </div>
-          </Card>
-        </div>
+        <Card className="rounded-2xl border border-border p-4 shadow-sm ring-0 2xl:p-5">
+          {children}
+        </Card>
       </FeedWrapper>
     </aside>
   );
@@ -1602,6 +1605,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
     />
   ) : (
     <div className="grid gap-3">
+      <GameModeSelector />
       <DifficultySelector difficulty={difficulty} onSelect={setDifficulty} />
       <StackSelector
         mode={mode}
@@ -1684,9 +1688,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
             />
           )}
         </div>
-        <CardMatcherFeed phase={phase} matched={round?.matched ?? 0}>
-          {controls}
-        </CardMatcherFeed>
+        <CardMatcherFeed>{controls}</CardMatcherFeed>
       </div>
     </>
   );

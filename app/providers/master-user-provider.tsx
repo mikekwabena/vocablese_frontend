@@ -1,8 +1,9 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
+import { useAuth, useUser } from "@clerk/nextjs";
 import {
   createContext,
+  Fragment,
   useContext,
   useEffect,
   useRef,
@@ -21,6 +22,8 @@ import {
 } from "@/app/constants/languages-map";
 import {
   getShopOrderDetails,
+  DEV_CONTROL_AMOUNTS,
+  DEV_CONTROL_ACCOUNT,
   LEARNING_STATUS_PLACEHOLDERS,
   MASTER_USER_DEFAULTS,
   HEART_ECONOMY_STORAGE_KEY,
@@ -40,8 +43,17 @@ import type {
 /** Shared updates for the current signed-in session. */
 type StackUpdate = Pick<WordStack, "name" | "entries">;
 type ShopTransactionResult = { id: number; success: boolean };
+type DevControls = {
+  resetVersion: number;
+  reset: () => void;
+  clearBalances: () => void;
+  maxHearts: () => void;
+  addGems: () => void;
+  addCredits: () => void;
+};
 type MasterUserState = {
   masterUser: MasterUser;
+  devControls: DevControls | null;
   shopTransaction: ShopTransactionResult | null;
   purchaseCredits: (quantity: number) => number;
   purchaseShopOrder: (order: ShopOrder, method?: ShopPaymentMethod) => number;
@@ -192,11 +204,27 @@ function createMainStack(
 /** Mount one snapshot per authenticated identity. */
 export function MasterUserProvider({ children }: { children: ReactNode }) {
   const { isLoaded, userId } = useAuth();
+  const { user } = useUser();
+  const primaryEmail = user?.primaryEmailAddress;
+  const canUseDevControls =
+    process.env.NODE_ENV === "development" &&
+    Boolean(
+      user &&
+      user.id === userId &&
+      (user.username === DEV_CONTROL_ACCOUNT.username ||
+        (primaryEmail?.verification?.status === "verified" &&
+          primaryEmail.emailAddress.toLowerCase() ===
+            DEV_CONTROL_ACCOUNT.email)),
+    );
 
   if (!isLoaded || !userId) return <>{children}</>;
 
   return (
-    <MasterUserSession key={userId} clerkUserId={userId}>
+    <MasterUserSession
+      key={userId}
+      clerkUserId={userId}
+      canUseDevControls={canUseDevControls}
+    >
       {children}
     </MasterUserSession>
   );
@@ -213,15 +241,19 @@ export function MasterUserGate({ children }: { children: ReactNode }) {
         Loading your learning profile...
       </p>
     );
-  return state ? <>{children}</> : null;
+  return state ? (
+    <Fragment key={state.devControls?.resetVersion ?? 0}>{children}</Fragment>
+  ) : null;
 }
 
 /** Own the session data and apply course and stack mutations atomically. */
 function MasterUserSession({
   clerkUserId,
+  canUseDevControls,
   children,
 }: {
   clerkUserId: string;
+  canUseDevControls: boolean;
   children: ReactNode;
 }) {
   const [session, setSession] = useState(() => ({
@@ -229,6 +261,7 @@ function MasterUserSession({
     shopTransaction: null as ShopTransactionResult | null,
   }));
   const { masterUser, shopTransaction } = session;
+  const [resetVersion, setResetVersion] = useState(0);
   const nextStackNumber = useRef(1);
   const nextTransactionNumber = useRef(1);
 
@@ -368,6 +401,53 @@ function MasterUserSession({
       };
     });
   }
+
+  /** Reset or grant development data without recording real purchases. */
+  const devControls: DevControls | null =
+    canUseDevControls && process.env.NODE_ENV === "development"
+      ? {
+          resetVersion,
+          reset: () => {
+            setSession({
+              masterUser: createMasterUser(clerkUserId),
+              shopTransaction: null,
+            });
+            setResetVersion((version) => version + 1);
+          },
+          clearBalances: () => {
+            const now = Date.now();
+            setMasterUser((current) => {
+              const user = refreshHearts(current, now);
+              return refreshHearts(
+                { ...user, lives: 0, gems: 0, credits: { balanceMinor: 0 } },
+                now,
+              );
+            });
+          },
+          maxHearts: () =>
+            setMasterUser((current) => ({
+              ...current,
+              lives: SHOP_HEART_REFILL.fullLives,
+              nextHeartAt: null,
+            })),
+          addGems: () =>
+            setMasterUser((current) => {
+              const gems = current.gems + DEV_CONTROL_AMOUNTS.gems;
+              return Number.isSafeInteger(gems)
+                ? { ...current, gems }
+                : current;
+            }),
+          addCredits: () =>
+            setMasterUser((current) => {
+              const balanceMinor =
+                current.credits.balanceMinor +
+                DEV_CONTROL_AMOUNTS.credits * 100;
+              return Number.isSafeInteger(balanceMinor)
+                ? { ...current, credits: { balanceMinor } }
+                : current;
+            }),
+        }
+      : null;
 
   function addCourse(courseId: string) {
     setMasterUser((current) => ({
@@ -527,6 +607,7 @@ function MasterUserSession({
     <MasterUserContext.Provider
       value={{
         masterUser,
+        devControls,
         shopTransaction,
         purchaseCredits,
         purchaseShopOrder,

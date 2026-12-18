@@ -4,20 +4,31 @@ import {
 } from "@/app/constants/modes-constants";
 import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import { cn } from "@/lib/utils";
-import { CircleArrowLeft, CircleArrowRight } from "lucide-react";
+import { CircleArrowLeft, CircleArrowRight, CodeXml } from "lucide-react";
 import Image from "next/image";
 
 import miniLogo from "@/public/images/logo/v2/app icon and favicon/Vocablese cockatoo on purple gradient-3.png";
 import { SettingsMenu } from "./settings-menu";
 import { SectionLink, SidebarItem } from "./sidebarItem";
 
+export type DevToggleProps = {
+  open: boolean;
+  toggle: () => void;
+};
+
 type Props = {
   className?: string;
   collapsed?: boolean;
   onToggle?: () => void;
+  devToggle?: DevToggleProps;
 };
 
-export const Sidebar = ({ className, collapsed = false, onToggle }: Props) => {
+export const Sidebar = ({
+  className,
+  collapsed = false,
+  onToggle,
+  devToggle,
+}: Props) => {
   const toggleLabel = collapsed ? "Expand menu" : "Collapse menu";
   const ToggleIcon = collapsed ? CircleArrowRight : CircleArrowLeft;
 
@@ -66,6 +77,36 @@ export const Sidebar = ({ className, collapsed = false, onToggle }: Props) => {
       </nav>
       <div className="shrink-0 py-4">
         <div className="flex flex-col gap-2 border-t border-sidebar-border pt-3">
+          {process.env.NODE_ENV === "development" && devToggle && (
+            <button
+              type="button"
+              aria-expanded={devToggle.open}
+              aria-controls="dev-control-window"
+              title={collapsed ? "Dev" : undefined}
+              onClick={devToggle.toggle}
+              className={cn(
+                STYLING_CLASSES.sidebarRow,
+                STYLING_CLASSES.sidebarLabel,
+                "cursor-pointer rounded-lg bg-accent text-accent-foreground hover:brightness-95 focus-visible:outline-2 focus-visible:outline-sidebar-ring",
+                devToggle.open &&
+                  "border-[color:var(--sidebar-active-border)] bg-sidebar-primary text-sidebar-primary-foreground",
+                collapsed && "justify-center gap-0 px-0",
+              )}
+            >
+              <span
+                className={cn(
+                  STYLING_CLASSES.sidebarIcon,
+                  "grid place-items-center",
+                )}
+              >
+                <CodeXml
+                  aria-hidden="true"
+                  className={STYLING_CLASSES.sidebarFooterIcon}
+                />
+              </span>
+              <span className={collapsed ? "sr-only" : undefined}>Dev</span>
+            </button>
+          )}
           <SettingsMenu
             collapsed={collapsed}
             side={onToggle ? "right" : "top"}

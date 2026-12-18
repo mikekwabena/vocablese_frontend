@@ -119,28 +119,11 @@ export const CARD_MATCHER_DEFAULT_PREFERENCES = {
 export type CardMatcherPhase =
   "ready" | "playing" | "roundComplete" | "complete";
 
-/** Coaching copy for the Card Matcher feed. */
-export const CARD_MATCHER_FEED_MESSAGES: Record<
-  CardMatcherPhase,
-  { title: string; detail: string }
-> = {
-  ready: {
-    title: "Find your first pair",
-    detail: "Match English words with their translations.",
-  },
-  playing: {
-    title: "You're on a roll!",
-    detail: "Keep matching to reach your goal.",
-  },
-  roundComplete: {
-    title: "Keep it going!",
-    detail: "Continue when you are ready for the next round.",
-  },
-  complete: {
-    title: "You reached your goal!",
-    detail: "Play another round to practise the words again.",
-  },
-};
+/** Matching game choices available in the setup panel. */
+export const CARD_MATCHER_GAME_MODES = [
+  { id: "card-matcher", label: "Card Matcher", available: true },
+  { id: "cloud-matcher", label: "Cloud Matcher", available: false },
+] as const;
 
 /** Difficulty choices determine the board size and match targets per round. */
 export const CARD_MATCHER_DIFFICULTIES = [
