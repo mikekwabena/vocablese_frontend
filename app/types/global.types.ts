@@ -97,6 +97,7 @@ export type GameSession = {
   difficulty: "easy" | "normal" | "hard" | "ultra";
   courseId: string;
   status:
+    | "ready"
     | "in-progress"
     | "round-complete"
     | "hearts-depleted"

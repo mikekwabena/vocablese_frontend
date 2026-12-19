@@ -10,7 +10,8 @@ type GameIdentity = Pick<GameSession, "mode" | "difficulty" | "courseId">;
 type GameSystem = {
   session: GameSession | null;
   canPlay: boolean;
-  startGame: (identity: GameIdentity) => void;
+  prepareGame: (identity: GameIdentity) => void;
+  recordTouch: () => void;
   recordMistake: () => void;
   recordRestart: () => void;
   quitGame: () => void;
@@ -27,24 +28,31 @@ export function GameSystemProvider({ children }: { children: ReactNode }) {
   const unfinished =
     activeSession?.status === "in-progress" ||
     activeSession?.status === "round-complete";
+  const ready = activeSession?.status === "ready";
   const session =
-    activeSession && !canPlay && unfinished
+    activeSession && !canPlay && (ready || unfinished)
       ? { ...activeSession, status: "hearts-depleted" as const }
       : activeSession;
 
-  /** Start a fresh run and capture the difficulty's strike threshold. */
-  function startGame(identity: GameIdentity) {
+  /** Prepare a fresh board and capture the difficulty's strike threshold. */
+  function prepareGame(identity: GameIdentity) {
     if (!canPlay) return;
     setActiveSession({
       ...identity,
       gameId: crypto.randomUUID(),
-      status: "in-progress",
+      status: "ready",
       lives: {
         strikes: 0,
         strikesPerLife: GAME_STRIKES_PER_LIFE[identity.difficulty],
         livesLost: 0,
       },
     });
+  }
+
+  /** Start gameplay only after the mode accepts its first touch. */
+  function recordTouch() {
+    if (!canPlay || !ready) return;
+    setStatus("in-progress");
   }
 
   /** Count mistakes and deduct a heart when the configured threshold is met. */
@@ -77,9 +85,9 @@ export function GameSystemProvider({ children }: { children: ReactNode }) {
   }
 
   function quitGame() {
-    if (!unfinished) return;
-    if (canPlay && !masterUser.isPremium) loseHeart();
-    setStatus(canPlay ? "abandoned" : "failed");
+    if (!ready && !unfinished) return;
+    if (unfinished && canPlay && !masterUser.isPremium) loseHeart();
+    setStatus(ready || canPlay ? "abandoned" : "failed");
   }
 
   return (
@@ -87,7 +95,8 @@ export function GameSystemProvider({ children }: { children: ReactNode }) {
       value={{
         session,
         canPlay,
-        startGame,
+        prepareGame,
+        recordTouch,
         recordMistake,
         recordRestart,
         quitGame,

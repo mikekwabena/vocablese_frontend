@@ -795,7 +795,7 @@ function MatchBoard({
   );
 }
 
-/** Show the default game and the forthcoming matching mode. */
+/** Show Classic and the forthcoming matching modes in one row. */
 function GameModeSelector() {
   const groupId = useId();
 
@@ -805,7 +805,7 @@ function GameModeSelector() {
       <p aria-hidden="true" className="text-xl font-extrabold 2xl:text-2xl">
         Game Mode
       </p>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-2">
         {CARD_MATCHER_GAME_MODES.map(({ id, label, available }) => (
           <label
             key={id}
@@ -1417,8 +1417,10 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
   const registerNavigationGuard = useSectionNavigationGuard();
   const { masterUser, purchaseHearts } = useMasterUser();
   const {
+    session,
     canPlay,
-    startGame,
+    prepareGame,
+    recordTouch,
     recordMistake,
     recordRestart,
     quitGame,
@@ -1438,6 +1440,9 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
   const boardRef = useRef<HTMLDivElement>(null);
   const phase = round?.phase ?? "ready";
   const unfinished = phase === "playing" || phase === "roundComplete";
+  const penaltyApplies =
+    !masterUser.isPremium &&
+    (session?.status === "in-progress" || session?.status === "round-complete");
   const depleted = unfinished && !canPlay;
   const refill = SHOP_HEART_REFILL.bundles[1];
   const fadingSlots = depleted ? undefined : getFadingSlots(round);
@@ -1526,7 +1531,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
 
   function begin() {
     if (!canBegin) return;
-    startGame({
+    prepareGame({
       mode: "card-matcher",
       difficulty: difficulty.id,
       courseId: course.code,
@@ -1549,6 +1554,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
     };
     const updated = roundReducer(round, action);
     if (!updated || updated === round) return;
+    recordTouch();
     if (updated.attempts > round.attempts && updated.matched === round.matched)
       recordMistake();
     if (updated.phase === "roundComplete") setStatus("round-complete");
@@ -1560,7 +1566,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
     if (!round || !canPlay) return;
 
     if (unfinished) recordRestart();
-    startGame({
+    prepareGame({
       mode: "card-matcher",
       difficulty: round.difficulty.id,
       courseId: round.course.code,
@@ -1623,7 +1629,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
       <ConfirmationDialog
         {...quitConfirmation}
         open={pendingQuit !== null}
-        illustration={masterUser.isPremium ? undefined : <QuitHeart />}
+        illustration={penaltyApplies ? <QuitHeart /> : undefined}
         confirmFocus={pendingQuit?.refocusBoard ? boardRef : undefined}
         onResolve={resolveQuit}
       />

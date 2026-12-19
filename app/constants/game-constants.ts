@@ -121,8 +121,9 @@ export type CardMatcherPhase =
 
 /** Matching game choices available in the setup panel. */
 export const CARD_MATCHER_GAME_MODES = [
-  { id: "card-matcher", label: "Card Matcher", available: true },
-  { id: "cloud-matcher", label: "Cloud Matcher", available: false },
+  { id: "card-matcher", label: "Classic", available: true },
+  { id: "cloud-matcher", label: "Cloud", available: false },
+  { id: "rapid-matcher", label: "Rapid", available: false },
 ] as const;
 
 /** Difficulty choices determine the board size and match targets per round. */
