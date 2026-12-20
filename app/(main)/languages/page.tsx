@@ -9,7 +9,7 @@ import {
   type MapContinent,
 } from "@/app/constants/languages-map";
 import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
-import { FeedWrapper } from "@/components/feed-wrapper";
+import { FeedWrapper, LearningViewport } from "@/components/feed-wrapper";
 import { Button } from "@/components/ui/button";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 import { cn } from "@/lib/utils";
@@ -92,10 +92,14 @@ export default function LanguagesPage() {
   );
 
   return (
-    <>
+    <LearningViewport>
       <SetPageTitle title="Languages" />
-      <div className="mx-auto grid w-full max-w-6xl items-start gap-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8 xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]">
-        <section aria-label="Languages map" className="min-w-0 overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+      <div className="mx-auto grid min-h-full w-full max-w-6xl grid-cols-1 gap-4 px-3 pt-4 pb-16 sm:px-6 lg:px-8 xl:h-full xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)] xl:grid-rows-[minmax(0,1fr)]">
+        <section
+          aria-label="Languages map"
+          data-learning-scroll
+          className="scrollbar-hide min-w-0 overflow-hidden rounded-3xl border border-border bg-card shadow-sm xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain"
+        >
           <div className="grid gap-3 border-b border-border p-4 sm:grid-cols-2">
             <label className="grid gap-1 text-sm font-bold">
               Continent
@@ -179,12 +183,16 @@ export default function LanguagesPage() {
             })}
           </svg>
         </section>
-        <aside aria-label="Languages feedback">
+        <aside
+          aria-label="Languages feedback"
+          data-learning-scroll
+          className="min-w-0 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain"
+        >
           <FeedWrapper showStatus>
             {courseList}
           </FeedWrapper>
         </aside>
       </div>
-    </>
+    </LearningViewport>
   );
 }

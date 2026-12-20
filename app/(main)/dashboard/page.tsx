@@ -16,7 +16,7 @@ import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 import { GAME_MODES } from "@/app/constants/modes-constants";
 
 import Link from "next/link";
-import { DashboardFeed } from "@/components/feed-wrapper";
+import { DashboardFeed, LearningViewport } from "@/components/feed-wrapper";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -37,10 +37,13 @@ const DashboardPage = async () => {
   // const isPro = !!userSubscription?.isActive;
 
   return (
-    <>
+    <LearningViewport>
       <SetPageTitle title="Dashboard" />
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 px-3 sm:px-6 lg:px-8 xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)] xl:gap-4">
-        <div className="flex min-h-[calc(100vh-80px)] min-w-0 flex-col">
+      <div className="mx-auto grid min-h-full w-full max-w-6xl grid-cols-1 gap-4 px-3 pb-16 sm:px-6 lg:px-8 xl:h-full xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)] xl:grid-rows-[minmax(0,1fr)]">
+        <div
+          data-learning-scroll
+          className="scrollbar-hide flex min-h-[calc(100vh-80px)] min-w-0 flex-col xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain"
+        >
           <div className="w-full flex flex-col shrink-0 ">
             <div className="h-[max(330px,calc((100vh-80px)*0.28125))] shrink-0 pt-4 pb-2">
               <Card className="flex h-full w-full flex-col justify-center overflow-x-clip overflow-y-visible bg-[color:var(--journey-hero-surface)] bg-[image:var(--journey-hero-image)] bg-cover bg-center bg-no-repeat pb-0">
@@ -114,7 +117,7 @@ const DashboardPage = async () => {
         </div>
         <DashboardFeed />
       </div>
-    </>
+    </LearningViewport>
   );
 };
 

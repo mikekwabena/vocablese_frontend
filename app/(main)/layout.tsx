@@ -208,7 +208,7 @@ const MainLayoutContent = ({ children }: Props) => {
         className={
           immersive
             ? "learning-main-scroll h-dvh overflow-hidden"
-            : "learning-main-scroll h-full max-lg:pt-12 lg:h-[calc(100dvh-5rem)] lg:overflow-y-auto"
+            : "learning-main-scroll h-full max-lg:pt-12 lg:h-[calc(100dvh-5rem)] lg:overflow-hidden"
         }
       >
         <div
