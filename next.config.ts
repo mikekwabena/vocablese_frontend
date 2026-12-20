@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
       { pathname: "/images/side-bar/card-matcher.png", search: "?v=2" },
       { pathname: "/images/side-bar/word-stacker.png", search: "?v=2" },
     ],
+    remotePatterns: [
+      { protocol: "https", hostname: "img.clerk.com" },
+      { protocol: "https", hostname: "images.clerk.dev" },
+    ],
   },
   async redirects() {
     return [

@@ -4,9 +4,11 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { MAP_COURSES } from "@/app/constants/languages-map";
 import {
   PROFILE_SOCIAL_PLACEHOLDERS,
+  PROFILE_VISIBLE_LANGUAGES,
   SHOP_HEART_REFILL,
   TRAIN_REVIEW_DAILY_QUESTS,
 } from "@/app/constants/modes-constants";
+import { CLERK_ACCOUNT_APPEARANCE } from "@/app/constants/styling-constants";
 import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
 import { useMasterUser } from "@/app/providers/master-user-provider";
 import { useSectionNavigation } from "@/app/providers/section-navigation-provider";
@@ -34,6 +36,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
+import { UserProfile } from "@clerk/nextjs";
+import { Dialog } from "radix-ui";
 import { HeartRegenerationTimer, Promo, QuickShop } from "@/components/promo";
 
 /** Placeholder progress and leaderboard data for the dashboard feed. */
@@ -240,46 +244,201 @@ function LearningLanguageMenu() {
   );
 }
 
-/** Select an added course from the Profile language tiles. */
+/** Square language tile shared by the Profile tiles and their dialog. */
+function LanguageTile({
+  course,
+  active,
+  onSelect,
+}: {
+  course: (typeof MAP_COURSES)[number];
+  active: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onSelect}
+      className="relative flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-[color:var(--mode-border)] bg-card p-1.5 text-xs font-extrabold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-accent sm:gap-2 sm:p-2 sm:text-sm"
+    >
+      {active && (
+        <span className="absolute top-1.5 right-1.5 rounded-full bg-green-700 p-0.5 text-white sm:top-2 sm:right-2">
+          <Check aria-hidden="true" className="size-3 sm:size-4" strokeWidth={3} />
+        </span>
+      )}
+      <Image
+        src={course.flagSrc}
+        alt=""
+        width={48}
+        height={36}
+        className="h-auto w-8 rounded-md sm:w-12"
+      />
+      <span className="max-w-full truncate">{course.label}</span>
+    </button>
+  );
+}
+
+/** Profile language tiles ordered by recent use, with a scrollable all-languages dialog. */
 export function LearningLanguageTiles() {
   const { active, added, switchTo } = useLearningLanguages();
-  const courses = MAP_COURSES.filter(({ code }) => added.includes(code));
+  const { masterUser } = useMasterUser();
+  const [allOpen, setAllOpen] = useState(false);
+  const lastAccessed = new Map(
+    masterUser.courses.map(({ courseId, lastAccessedAt }) => [
+      courseId,
+      lastAccessedAt ?? 0,
+    ]),
+  );
+  const courses = MAP_COURSES.filter(({ code }) => added.includes(code)).sort(
+    (first, second) =>
+      (lastAccessed.get(second.code) ?? 0) -
+      (lastAccessed.get(first.code) ?? 0),
+  );
+  const visible = courses.slice(0, PROFILE_VISIBLE_LANGUAGES);
+  const hidden = courses.length - visible.length;
+
+  function choose(code: string) {
+    if (code !== active.code) switchTo(code);
+    setAllOpen(false);
+  }
 
   return (
-    <ul className="flex flex-wrap gap-3 sm:gap-4">
-      {courses.map(({ code, label, flagSrc }) => {
-        const isActive = active.code === code;
-
-        return (
-          <li key={code}>
+    <>
+      <ul className="grid grid-cols-6 gap-2 sm:gap-4">
+        {visible.map((course) => (
+          <li key={course.code} className="min-w-0">
+            <LanguageTile
+              course={course}
+              active={course.code === active.code}
+              onSelect={() => choose(course.code)}
+            />
+          </li>
+        ))}
+        {hidden > 0 && (
+          <li className="min-w-0">
             <button
               type="button"
-              aria-pressed={isActive}
-              onClick={() => switchTo(code)}
-              className="relative flex aspect-square w-27 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-[color:var(--mode-border)] bg-card p-2 text-sm font-extrabold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-accent sm:w-32"
+              aria-label={`Show all ${courses.length} languages`}
+              onClick={() => setAllOpen(true)}
+              className="grid aspect-square w-full cursor-pointer place-items-center rounded-2xl border border-[color:var(--mode-border)] bg-card text-sm font-extrabold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-base"
             >
-              {isActive && (
-                <span className="absolute top-2 right-2 rounded-full bg-green-700 p-0.5 text-white">
-                  <Check
-                    aria-hidden="true"
-                    className="size-4"
-                    strokeWidth={3}
-                  />
-                </span>
-              )}
-              <Image
-                src={flagSrc}
-                alt=""
-                width={48}
-                height={36}
-                className="h-auto w-12 rounded-md"
-              />
-              {label}
+              +{hidden}...
             </button>
           </li>
-        );
-      })}
-    </ul>
+        )}
+      </ul>
+      <Dialog.Root open={allOpen} onOpenChange={setAllOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[130] bg-[#241145]/50" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            className="learning-app fixed top-1/2 left-1/2 z-[140] grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-3xl border border-[color:var(--mode-border)] bg-[color:var(--mode-surface)] p-5 text-foreground shadow-xl"
+          >
+            <Dialog.Title className="text-xl font-black sm:text-2xl">
+              Languages
+            </Dialog.Title>
+            <ul className="scrollbar-hide grid max-h-[60dvh] grid-cols-3 gap-3 overflow-y-auto overscroll-contain p-1 sm:grid-cols-4">
+              {courses.map((course) => (
+                <li key={course.code} className="min-w-0">
+                  <LanguageTile
+                    course={course}
+                    active={course.code === active.code}
+                    onSelect={() => choose(course.code)}
+                  />
+                </li>
+              ))}
+            </ul>
+            <Dialog.Close asChild>
+              <button
+                type="button"
+                className="justify-self-end rounded-xl border border-[color:var(--mode-action)] px-4 py-2 text-sm font-extrabold text-[color:var(--mode-action)] hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Close
+              </button>
+            </Dialog.Close>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </>
+  );
+}
+
+const profileJoinFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+/** Profile main column: account header card, content and the Clerk account screen. */
+export function ProfileMainColumn({ children }: { children: ReactNode }) {
+  const { masterUser } = useMasterUser();
+  const { clerk } = masterUser;
+  const [editing, setEditing] = useState(false);
+  const joined =
+    clerk.dateJoined === null ? null : profileJoinFormat.format(clerk.dateJoined);
+
+  if (editing) {
+    return (
+      <div className="grid min-w-0 gap-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-black sm:text-2xl">Account</h2>
+          <button
+            type="button"
+            onClick={() => setEditing(false)}
+            className="rounded-xl border border-[color:var(--mode-action)] px-4 py-2 text-sm font-extrabold text-[color:var(--mode-action)] hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Back to profile
+          </button>
+        </div>
+        <div className="min-w-0">
+          <UserProfile routing="hash" appearance={CLERK_ACCOUNT_APPEARANCE} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid min-w-0 gap-4">
+      <section
+        aria-label="Profile account"
+        className="relative grid justify-items-center gap-2 rounded-2xl border border-[color:var(--mode-border)] bg-card px-4 py-6 text-center sm:px-6 sm:py-8"
+      >
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="absolute top-4 right-4 rounded-xl border border-[color:var(--mode-action)] px-4 py-2 text-sm font-extrabold text-[color:var(--mode-action)] hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:top-6 sm:right-6"
+        >
+          Edit
+        </button>
+        {clerk.avatarUrl ? (
+          <Image
+            src={clerk.avatarUrl}
+            alt=""
+            width={96}
+            height={96}
+            sizes="96px"
+            className="size-20 rounded-full object-cover sm:size-24"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="grid size-20 place-items-center rounded-full bg-accent text-2xl font-black text-accent-foreground sm:size-24 sm:text-3xl"
+          >
+            {clerk.displayName.charAt(0).toUpperCase()}
+          </span>
+        )}
+        <h2 className="mt-1 text-2xl font-black sm:text-3xl">
+          {clerk.displayName}
+        </h2>
+        <p className="font-bold text-muted-foreground">
+          {clerk.username ? `@${clerk.username}` : "No username"}
+        </p>
+        <p className="text-sm font-bold text-muted-foreground">
+          Date joined {joined ?? "—"}
+        </p>
+      </section>
+      {children}
+    </div>
   );
 }
 
@@ -555,7 +714,11 @@ function Leaderboard() {
 
 export function DashboardFeed() {
   return (
-    <aside aria-label="Learning feed" className="hidden min-w-0 pt-4 xl:block">
+    <aside
+      aria-label="Learning feed"
+      data-learning-scroll
+      className="hidden min-w-0 pt-4 xl:block xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain"
+    >
       <FeedWrapper showStatus showPremiumPromo>
         <div className="flex flex-col gap-4">
           <QuestProgressCard title="Daily Goals" quests={dailyGoals} />

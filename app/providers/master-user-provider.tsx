@@ -33,6 +33,7 @@ import {
   type ShopPaymentMethod,
 } from "@/app/constants/modes-constants";
 import type {
+  ClerkProfile,
   MasterUser,
   MasterUserCourse,
   TrainingProgress,
@@ -75,19 +76,20 @@ type MasterUserState = {
 const MasterUserContext = createContext<MasterUserState | null>(null);
 
 /** Build the initial frontend snapshot from the current local practice data. */
-function createMasterUser(clerkUserId: string): MasterUser {
+function createMasterUser(clerk: ClerkProfile): MasterUser {
   const courses = MAP_COURSES.map<MasterUserCourse>((course) => ({
     courseId: course.code,
     language: course.language,
     enrolled: STARTER_LEARNING_COURSES.some((code) => code === course.code),
     onboarding: MASTER_USER_DEFAULTS.courseOnboarding,
-    mainStack: createMainStack(course.language, clerkUserId),
+    mainStack: createMainStack(course.language, clerk.clerkUserId),
     customStacks: [],
+    lastAccessedAt: null,
     progress: MASTER_USER_DEFAULTS.courseProgress,
   }));
   return {
     ...MASTER_USER_DEFAULTS.account,
-    clerkUserId,
+    clerk,
     isPremium: LOCAL_PRACTICE_HAS_PREMIUM,
     lives: LEARNING_STATUS_PLACEHOLDERS.lives,
     nextHeartAt: null,
@@ -136,13 +138,13 @@ function refreshHearts(user: MasterUser, now: number): MasterUser {
 }
 
 /** Recover the development heart economy without persisting vocabulary or profile data. */
-function getInitialUser(clerkUserId: string): MasterUser {
-  const user = createMasterUser(clerkUserId);
+function getInitialUser(clerk: ClerkProfile): MasterUser {
+  const user = createMasterUser(clerk);
   if (typeof window === "undefined" || process.env.NODE_ENV === "production")
     return user;
   try {
     const stored = window.localStorage.getItem(
-      `${HEART_ECONOMY_STORAGE_KEY}:${clerkUserId}`,
+      `${HEART_ECONOMY_STORAGE_KEY}:${clerk.clerkUserId}`,
     );
     if (!stored) return user;
     const saved = JSON.parse(stored) as Partial<MasterUser>;
@@ -204,7 +206,7 @@ function createMainStack(
 /** Mount one snapshot per authenticated identity. */
 export function MasterUserProvider({ children }: { children: ReactNode }) {
   const { isLoaded, userId } = useAuth();
-  const { user } = useUser();
+  const { isLoaded: userLoaded, user } = useUser();
   const primaryEmail = user?.primaryEmailAddress;
   const canUseDevControls =
     process.env.NODE_ENV === "development" &&
@@ -217,12 +219,26 @@ export function MasterUserProvider({ children }: { children: ReactNode }) {
             DEV_CONTROL_ACCOUNT.email)),
     );
 
-  if (!isLoaded || !userId) return <>{children}</>;
+  if (!isLoaded || !userLoaded || !userId) return <>{children}</>;
+
+  const fullName =
+    user?.fullName ??
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ");
+  const clerk: ClerkProfile = {
+    clerkUserId: userId,
+    displayName:
+      fullName ||
+      user?.username ||
+      MASTER_USER_DEFAULTS.account.clerk.displayName,
+    username: user?.username ?? null,
+    avatarUrl: user?.imageUrl ?? null,
+    dateJoined: user?.createdAt ? user.createdAt.getTime() : null,
+  };
 
   return (
     <MasterUserSession
       key={userId}
-      clerkUserId={userId}
+      clerk={clerk}
       canUseDevControls={canUseDevControls}
     >
       {children}
@@ -248,19 +264,22 @@ export function MasterUserGate({ children }: { children: ReactNode }) {
 
 /** Own the session data and apply course and stack mutations atomically. */
 function MasterUserSession({
-  clerkUserId,
+  clerk,
   canUseDevControls,
   children,
 }: {
-  clerkUserId: string;
+  clerk: ClerkProfile;
   canUseDevControls: boolean;
   children: ReactNode;
 }) {
+  const clerkUserId = clerk.clerkUserId;
   const [session, setSession] = useState(() => ({
-    masterUser: getInitialUser(clerkUserId),
+    masterUser: getInitialUser(clerk),
     shopTransaction: null as ShopTransactionResult | null,
   }));
-  const { masterUser, shopTransaction } = session;
+  const { masterUser: savedUser, shopTransaction } = session;
+  /** Clerk identity details follow the latest account snapshot on every render. */
+  const masterUser = { ...savedUser, clerk };
   const [resetVersion, setResetVersion] = useState(0);
   const nextStackNumber = useRef(1);
   const nextTransactionNumber = useRef(1);
@@ -268,7 +287,7 @@ function MasterUserSession({
   /** Save only the approved development balance and entitlement fields. */
   useEffect(() => {
     if (process.env.NODE_ENV === "production") return;
-    const { lives, gems, nextHeartAt, isPremium, proExpiresAt } = masterUser;
+    const { lives, gems, nextHeartAt, isPremium, proExpiresAt } = savedUser;
     try {
       window.localStorage.setItem(
         `${HEART_ECONOMY_STORAGE_KEY}:${clerkUserId}`,
@@ -277,7 +296,7 @@ function MasterUserSession({
     } catch {
       // The active in-memory balance remains usable if browser storage is unavailable.
     }
-  }, [clerkUserId, masterUser]);
+  }, [clerkUserId, savedUser]);
 
   /** Reconcile elapsed intervals whenever the app is active or reopened. */
   useEffect(() => {
@@ -409,7 +428,7 @@ function MasterUserSession({
           resetVersion,
           reset: () => {
             setSession({
-              masterUser: createMasterUser(clerkUserId),
+              masterUser: createMasterUser(clerk),
               shopTransaction: null,
             });
             setResetVersion((version) => version + 1);
@@ -490,12 +509,16 @@ function MasterUserSession({
       );
       if (!course || course.language === current.preferences.selectedLanguage)
         return current;
+      const accessedAt = Date.now();
       return {
         ...current,
         preferences: {
           ...current.preferences,
           selectedLanguage: course.language,
         },
+        courses: current.courses.map((item) =>
+          item === course ? { ...item, lastAccessedAt: accessedAt } : item,
+        ),
       };
     });
   }

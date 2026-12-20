@@ -33,6 +33,15 @@ export type WordStack = {
   entries: readonly WordStackEntry[];
 };
 
+/** Identity details that Clerk provides for the signed-in account. */
+export type ClerkProfile = {
+  clerkUserId: string;
+  displayName: string;
+  username: string | null;
+  avatarUrl: string | null;
+  dateJoined: number | null;
+};
+
 /** Learning state belonging to one course in the user snapshot. */
 export type MasterUserCourse = {
   courseId: string;
@@ -43,6 +52,7 @@ export type MasterUserCourse = {
   };
   mainStack: WordStack;
   customStacks: readonly WordStack[];
+  lastAccessedAt: number | null;
   progress: {
     completedLessons: number;
     nextLessonId: string | null;
@@ -57,11 +67,7 @@ export type TrainingProgress = {
 /** The app-owned user snapshot linked to a verified Clerk identity. */
 export type MasterUser = {
   id: string | null;
-  clerkUserId: string;
-  profile: {
-    displayName: string;
-    avatarUrl: string | null;
-  };
+  clerk: ClerkProfile;
   onboardingComplete: boolean;
   isPremium: boolean;
   hasPathways: boolean;

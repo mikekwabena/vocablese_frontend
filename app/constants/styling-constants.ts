@@ -161,3 +161,75 @@ export const CLERK_CUSTOM_APPEARANCE = {
     },
   },
 };
+
+/** Clerk account screen shown inline in Profile, matched to the app theme. */
+export const CLERK_ACCOUNT_APPEARANCE = {
+  variables: {
+    fontFamily: "inherit",
+    colorPrimary: "var(--mode-action)",
+    colorBackground: "var(--card)",
+    colorForeground: "var(--foreground)",
+    colorMutedForeground: "var(--muted-foreground)",
+    colorNeutral: "var(--foreground)",
+    colorInput: "var(--background)",
+    colorModalBackdrop: "var(--background)",
+  },
+  elements: {
+    rootBox: {
+      width: "100%",
+    },
+    cardBox: {
+      width: "100%",
+      maxWidth: "none",
+      borderRadius: "16px",
+      boxShadow: "none",
+    },
+    card: {
+      backgroundColor: "var(--card)",
+      color: "var(--foreground)",
+      borderRadius: "16px",
+      border: "1px solid var(--mode-border)",
+      boxShadow: "none",
+    },
+    navbar: {
+      backgroundColor: "transparent",
+    },
+    headerTitle: {
+      color: "var(--foreground)",
+    },
+    headerSubtitle: {
+      color: "var(--muted-foreground)",
+    },
+    formFieldLabel: {
+      color: "var(--foreground)",
+    },
+    formFieldInput: {
+      minHeight: "48px",
+      borderRadius: "12px",
+      border: "1px solid var(--mode-border)",
+      backgroundColor: "var(--background)",
+      color: "var(--foreground)",
+    },
+    formButtonPrimary: {
+      minHeight: "48px",
+      borderRadius: "12px",
+      background: "var(--mode-action)",
+      color: "var(--mode-action-foreground)",
+      fontSize: "16px",
+      fontWeight: 800,
+      textTransform: "none",
+      boxShadow: "none",
+    },
+    footer: {
+      background: "transparent",
+      border: "none",
+    },
+    footerActionLink: {
+      color: "var(--mode-action)",
+      fontWeight: 700,
+    },
+    formFieldAction: {
+      color: "var(--mode-action)",
+    },
+  },
+};

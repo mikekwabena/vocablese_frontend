@@ -79,6 +79,9 @@ export const LEARNING_STATUS_PLACEHOLDERS = {
   diamonds: 1240,
 } as const;
 
+/** Language tiles shown in the Profile languages row before the +X tile. */
+export const PROFILE_VISIBLE_LANGUAGES = 5;
+
 /** Preliminary Profile social lists until friend data is available. */
 export const PROFILE_SOCIAL_PLACEHOLDERS = {
   following: [
@@ -223,7 +226,13 @@ export const SHOP_TIMER_HELPERS = [
 export const MASTER_USER_DEFAULTS = {
   account: {
     id: null,
-    profile: { displayName: "Learner", avatarUrl: null },
+    clerk: {
+      clerkUserId: "",
+      displayName: "Learner",
+      username: null,
+      avatarUrl: null,
+      dateJoined: null,
+    },
     onboardingComplete: false,
     hasPathways: false,
     totalXp: 0,
