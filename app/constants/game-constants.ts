@@ -118,6 +118,10 @@ export const CARD_MATCHER_RAPID_STACK_SIZES = {
   hard: 100,
 } as const;
 
+/** Words drawn into one game from the selected stack and its new/weak split. */
+export const CARD_MATCHER_GAME_WORDS = 100;
+export const CARD_MATCHER_NEW_WORD_SHARE = 0.8;
+
 /** Browser storage and default position shortcuts for Card Matcher. */
 export const CARD_MATCHER_PREFERENCE_KEY = "vocablese:card-matcher-controls";
 export const CARD_MATCHER_DEFAULT_PREFERENCES = {
@@ -190,11 +194,19 @@ export const CARD_MATCHER_DIFFICULTIES = [
   { id: "hard", label: "Hard", rows: 6, matchTargets: [20, 30, 40, 60, 80] },
 ] as const;
 
-/** Copy for confirming that an unfinished game will be discarded. */
+/** Copy for confirming that an unfinished game will be discarded or restarted. */
 export const CARD_MATCHER_QUIT_CONFIRMATION = {
   message: "You’re about to quit this game",
   confirmLabel: "Quit",
-  cancelLabel: "Go back",
+  cancelLabel: "Continue",
+  restartLabel: "Restart",
+} as const;
+
+/** Loading screen shown for a simulated API delay before a round starts. */
+export const CARD_MATCHER_LOADING = {
+  image: "/images/logo/v2/happy-voca-flying.png",
+  message: "Your Game is loading....",
+  delayMs: 1000,
 } as const;
 
 /** Copy and preview reward shown before a Card Matcher run begins. */

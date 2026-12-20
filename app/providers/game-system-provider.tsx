@@ -1,14 +1,23 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { GAME_STRIKES_PER_LIFE } from "@/app/constants/game-constants";
-import type { GameSession } from "@/app/types/global.types";
+import {
+  CARD_MATCHER_GAME_WORDS,
+  CARD_MATCHER_NEW_WORD_SHARE,
+  GAME_STRIKES_PER_LIFE,
+} from "@/app/constants/game-constants";
+import type {
+  GameSession,
+  WordStack,
+  WordStackEntry,
+} from "@/app/types/global.types";
 import { useMasterUser } from "@/app/providers/master-user-provider";
 
 /** Shared game lifecycle and penalties exposed to individual modes. */
 type GameIdentity = Pick<GameSession, "mode" | "difficulty" | "courseId">;
 type GameSystem = {
   session: GameSession | null;
+  immersive: boolean;
   canPlay: boolean;
   prepareGame: (identity: GameIdentity) => void;
   recordTouch: () => void;
@@ -16,7 +25,43 @@ type GameSystem = {
   recordRestart: () => void;
   quitGame: () => void;
   setStatus: (status: GameSession["status"]) => void;
+  setImmersive: (immersive: boolean) => void;
+  /** Build the game's word subset from a stack without changing the stack. */
+  selectGameWords: (stack: WordStack) => WordStackEntry[];
 };
+
+/** Shuffle a copy of the entries so the source stack order is never changed. */
+function shuffleEntries<T>(entries: readonly T[]): T[] {
+  const order = [...entries];
+  for (let index = order.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [order[index], order[swap]] = [order[swap], order[index]];
+  }
+  return order;
+}
+
+/**
+ * Pick the most relevant words for one game from a stack without changing it.
+ * New words are the latest additions at the end of the stack. The rest of the
+ * selection holds weak words from the start of the stack, the oldest words,
+ * which stand in for the lowest-accuracy words until those are tracked. The
+ * returned copy is shuffled so the order of the game is never the same.
+ */
+function selectGameWords(stack: WordStack): WordStackEntry[] {
+  const entries = stack.entries;
+  if (entries.length <= CARD_MATCHER_GAME_WORDS) {
+    return shuffleEntries(entries);
+  }
+
+  const newCount = Math.round(
+    CARD_MATCHER_GAME_WORDS * CARD_MATCHER_NEW_WORD_SHARE,
+  );
+  const weakCount = CARD_MATCHER_GAME_WORDS - newCount;
+  return shuffleEntries([
+    ...entries.slice(entries.length - newCount),
+    ...entries.slice(0, weakCount),
+  ]);
+}
 
 const GameSystemContext = createContext<GameSystem | null>(null);
 
@@ -24,6 +69,8 @@ const GameSystemContext = createContext<GameSystem | null>(null);
 export function GameSystemProvider({ children }: { children: ReactNode }) {
   const { masterUser, loseHeart } = useMasterUser();
   const [activeSession, setActiveSession] = useState<GameSession | null>(null);
+  /** Hide the app chrome while a game is loading or in session. */
+  const [immersive, setImmersive] = useState(false);
   const canPlay = masterUser.isPremium || masterUser.lives > 0;
   const unfinished =
     activeSession?.status === "in-progress" ||
@@ -94,6 +141,7 @@ export function GameSystemProvider({ children }: { children: ReactNode }) {
     <GameSystemContext.Provider
       value={{
         session,
+        immersive,
         canPlay,
         prepareGame,
         recordTouch,
@@ -101,6 +149,8 @@ export function GameSystemProvider({ children }: { children: ReactNode }) {
         recordRestart,
         quitGame,
         setStatus,
+        setImmersive,
+        selectGameWords,
       }}
     >
       {children}

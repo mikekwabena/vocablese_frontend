@@ -11,7 +11,10 @@ import { ENGLISH_ABBREVIATION } from "@/app/constants/languages-map";
 import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
 import type { WordStack } from "@/app/types/global.types";
 import { Button } from "@/components/ui/button";
-import { GameSystemProvider } from "@/app/providers/game-system-provider";
+import {
+  GameSystemProvider,
+  useGameSystem,
+} from "@/app/providers/game-system-provider";
 import { LearningStatus } from "@/components/feed-wrapper";
 import { MobileHeader } from "@/components/navigation/mobile-header";
 import { Sidebar } from "@/components/navigation/sidebar";
@@ -57,7 +60,13 @@ function getDevStackRows(stack: WordStack) {
 }
 
 /** Development flyout: balance actions and a viewer for the loaded stack. */
-function DevControlWindow({ devControls }: { devControls: DevControls }) {
+function DevControlWindow({
+  devControls,
+  immersive,
+}: {
+  devControls: DevControls;
+  immersive: boolean;
+}) {
   const { masterUser } = useMasterUser();
   const { active } = useLearningLanguages();
   const [stackId, setStackId] = useState("");
@@ -72,7 +81,7 @@ function DevControlWindow({ devControls }: { devControls: DevControls }) {
     <section
       id="dev-control-window"
       aria-label="Development controls"
-      className="fixed inset-y-0 right-0 left-0 z-40 overflow-y-auto border-l border-border bg-[color:var(--mode-surface)] p-4 shadow-lg sm:p-6 lg:left-[var(--app-sidebar-width)]"
+      className={`fixed inset-y-0 right-0 left-0 z-40 overflow-y-auto border-l border-border bg-[color:var(--mode-surface)] p-4 shadow-lg sm:p-6 ${immersive ? "lg:left-0" : "lg:left-[var(--app-sidebar-width)]"}`}
     >
       <div className="mx-auto grid max-w-6xl gap-6 lg:h-full lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
         <div className="grid content-start gap-3">
@@ -157,6 +166,7 @@ function DevControlWindow({ devControls }: { devControls: DevControls }) {
 const MainLayoutContent = ({ children }: Props) => {
   const { title, actions } = usePageTitle();
   const { devControls } = useMasterUser();
+  const { immersive } = useGameSystem();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [devOpen, setDevOpen] = useState(false);
   const learningStatus = <LearningStatus />;
@@ -167,33 +177,52 @@ const MainLayoutContent = ({ children }: Props) => {
   return (
     <div
       data-sidebar-collapsed={sidebarCollapsed}
-      className="learning-app min-h-dvh bg-background text-foreground [--app-sidebar-width:288px] data-[sidebar-collapsed=true]:[--app-sidebar-width:72px] lg:pt-20"
+      data-immersive={immersive}
+      className={`learning-app min-h-dvh bg-background text-foreground [--app-sidebar-width:288px] data-[sidebar-collapsed=true]:[--app-sidebar-width:72px] ${immersive ? "" : "lg:pt-20"}`}
     >
-      <MobileHeader status={learningStatus} devToggle={devToggle} />
-      <Topbar
-        title={title}
-        actions={
-          <>
-            {actions}
-            <div className="ml-auto min-w-0 xl:hidden">{learningStatus}</div>
-          </>
-        }
-        className="hidden lg:left-[var(--app-sidebar-width)] lg:flex"
-      />
-      <Sidebar
-        className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[var(--app-sidebar-width)]"
-        collapsed={sidebarCollapsed}
-        onToggle={() => setSidebarCollapsed((collapsed) => !collapsed)}
-        devToggle={devToggle}
-      />
+      {!immersive && (
+        <>
+          <MobileHeader status={learningStatus} devToggle={devToggle} />
+          <Topbar
+            title={title}
+            actions={
+              <>
+                {actions}
+                <div className="ml-auto min-w-0 xl:hidden">
+                  {learningStatus}
+                </div>
+              </>
+            }
+            className="hidden lg:left-[var(--app-sidebar-width)] lg:flex"
+          />
+          <Sidebar
+            className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[var(--app-sidebar-width)]"
+            collapsed={sidebarCollapsed}
+            onToggle={() => setSidebarCollapsed((collapsed) => !collapsed)}
+            devToggle={devToggle}
+          />
+        </>
+      )}
 
-      <main className="learning-main-scroll h-full max-lg:pt-12 lg:h-[calc(100dvh-5rem)] lg:overflow-y-auto">
-        <div className="min-h-[calc(100dvh-3rem)] w-full bg-background lg:min-h-full lg:pl-[var(--app-sidebar-width)]">
+      <main
+        className={
+          immersive
+            ? "learning-main-scroll h-dvh overflow-hidden"
+            : "learning-main-scroll h-full max-lg:pt-12 lg:h-[calc(100dvh-5rem)] lg:overflow-y-auto"
+        }
+      >
+        <div
+          className={
+            immersive
+              ? "h-full w-full bg-background"
+              : "min-h-[calc(100dvh-3rem)] w-full bg-background lg:min-h-full lg:pl-[var(--app-sidebar-width)]"
+          }
+        >
           {children}
         </div>
       </main>
       {devControls && devOpen && (
-        <DevControlWindow devControls={devControls} />
+        <DevControlWindow devControls={devControls} immersive={immersive} />
       )}
     </div>
   );

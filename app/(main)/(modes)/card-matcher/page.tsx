@@ -11,6 +11,7 @@ import {
   CARD_MATCHER_DIFFICULTIES as difficulties,
   CARD_MATCHER_FADE_MS as fadeMs,
   CARD_MATCHER_GAME_MODES,
+  CARD_MATCHER_LOADING as gameLoading,
   CARD_MATCHER_MISMATCH as mismatchAnimation,
   CARD_MATCHER_NEWER_SLOT_CHANCE as newerSlotChance,
   CARD_MATCHER_OPENING_ORDER as openingOrder,
@@ -48,9 +49,8 @@ import { cn } from "@/lib/utils";
 import {
   ArrowRight,
   Check,
+  Heart,
   LogOut,
-  Pause,
-  Play,
   RotateCcw,
   Settings,
   Trophy,
@@ -58,6 +58,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { Dialog } from "radix-ui";
 import {
   useCallback,
   useEffect,
@@ -104,7 +105,6 @@ type CloudState = {
   prompt: CloudPrompt;
   pending: CloudPrompt | null;
   feedback: { option: string; correct: boolean } | null;
-  paused: boolean;
   phase: "playing" | "complete";
 };
 
@@ -112,7 +112,6 @@ type CloudAction =
   | { type: "start"; cloud: CloudState }
   | { type: "pick"; option: string; nextPrompt: CloudPrompt | null }
   | { type: "resolve" }
-  | { type: "togglePause" }
   | { type: "reset" };
 
 type Round = {
@@ -464,7 +463,6 @@ function createCloudRound(
     prompt: createCloudPrompt(pairs, cloudAnswerCounts[difficulty.id]),
     pending: null,
     feedback: null,
-    paused: false,
     phase: "playing",
   };
 }
@@ -477,12 +475,6 @@ function cloudReducer(
   if (action.type === "start") return action.cloud;
   if (action.type === "reset") return null;
   if (!cloud) return null;
-
-  if (action.type === "togglePause") {
-    return cloud.phase === "playing"
-      ? { ...cloud, paused: !cloud.paused }
-      : cloud;
-  }
 
   if (action.type === "resolve") {
     if (!cloud.feedback?.correct || !cloud.pending) {
@@ -500,7 +492,7 @@ function cloudReducer(
     };
   }
 
-  if (cloud.phase !== "playing" || cloud.paused || cloud.feedback) {
+  if (cloud.phase !== "playing" || cloud.feedback) {
     return cloud;
   }
 
@@ -541,7 +533,6 @@ type RapidState = {
   matched: number;
   attempts: number;
   feedback: { answer: "yes" | "no"; correct: boolean } | null;
-  paused: boolean;
   phase: "playing" | "complete";
 };
 
@@ -549,7 +540,6 @@ type RapidAction =
   | { type: "start"; rapid: RapidState }
   | { type: "answer"; answer: "yes" | "no" }
   | { type: "resolve" }
-  | { type: "togglePause" }
   | { type: "reset" };
 
 /** Build the Rapid stacks with a 50/50 split of correct and wrong pairings. */
@@ -588,7 +578,6 @@ function createRapidRound(
     matched: 0,
     attempts: 0,
     feedback: null,
-    paused: false,
     phase: "playing",
   };
 }
@@ -607,12 +596,6 @@ function rapidReducer(
   if (action.type === "reset") return null;
   if (!rapid) return null;
 
-  if (action.type === "togglePause") {
-    return rapid.phase === "playing"
-      ? { ...rapid, paused: !rapid.paused }
-      : rapid;
-  }
-
   if (action.type === "resolve") {
     if (!rapid.feedback) return rapid;
     return {
@@ -623,7 +606,7 @@ function rapidReducer(
     };
   }
 
-  if (rapid.phase !== "playing" || rapid.paused || rapid.feedback) return rapid;
+  if (rapid.phase !== "playing" || rapid.feedback) return rapid;
 
   const isPair = rapid.left[0] === rapid.right[0];
   const correct = (action.answer === "yes") === isPair;
@@ -884,6 +867,21 @@ function KeyboardOptions({
   );
 }
 
+/** Keyboard controls panel bound to the saved shortcut preferences. */
+function KeyboardSettings({ variant }: { variant: "board" | "rapid" }) {
+  const savedPreferences = useSyncExternalStore(
+    subscribeToPreferences,
+    readPreferences,
+    () => null,
+  );
+  return (
+    <KeyboardOptions
+      preferences={parsePreferences(savedPreferences)}
+      variant={variant}
+    />
+  );
+}
+
 /** Show cumulative targets until each checkpoint is reached. */
 function MatchProgress({
   matched,
@@ -1038,6 +1036,23 @@ function MatchProgress({
         </span>
       )}
     </div>
+  );
+}
+
+/** Remaining lives shown beside the in-game progress bar. */
+function GameLives() {
+  const { masterUser } = useMasterUser();
+  const lives = masterUser.isPremium ? "∞" : masterUser.lives;
+
+  return (
+    <p className="mb-2 flex shrink-0 items-center gap-1.5 pr-1 text-lg font-extrabold tabular-nums sm:gap-2 sm:text-xl">
+      <Heart
+        aria-hidden="true"
+        className="size-5 shrink-0 fill-destructive text-destructive sm:size-6"
+      />
+      <span className="sr-only">Lives: </span>
+      {lives}
+    </p>
   );
 }
 
@@ -1321,6 +1336,47 @@ function StackSelector({
   );
 }
 
+/** Loading screen shown for a simulated API delay while a round prepares. */
+function GameLoading({ onCancel }: { onCancel: () => void }) {
+  return (
+    <section
+      aria-label="Loading game"
+      className="grid h-full min-h-0 place-items-center px-4 py-8 text-center"
+    >
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-20">
+        <div className="mx-auto flex w-full max-w-[70rem] justify-end px-4 pt-4 sm:pt-6">
+          <Button
+            type="button"
+            variant="ghost"
+            aria-label="Cancel loading"
+            className="pointer-events-auto grid size-12 place-items-center rounded-2xl border border-[color:var(--mode-border)] bg-[color:var(--mode-surface)] p-0 text-[color:var(--mode-action)] shadow-lg hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            onClick={onCancel}
+          >
+            <X aria-hidden="true" className="size-6" />
+          </Button>
+        </div>
+      </div>
+      <div className="grid justify-items-center gap-4 sm:gap-6">
+        <Image
+          src={gameLoading.image}
+          alt=""
+          width={1405}
+          height={1120}
+          priority
+          sizes="(min-width: 640px) 16rem, 13rem"
+          className="h-auto w-52 sm:w-64"
+        />
+        <div aria-hidden="true" className="game-loading-bar">
+          <span className="game-loading-bar__fill" />
+        </div>
+        <p role="status" className="text-lg font-extrabold sm:text-xl">
+          {gameLoading.message}
+        </p>
+      </div>
+    </section>
+  );
+}
+
 function MatchSetup({
   mode,
   difficulty,
@@ -1455,7 +1511,7 @@ function ReplayButton({
     <Button
       type="button"
       variant="learningAction"
-      className="h-12 w-full min-w-0 gap-1 px-1 text-sm has-[>svg]:px-1 xl:gap-3"
+      className="h-12 w-full min-w-0 gap-3"
       disabled={disabled}
       onClick={onRestart}
     >
@@ -1465,8 +1521,8 @@ function ReplayButton({
   );
 }
 
-/** Round controls and keyboard settings available from either viewport layout. */
-function RoundActions({
+/** Round controls shared by Classic, Cloud and Rapid inside the controls flyout. */
+function GameActions({
   phase,
   canPlay,
   settingsId,
@@ -1477,36 +1533,74 @@ function RoundActions({
 }: {
   phase: ActivePhase;
   canPlay: boolean;
-  settingsId: string;
-  settingsOpen: boolean;
-  onToggleSettings: () => void;
+  settingsId?: string;
+  settingsOpen?: boolean;
+  onToggleSettings?: () => void;
   onRestart: () => void;
   onExit: () => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-1">
+    <div className="grid gap-3">
       <ReplayButton phase={phase} disabled={!canPlay} onRestart={onRestart} />
+      {onToggleSettings && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-12 w-full min-w-0 gap-3 border border-[color:var(--mode-border)] bg-accent text-sm text-foreground hover:bg-background focus-visible:outline-ring"
+          aria-expanded={settingsOpen}
+          aria-controls={settingsId}
+          onClick={onToggleSettings}
+        >
+          <Settings aria-hidden="true" className="size-5" />
+          Game settings
+        </Button>
+      )}
       <Button
         type="button"
         variant="ghost"
-        className="h-12 w-full min-w-0 gap-1 border border-[color:var(--mode-border)] bg-accent px-1 text-sm text-foreground hover:bg-background focus-visible:outline-ring has-[>svg]:px-1 xl:gap-3"
-        aria-expanded={settingsOpen}
-        aria-controls={settingsId}
-        onClick={onToggleSettings}
-      >
-        <Settings aria-hidden="true" className="size-5" />
-        Game settings
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        className="col-span-full h-12 w-full gap-3 border border-[color:var(--mode-border)] bg-card text-foreground hover:bg-accent focus-visible:outline-ring"
+        className="h-12 w-full min-w-0 gap-3 border border-[color:var(--mode-border)] bg-card text-sm text-foreground hover:bg-accent focus-visible:outline-ring"
         onClick={onExit}
       >
         <LogOut aria-hidden="true" className="size-5" />
         Exit round
       </Button>
     </div>
+  );
+}
+
+/** Gear button and flyout dialog holding the in-game controls and settings. */
+function GameControls({
+  open,
+  onOpenChange,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Trigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label="Game controls"
+          className="fixed right-4 bottom-4 z-30 grid size-14 place-items-center rounded-2xl border border-[color:var(--mode-border)] bg-[color:var(--mode-surface)] p-0 text-[color:var(--mode-action)] shadow-lg hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <Settings aria-hidden="true" className="size-7" />
+        </Button>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[100] bg-[#241145]/20 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="learning-app fixed right-4 bottom-20 z-[110] grid max-h-[calc(100dvh-6rem)] w-[calc(100%-2rem)] max-w-sm gap-3 overflow-y-auto rounded-3xl border border-[color:var(--mode-border)] bg-[color:var(--mode-surface)] p-4 text-left text-foreground shadow-xl data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-2 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-2"
+        >
+          <Dialog.Title className="sr-only">Game controls</Dialog.Title>
+          {children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
@@ -1671,18 +1765,12 @@ function MatchGame({
   boardRef,
   onPick,
   onContinue,
-  mobileActions,
-  settingsId,
-  settingsOpen,
 }: {
   round: Round;
   blocked: boolean;
   boardRef: React.RefObject<HTMLDivElement | null>;
   onPick: (selection: Selection) => void;
   onContinue: () => void;
-  mobileActions: ReactNode;
-  settingsId: string;
-  settingsOpen: boolean;
 }) {
   const savedPreferences = useSyncExternalStore(
     subscribeToPreferences,
@@ -1706,13 +1794,18 @@ function MatchGame({
   return (
     <section
       aria-label="Card Matcher game"
-      className="isolate grid h-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 rounded-3xl border border-[color:var(--mode-border)] bg-[color:color-mix(in_oklab,var(--card)_78%,var(--accent))] px-3 pt-3 pb-4 shadow-sm sm:px-6 sm:pt-5 sm:pb-5"
+      className="isolate grid h-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-2 px-1 py-2 sm:px-2"
     >
       <div>
-        <MatchProgress
-          matched={round.matched}
-          matchTargets={round.difficulty.matchTargets}
-        />
+        <div className="flex items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <MatchProgress
+              matched={round.matched}
+              matchTargets={round.difficulty.matchTargets}
+            />
+          </div>
+          <GameLives />
+        </div>
         <div className="grid min-h-8 grid-cols-2 items-center gap-2 px-1 sm:min-h-10">
           <div className="min-w-0 text-left">
             <p role="status" className="sr-only">
@@ -1743,18 +1836,6 @@ function MatchGame({
             )}
           </div>
         )}
-      </div>
-
-      <div className="col-start-1 row-start-3 border-t border-border pt-2 xl:hidden">
-        {mobileActions}
-      </div>
-
-      <div
-        id={settingsId}
-        hidden={!settingsOpen}
-        className="z-20 col-start-1 row-start-2 max-h-full min-h-0 min-w-0 self-end overflow-y-auto rounded-xl shadow-lg"
-      >
-        {settingsOpen && <KeyboardOptions preferences={preferences} />}
       </div>
     </section>
   );
@@ -1861,10 +1942,7 @@ function CloudBoard({
   const answerRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const locked =
-    cloud.phase !== "playing" ||
-    blocked ||
-    cloud.paused ||
-    Boolean(cloud.feedback);
+    cloud.phase !== "playing" || blocked || Boolean(cloud.feedback);
   const slots = cloudSlotsByDifficulty[cloud.difficulty.id];
 
   /** Effects: stagger each cloud's focus animation by its load position. */
@@ -1976,87 +2054,19 @@ function CloudBoard({
   );
 }
 
-/** Cloud and Rapid round controls: Pause toggles while playing, Play again at the end. */
-function CloudActions({
-  phase,
-  paused,
-  canPlay,
-  settingsId,
-  settingsOpen,
-  onToggleSettings,
-  onTogglePause,
-  onRestart,
-  onExit,
-}: {
-  phase: "playing" | "complete";
-  paused: boolean;
-  canPlay: boolean;
-  settingsId?: string;
-  settingsOpen?: boolean;
-  onToggleSettings?: () => void;
-  onTogglePause: () => void;
-  onRestart: () => void;
-  onExit: () => void;
-}) {
-  return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-1">
-      {phase === "playing" && (
-        <Button
-          type="button"
-          variant="learningAction"
-          className="h-12 w-full min-w-0 gap-1 px-1 text-sm has-[>svg]:px-1 xl:gap-3"
-          onClick={onTogglePause}
-        >
-          {paused ? (
-            <Play aria-hidden="true" className="size-5" />
-          ) : (
-            <Pause aria-hidden="true" className="size-5" />
-          )}
-          {paused ? "Resume" : "Pause"}
-        </Button>
-      )}
-      <ReplayButton phase={phase} disabled={!canPlay} onRestart={onRestart} />
-      {onToggleSettings && (
-        <Button
-          type="button"
-          variant="ghost"
-          className="h-12 w-full min-w-0 gap-1 border border-[color:var(--mode-border)] bg-accent px-1 text-sm text-foreground hover:bg-background focus-visible:outline-ring has-[>svg]:px-1 xl:gap-3"
-          aria-expanded={settingsOpen}
-          aria-controls={settingsId}
-          onClick={onToggleSettings}
-        >
-          <Settings aria-hidden="true" className="size-5" />
-          Game settings
-        </Button>
-      )}
-      <Button
-        type="button"
-        variant="ghost"
-        className="h-12 w-full min-w-0 gap-1 border border-[color:var(--mode-border)] bg-card px-1 text-sm text-foreground hover:bg-accent focus-visible:outline-ring has-[>svg]:px-1 xl:gap-3"
-        onClick={onExit}
-      >
-        <LogOut aria-hidden="true" className="size-5" />
-        Exit round
-      </Button>
-    </div>
-  );
-}
-
-/** Cloud board with a fixed progress header and bottom round controls. */
+/** Cloud board with a fixed progress header and rounded answer clouds. */
 function CloudMatchGame({
   cloud,
   blocked,
   boardRef,
   onPick,
   resolve,
-  mobileActions,
 }: {
   cloud: CloudState;
   blocked: boolean;
   boardRef: React.RefObject<HTMLDivElement | null>;
   onPick: (option: string) => void;
   resolve: () => void;
-  mobileActions: ReactNode;
 }) {
   const playing = cloud.phase === "playing";
   const resultRef = useRef<HTMLDivElement>(null);
@@ -2098,13 +2108,18 @@ function CloudMatchGame({
   return (
     <section
       aria-label="Cloud Matcher game"
-      className="isolate grid h-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 rounded-3xl border border-[color:var(--mode-border)] bg-[color:color-mix(in_oklab,var(--card)_78%,var(--accent))] px-3 pt-3 pb-4 shadow-sm sm:px-6 sm:pt-5 sm:pb-5"
+      className="isolate grid h-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-2 px-1 py-2 sm:px-2"
     >
       <div>
-        <MatchProgress
-          matched={cloud.matched}
-          matchTargets={cloud.difficulty.matchTargets}
-        />
+        <div className="flex items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <MatchProgress
+              matched={cloud.matched}
+              matchTargets={cloud.difficulty.matchTargets}
+            />
+          </div>
+          <GameLives />
+        </div>
         <div className="grid min-h-8 grid-cols-2 items-center gap-2 px-1 sm:min-h-10">
           <div className="min-w-0 text-left">
             <p role="status" className="sr-only">
@@ -2131,10 +2146,6 @@ function CloudMatchGame({
           </div>
         )}
       </div>
-
-      <div className="col-start-1 row-start-3 border-t border-border pt-2 xl:hidden">
-        {mobileActions}
-      </div>
     </section>
   );
 }
@@ -2156,10 +2167,7 @@ function RapidBoard({
   const wrongAnswer =
     rapid.feedback?.correct === false ? rapid.feedback.answer : null;
   const locked =
-    rapid.phase !== "playing" ||
-    blocked ||
-    rapid.paused ||
-    Boolean(rapid.feedback);
+    rapid.phase !== "playing" || blocked || Boolean(rapid.feedback);
   const leftPair = rapid.pairs[rapid.left[0]];
   const rightPair = rapid.pairs[rapid.right[0]];
   const showHints = preferences.enabled && preferences.showHints;
@@ -2292,18 +2300,12 @@ function RapidMatchGame({
   boardRef,
   onAnswer,
   resolve,
-  mobileActions,
-  settingsId,
-  settingsOpen,
 }: {
   rapid: RapidState;
   blocked: boolean;
   boardRef: React.RefObject<HTMLDivElement | null>;
   onAnswer: (answer: "yes" | "no") => void;
   resolve: () => void;
-  mobileActions: ReactNode;
-  settingsId: string;
-  settingsOpen: boolean;
 }) {
   const savedPreferences = useSyncExternalStore(
     subscribeToPreferences,
@@ -2346,18 +2348,23 @@ function RapidMatchGame({
   return (
     <section
       aria-label="Rapid Matcher game"
-      className="isolate grid h-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 rounded-3xl border border-[color:var(--mode-border)] bg-[color:color-mix(in_oklab,var(--card)_78%,var(--accent))] px-3 pt-3 pb-4 shadow-sm sm:px-6 sm:pt-5 sm:pb-5"
+      className="isolate grid h-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-2 px-1 py-2 sm:px-2"
     >
       <div>
-        <MatchProgress
-          matched={rapid.matched}
-          matchTargets={[rapid.pairs.length]}
-          label="Pairs identified"
-          summary={(matched, target) =>
-            `${matched} of ${target} pairs identified.`
-          }
-          marker
-        />
+        <div className="flex items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <MatchProgress
+              matched={rapid.matched}
+              matchTargets={[rapid.pairs.length]}
+              label="Pairs identified"
+              summary={(matched, target) =>
+                `${matched} of ${target} pairs identified.`
+              }
+              marker
+            />
+          </div>
+          <GameLives />
+        </div>
         <div className="grid min-h-8 grid-cols-2 items-center gap-2 px-1 sm:min-h-10">
           <div className="min-w-0 text-left">
             <p role="status" className="sr-only">
@@ -2385,20 +2392,6 @@ function RapidMatchGame({
           <div ref={resultRef} className="my-auto p-1">
             <RapidSummary rapid={rapid} />
           </div>
-        )}
-      </div>
-
-      <div className="col-start-1 row-start-3 border-t border-border pt-2 xl:hidden">
-        {mobileActions}
-      </div>
-
-      <div
-        id={settingsId}
-        hidden={!settingsOpen}
-        className="z-20 col-start-1 row-start-2 max-h-full min-h-0 min-w-0 self-end overflow-y-auto rounded-xl shadow-lg"
-      >
-        {settingsOpen && (
-          <KeyboardOptions preferences={preferences} variant="rapid" />
         )}
       </div>
     </section>
@@ -2491,6 +2484,8 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
     recordRestart,
     quitGame,
     setStatus,
+    setImmersive,
+    selectGameWords,
   } = useGameSystem();
   const [difficulty, setDifficulty] = useState<Difficulty>(difficulties[0]);
   const [gameMode, setGameMode] = useState<GameMode>("card-matcher");
@@ -2499,11 +2494,15 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
   const [round, dispatch] = useReducer(roundReducer, null);
   const [cloud, dispatchCloud] = useReducer(cloudReducer, null);
   const [rapid, dispatchRapid] = useReducer(rapidReducer, null);
+  /** Round starter waiting for the loading screen delay to finish. */
+  const [pendingGame, setPendingGame] = useState<(() => void) | null>(null);
+  const [controlsOpen, setControlsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [refillGemsOpen, setRefillGemsOpen] = useState(false);
   const [pendingQuit, setPendingQuit] = useState<{
     action: () => void;
     refocusBoard: boolean;
+    restart: boolean;
   } | null>(null);
   const settingsId = useId();
   const boardRef = useRef<HTMLDivElement>(null);
@@ -2546,7 +2545,10 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
     !round && !cloud && !rapid && selectedStack
       ? resolveStack({
           bank: getLocalWordBank(course.language),
-          stack: selectedStack,
+          stack: {
+            ...selectedStack,
+            entries: selectGameWords(selectedStack),
+          },
         })
       : undefined;
   const requiredPairs =
@@ -2555,6 +2557,27 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
     canPlay &&
     selectedPairs !== undefined &&
     selectedPairs.length >= requiredPairs;
+  const inGame = round !== null || cloud !== null || rapid !== null;
+  const starting = pendingGame !== null;
+  const immersive = starting || inGame;
+  const gameSettings = round ? "board" : rapid ? "rapid" : undefined;
+
+  /** Hide the app chrome while the game is loading or in session. */
+  useLayoutEffect(() => {
+    setImmersive(immersive);
+  }, [immersive, setImmersive]);
+
+  useLayoutEffect(() => () => setImmersive(false), [setImmersive]);
+
+  /** Hold the loading screen for a simulated API delay before the round starts. */
+  useEffect(() => {
+    if (!pendingGame) return;
+    const timeout = window.setTimeout(() => {
+      pendingGame();
+      setPendingGame(null);
+    }, gameLoading.delayMs);
+    return () => window.clearTimeout(timeout);
+  }, [pendingGame]);
 
   /** Defer in-app section navigation while the current game is unfinished. */
   useLayoutEffect(() => {
@@ -2568,6 +2591,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
               navigate();
             },
             refocusBoard: false,
+            restart: false,
           },
       );
     });
@@ -2617,8 +2641,9 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
     };
   }, [fadingSlots]);
 
-  function begin() {
-    if (!canBegin || !selectedPairs) return;
+  /** Start the selected mode's round once the loading screen has finished. */
+  function startRound() {
+    if (!selectedPairs) return;
     if (gameMode === "cloud-matcher") {
       prepareGame({
         mode: "cloud-matcher",
@@ -2654,8 +2679,20 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
     });
   }
 
+  /** Show the loading screen before handing over to the round starter. */
+  function begin() {
+    if (!canBegin || !selectedPairs || pendingGame) return;
+    setSettingsOpen(false);
+    setPendingGame(() => startRound);
+  }
+
+  /** Stop the pending load and return to the setup window. */
+  function cancelLoad() {
+    setPendingGame(null);
+  }
+
   function pick(selection: Selection) {
-    if (!round || !canPlay) return;
+    if (!round || !canPlay || controlsOpen) return;
     const action: RoundAction = {
       type: "pick",
       selection,
@@ -2684,6 +2721,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
       courseId: round.course.code,
     });
     setSettingsOpen(false);
+    setControlsOpen(false);
     dispatch({
       type: "start",
       round: createRound(round.difficulty, round.course, round.pairs, true),
@@ -2692,7 +2730,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
   }
 
   function pickCloud(option: string) {
-    if (!cloud || !canPlay || cloud.paused || cloud.feedback) return;
+    if (!cloud || !canPlay || controlsOpen || cloud.feedback) return;
     const correct = option === cloud.prompt.pair.translation;
     const action: CloudAction = {
       type: "pick",
@@ -2723,6 +2761,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
       difficulty: cloud.difficulty.id,
       courseId: cloud.course.code,
     });
+    setControlsOpen(false);
     dispatchCloud({
       type: "start",
       cloud: createCloudRound(cloud.difficulty, cloud.course, cloud.pairs),
@@ -2731,7 +2770,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
   }
 
   function answerRapid(answer: "yes" | "no") {
-    if (!rapid || !canPlay || rapid.paused || rapid.feedback) return;
+    if (!rapid || !canPlay || controlsOpen || rapid.feedback) return;
     const action: RapidAction = { type: "answer", answer };
     const updated = rapidReducer(rapid, action);
     if (!updated || updated === rapid) return;
@@ -2752,6 +2791,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
       courseId: rapid.course.code,
     });
     setSettingsOpen(false);
+    setControlsOpen(false);
     dispatchRapid({
       type: "start",
       rapid: createRapidRound(rapid.difficulty, rapid.course, rapid.pairs),
@@ -2762,6 +2802,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
   function exitRound() {
     if (unfinished) quitGame();
     setSettingsOpen(false);
+    setControlsOpen(false);
     setRefillGemsOpen(false);
     dispatch({ type: "reset" });
     dispatchCloud({ type: "reset" });
@@ -2770,9 +2811,13 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
   }
 
   /** Run the original exit, reset or navigation action only after confirmation. */
-  function requestQuit(action: () => void, refocusBoard = false) {
+  function requestQuit(
+    action: () => void,
+    refocusBoard = false,
+    restart = false,
+  ) {
     if (unfinished) {
-      setPendingQuit((pending) => pending ?? { action, refocusBoard });
+      setPendingQuit((pending) => pending ?? { action, refocusBoard, restart });
     } else action();
   }
 
@@ -2782,34 +2827,30 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
   }
 
   const controls = round ? (
-    <RoundActions
+    <GameActions
       phase={round.phase}
       canPlay={canPlay}
       settingsId={settingsId}
       settingsOpen={settingsOpen}
       onToggleSettings={() => setSettingsOpen((open) => !open)}
-      onRestart={() => requestQuit(restart, true)}
+      onRestart={() => requestQuit(restart, true, true)}
       onExit={() => requestQuit(exitRound)}
     />
   ) : cloud ? (
-    <CloudActions
+    <GameActions
       phase={cloud.phase}
-      paused={cloud.paused}
       canPlay={canPlay}
-      onTogglePause={() => dispatchCloud({ type: "togglePause" })}
-      onRestart={() => requestQuit(restartCloud, true)}
+      onRestart={() => requestQuit(restartCloud, true, true)}
       onExit={() => requestQuit(exitRound)}
     />
   ) : rapid ? (
-    <CloudActions
+    <GameActions
       phase={rapid.phase}
-      paused={rapid.paused}
       canPlay={canPlay}
       settingsId={settingsId}
       settingsOpen={settingsOpen}
       onToggleSettings={() => setSettingsOpen((open) => !open)}
-      onTogglePause={() => dispatchRapid({ type: "togglePause" })}
-      onRestart={() => requestQuit(restartRapid, true)}
+      onRestart={() => requestQuit(restartRapid, true, true)}
       onExit={() => requestQuit(exitRound)}
     />
   ) : (
@@ -2826,11 +2867,22 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
     </div>
   );
 
+  const keyboardSettings = gameSettings ? (
+    <div id={settingsId} hidden={!settingsOpen} className="min-w-0">
+      {settingsOpen && <KeyboardSettings variant={gameSettings} />}
+    </div>
+  ) : null;
+
   return (
     <>
       <SetPageTitle title="Card Matcher" />
       <ConfirmationDialog
         {...quitConfirmation}
+        confirmLabel={
+          pendingQuit?.restart
+            ? quitConfirmation.restartLabel
+            : quitConfirmation.confirmLabel
+        }
         open={pendingQuit !== null}
         illustration={penaltyApplies ? <QuitHeart /> : undefined}
         confirmFocus={pendingQuit?.refocusBoard ? boardRef : undefined}
@@ -2865,12 +2917,25 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
         )}
         {refillGemsOpen && <QuickGemPurchases />}
       </ConfirmationDialog>
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-4 px-3 pt-4 pb-4 sm:px-6 sm:pb-6 lg:px-8 xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]">
-        <div className="h-[calc(100dvh-5rem)] min-w-0 sm:h-[calc(100dvh-6rem)] lg:h-[calc(100dvh-8rem)]">
+      <div
+        className={cn(
+          "mx-auto w-full",
+          immersive
+            ? "h-dvh max-w-[70rem] px-4"
+            : "grid max-w-6xl grid-cols-1 items-start gap-4 px-3 pt-4 pb-4 sm:px-6 sm:pb-6 lg:px-8 xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]",
+        )}
+      >
+        <div
+          className={
+            immersive
+              ? "h-full min-w-0"
+              : "h-[calc(100dvh-5rem)] min-w-0 sm:h-[calc(100dvh-6rem)] lg:h-[calc(100dvh-8rem)]"
+          }
+        >
           {round ? (
             <MatchGame
               round={round}
-              blocked={depleted}
+              blocked={depleted || controlsOpen}
               boardRef={boardRef}
               onPick={pick}
               onContinue={() => {
@@ -2881,30 +2946,25 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
                   rightOrder: shuffle(openingOrder),
                 });
               }}
-              mobileActions={controls}
-              settingsId={settingsId}
-              settingsOpen={settingsOpen}
             />
           ) : cloud ? (
             <CloudMatchGame
               cloud={cloud}
-              blocked={depleted}
+              blocked={depleted || controlsOpen}
               boardRef={boardRef}
               onPick={pickCloud}
               resolve={resolveCloud}
-              mobileActions={controls}
             />
           ) : rapid ? (
             <RapidMatchGame
               rapid={rapid}
-              blocked={depleted}
+              blocked={depleted || controlsOpen}
               boardRef={boardRef}
               onAnswer={answerRapid}
               resolve={resolveRapid}
-              mobileActions={controls}
-              settingsId={settingsId}
-              settingsOpen={settingsOpen}
             />
+          ) : starting ? (
+            <GameLoading onCancel={cancelLoad} />
           ) : (
             <MatchSetup
               mode={gameMode}
@@ -2918,8 +2978,20 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
             />
           )}
         </div>
-        <CardMatcherFeed>{controls}</CardMatcherFeed>
+        {!immersive && <CardMatcherFeed>{controls}</CardMatcherFeed>}
       </div>
+      {inGame && (
+        <GameControls
+          open={controlsOpen}
+          onOpenChange={(open) => {
+            setControlsOpen(open);
+            if (!open) setSettingsOpen(false);
+          }}
+        >
+          {controls}
+          {keyboardSettings}
+        </GameControls>
+      )}
     </>
   );
 }

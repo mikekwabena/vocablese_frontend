@@ -245,6 +245,41 @@ $training-stone-crops:
   }
 }
 
+/* Indeterminate loading pulse that loops left to right while a round loads. */
+.game-loading-bar {
+  position: relative;
+  width: min(18rem, 60vw);
+  height: 1.5rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--mode-border);
+}
+
+.game-loading-bar__fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 50%;
+  border-radius: 9999px;
+  background: var(--mode-action);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .game-loading-bar__fill {
+    animation: game-loading-pulse 900ms linear infinite;
+  }
+}
+
+@keyframes game-loading-pulse {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(200%);
+  }
+}
+
 /* Clue cloud background area with a flexing ring around its text core. */
 .cloud-matcher-clue {
   position: relative;
