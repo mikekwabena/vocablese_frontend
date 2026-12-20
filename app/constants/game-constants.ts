@@ -119,12 +119,53 @@ export const CARD_MATCHER_DEFAULT_PREFERENCES = {
 export type CardMatcherPhase =
   "ready" | "playing" | "roundComplete" | "complete";
 
-/** Matching game choices available in the setup panel. */
+/** Matching game choices available in the setup panel with their setup artwork. */
 export const CARD_MATCHER_GAME_MODES = [
-  { id: "card-matcher", label: "Classic", available: true },
-  { id: "cloud-matcher", label: "Cloud", available: false },
-  { id: "rapid-matcher", label: "Rapid", available: false },
+  {
+    id: "card-matcher",
+    label: "Classic",
+    title: "Card Matcher",
+    image: "/images/sections/matcher/card-matcher.png",
+    available: true,
+  },
+  {
+    id: "cloud-matcher",
+    label: "Cloud",
+    title: "Cloud Matcher",
+    image: "/images/sections/matcher/cloud-matcher.png",
+    available: true,
+  },
+  {
+    id: "rapid-matcher",
+    label: "Rapid",
+    title: "Rapid Matcher",
+    image: "/images/sections/matcher/rapid-matcher.png",
+    available: false,
+  },
 ] as const;
+
+/** Cloud Matcher answer clouds per difficulty, stack minimum and feedback timing. */
+export const CARD_MATCHER_CLOUD_ANSWER_COUNTS = {
+  easy: 4,
+  normal: 6,
+  hard: 8,
+} as const;
+export const CARD_MATCHER_CLOUD_MINIMUM_PAIRS = 2;
+export const CARD_MATCHER_CLOUD_FEEDBACK_MS = 650;
+
+/** Clue text size bounds relative to the clue text core height. */
+export const CARD_MATCHER_CLOUD_CLUE_TEXT_SCALE = {
+  min: 0.16,
+  max: 0.42,
+  maxPx: 30,
+} as const;
+
+/** Answer-cloud focus: fade length and staggered finish time per load position. */
+export const CARD_MATCHER_CLOUD_FOCUS_STAGGER = {
+  durationMs: 1500,
+  startMs: 1200,
+  stepMs: 300,
+} as const;
 
 /** Difficulty choices determine the board size and match targets per round. */
 export const CARD_MATCHER_DIFFICULTIES = [

@@ -120,3 +120,154 @@ $training-stone-crops:
     0 0 0 6px #315e8fa8,
     inset 0 calc(-12 * var(--training-sprite-unit)) #4a6e9c99;
 }
+
+/* Cloud Matcher grid board: 28 x 20 content cells in a 32 x 24 grid with a flexible outer ring. */
+.cloud-matcher-stage {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.cloud-matcher-grid {
+  display: grid;
+  grid-template-columns: repeat(28, minmax(0, 1fr));
+  grid-template-rows: repeat(20, minmax(0, 1fr));
+  width: 87.5%;
+  max-width: 100%;
+  aspect-ratio: 28 / 20;
+}
+
+/* Answer slots around the clue cloud, by difficulty. */
+.cloud-matcher-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cloud-matcher-slot--top-left {
+  grid-area: 3 / 3 / 7 / 11;
+}
+
+.cloud-matcher-slot--top-right {
+  grid-area: 3 / 19 / 7 / 27;
+}
+
+.cloud-matcher-slot--bottom-left {
+  grid-area: 15 / 3 / 19 / 11;
+}
+
+.cloud-matcher-slot--bottom-right {
+  grid-area: 15 / 19 / 19 / 27;
+}
+
+.cloud-matcher-slot--left {
+  grid-area: 9 / 1 / 13 / 9;
+}
+
+.cloud-matcher-slot--right {
+  grid-area: 9 / 21 / 13 / 29;
+}
+
+.cloud-matcher-slot--top {
+  grid-area: 1 / 11 / 5 / 19;
+}
+
+.cloud-matcher-slot--bottom {
+  grid-area: 17 / 11 / 21 / 19;
+}
+
+/* Suggested-word clouds filling the answer slots. */
+.cloud-matcher-answer {
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  padding: 12% 10%;
+  border: 0;
+  background: none;
+  font-weight: 900;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.cloud-matcher-answer__art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(
+    0 0.45rem 0.6rem color-mix(in oklab, var(--mode-action) 25%, transparent)
+  );
+}
+
+/* Cloud Matcher answer clouds ease into focus when they appear. */
+@keyframes cloud-matcher-focus {
+  from {
+    opacity: 0;
+    filter: blur(0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-matcher-slot {
+    animation-name: cloud-matcher-focus;
+    animation-duration: 1500ms;
+    animation-timing-function: ease-out;
+    animation-delay: var(--cloud-load-delay, 0ms);
+    animation-fill-mode: backwards;
+  }
+}
+
+/* Clue cloud background area with a flexing ring around its text core. */
+.cloud-matcher-clue {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  grid-area: 7 / 9 / 15 / 21;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cloud-matcher-clue__art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(
+    0 0.45rem 0.6rem color-mix(in oklab, var(--mode-action) 25%, transparent)
+  );
+}
+
+.cloud-matcher-clue__text {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 66.6667%;
+  height: 50%;
+  margin: 0;
+  overflow: hidden;
+  text-align: center;
+}
+
+.cloud-matcher-clue__text > span {
+  display: block;
+  max-width: 100%;
+  font-size: var(
+    --cloud-clue-font-size,
+    clamp(0.95rem, 1.67vw, 1.875rem)
+  );
+  line-height: 1.1;
+}

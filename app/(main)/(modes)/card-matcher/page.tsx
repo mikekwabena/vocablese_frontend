@@ -2,6 +2,11 @@
 
 import {
   CARD_MATCHER_COLUMNS as columns,
+  CARD_MATCHER_CLOUD_ANSWER_COUNTS as cloudAnswerCounts,
+  CARD_MATCHER_CLOUD_CLUE_TEXT_SCALE as clueTextScale,
+  CARD_MATCHER_CLOUD_FEEDBACK_MS as cloudFeedbackMs,
+  CARD_MATCHER_CLOUD_FOCUS_STAGGER as cloudFocusStagger,
+  CARD_MATCHER_CLOUD_MINIMUM_PAIRS as cloudMinimumPairs,
   CARD_MATCHER_DEFAULT_PREFERENCES as defaultPreferences,
   CARD_MATCHER_DIFFICULTIES as difficulties,
   CARD_MATCHER_FADE_MS as fadeMs,
@@ -43,15 +48,20 @@ import {
   ArrowRight,
   Check,
   LogOut,
+  Pause,
+  Play,
   RotateCcw,
   Settings,
   Trophy,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import {
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -69,11 +79,39 @@ type Pair = {
   meaningId: string;
   en: string;
   translation: string;
+  clue: string;
 };
 type Slots = Record<Side, number>;
 type Selection = { side: Side; row: number };
 type Feedback = "correct" | "incorrect" | Slots | null;
 type StackMode = "auto" | "custom";
+type GameMode = (typeof CARD_MATCHER_GAME_MODES)[number]["id"];
+
+/** One Cloud prompt: the clue pair and its shuffled answer clouds. */
+type CloudPrompt = { pair: Pair; options: string[] };
+
+/** Cloud Matcher run state and answer resolution. */
+type CloudState = {
+  difficulty: Difficulty;
+  course: MapCourse;
+  pairs: Pair[];
+  roundIndex: number;
+  roundMatched: number;
+  matched: number;
+  attempts: number;
+  prompt: CloudPrompt;
+  pending: CloudPrompt | null;
+  feedback: { option: string; correct: boolean } | null;
+  paused: boolean;
+  phase: "playing" | "complete";
+};
+
+type CloudAction =
+  | { type: "start"; cloud: CloudState }
+  | { type: "pick"; option: string; nextPrompt: CloudPrompt | null }
+  | { type: "resolve" }
+  | { type: "togglePause" }
+  | { type: "reset" };
 
 type Round = {
   difficulty: Difficulty;
@@ -133,6 +171,7 @@ function resolveStack({
         meaningId,
         en: meaning.en,
         translation: meaning.translation,
+        clue: meaning.definition.en ?? meaning.en,
       });
     }
   }
@@ -373,6 +412,121 @@ function roundReducer(round: Round | null, action: RoundAction): Round | null {
   return getFadingSlots(round) === undefined
     ? resolved
     : replaceSlots(resolved, action.useNewer);
+}
+
+/** Build one Cloud prompt without repeating the previous clue when possible. */
+function createCloudPrompt(
+  pairs: Pair[],
+  answers: number,
+  previous?: Pair,
+): CloudPrompt {
+  const pool =
+    pairs.length > 1 && previous
+      ? pairs.filter((candidate) => candidate !== previous)
+      : pairs;
+  const pair = pool[Math.floor(Math.random() * pool.length)];
+  const translations = Array.from(
+    new Set(
+      pairs
+        .map((candidate) => candidate.translation)
+        .filter(
+          (translation) =>
+            translation !== "" && translation !== pair.translation,
+        ),
+    ),
+  );
+  const distractors = shuffle(translations.map((_, index) => index))
+    .slice(0, Math.max(0, answers - 1))
+    .map((index) => translations[index]);
+  const choices = [pair.translation, ...distractors];
+  const options = shuffle(choices.map((_, index) => index)).map(
+    (index) => choices[index],
+  );
+  return { pair, options };
+}
+
+/** Open a Cloud run at round one and draw the first clue. */
+function createCloudRound(
+  difficulty: Difficulty,
+  course: MapCourse,
+  pairs: Pair[],
+): CloudState {
+  return {
+    difficulty,
+    course,
+    pairs,
+    roundIndex: 0,
+    roundMatched: 0,
+    matched: 0,
+    attempts: 0,
+    prompt: createCloudPrompt(pairs, cloudAnswerCounts[difficulty.id]),
+    pending: null,
+    feedback: null,
+    paused: false,
+    phase: "playing",
+  };
+}
+
+/** Resolve Cloud answers against the difficulty's round targets. */
+function cloudReducer(
+  cloud: CloudState | null,
+  action: CloudAction,
+): CloudState | null {
+  if (action.type === "start") return action.cloud;
+  if (action.type === "reset") return null;
+  if (!cloud) return null;
+
+  if (action.type === "togglePause") {
+    return cloud.phase === "playing"
+      ? { ...cloud, paused: !cloud.paused }
+      : cloud;
+  }
+
+  if (action.type === "resolve") {
+    if (!cloud.feedback?.correct || !cloud.pending) {
+      return cloud.feedback ? { ...cloud, feedback: null } : cloud;
+    }
+    const targets = cloud.difficulty.matchTargets;
+    const roundDone = cloud.roundMatched >= targets[cloud.roundIndex];
+    return {
+      ...cloud,
+      roundIndex: roundDone ? cloud.roundIndex + 1 : cloud.roundIndex,
+      roundMatched: roundDone ? 0 : cloud.roundMatched,
+      prompt: cloud.pending,
+      pending: null,
+      feedback: null,
+    };
+  }
+
+  if (cloud.phase !== "playing" || cloud.paused || cloud.feedback) {
+    return cloud;
+  }
+
+  const attempts = cloud.attempts + 1;
+  if (action.option !== cloud.prompt.pair.translation) {
+    return {
+      ...cloud,
+      attempts,
+      feedback: { option: action.option, correct: false },
+    };
+  }
+
+  const targets = cloud.difficulty.matchTargets;
+  const matched = cloud.matched + 1;
+  const roundMatched = cloud.roundMatched + 1;
+  const complete =
+    roundMatched >= targets[cloud.roundIndex] &&
+    cloud.roundIndex + 1 === targets.length;
+
+  return {
+    ...cloud,
+    attempts,
+    matched,
+    roundMatched,
+    feedback: { option: action.option, correct: true },
+    pending: complete ? null : action.nextPrompt,
+    phase: complete ? "complete" : "playing",
+  };
 }
 
 /** Position-based keyboard controls and their device-local preferences. */
@@ -795,8 +949,14 @@ function MatchBoard({
   );
 }
 
-/** Show Classic and the forthcoming matching modes in one row. */
-function GameModeSelector() {
+/** Show the selectable matching modes in one row. */
+function GameModeSelector({
+  mode,
+  onModeChange,
+}: {
+  mode: GameMode;
+  onModeChange: (mode: GameMode) => void;
+}) {
   const groupId = useId();
 
   return (
@@ -812,7 +972,7 @@ function GameModeSelector() {
             className={cn(
               "flex min-h-10 items-center justify-center rounded-xl border px-2 text-center text-sm font-extrabold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
               available
-                ? "cursor-pointer border-[color:var(--mode-action)] bg-[color:var(--mode-action)] text-[color:var(--mode-action-foreground)]"
+                ? "cursor-pointer border-[color:var(--mode-border)] bg-card hover:bg-accent has-checked:border-[color:var(--mode-action)] has-checked:bg-[color:var(--mode-action)] has-checked:text-[color:var(--mode-action-foreground)]"
                 : "border-transparent bg-muted text-muted-foreground grayscale opacity-75",
             )}
           >
@@ -820,7 +980,8 @@ function GameModeSelector() {
               type="radio"
               name={groupId}
               value={id}
-              defaultChecked={id === "card-matcher"}
+              checked={mode === id}
+              onChange={() => onModeChange(id)}
               disabled={!available}
               className="sr-only"
             />
@@ -941,6 +1102,7 @@ function StackSelector({
 }
 
 function MatchSetup({
+  mode,
   difficulty,
   course,
   stack,
@@ -949,6 +1111,7 @@ function MatchSetup({
   onBegin,
   mobileSelector,
 }: {
+  mode: GameMode;
   difficulty: Difficulty;
   course: MapCourse;
   stack: WordStack | undefined;
@@ -957,54 +1120,31 @@ function MatchSetup({
   onBegin: () => void;
   mobileSelector: ReactNode;
 }) {
+  const { title, image } =
+    CARD_MATCHER_GAME_MODES.find((option) => option.id === mode) ??
+    CARD_MATCHER_GAME_MODES[0];
+
   return (
     <section
       aria-labelledby="card-matcher-setup"
       className="grid h-full min-h-0 min-w-0 auto-rows-max content-center-safe justify-items-center gap-6 overflow-y-auto rounded-3xl border border-[color:var(--mode-border)] bg-[color:var(--mode-surface)] px-4 py-6 text-center shadow-sm sm:gap-8 sm:px-8 sm:py-8"
     >
-      <h1 id="card-matcher-setup" className={STYLING_CLASSES.h1}>
-        Card Matcher
-      </h1>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 320 204"
-        className="w-44 sm:w-64 2xl:w-72"
-      >
-        <rect
-          x="18"
-          y="17"
-          width="130"
-          height="170"
-          rx="26"
-          fill="#6238f5"
-          transform="rotate(-14 83 102)"
+      <div className="grid w-full max-w-2xl justify-items-center">
+        <h1 id="card-matcher-setup" className={STYLING_CLASSES.h1}>
+          {title}
+        </h1>
+        <Image
+          src={image}
+          alt=""
+          width={1080}
+          height={1080}
+          sizes="(min-width: 1536px) 288px, (min-width: 640px) 256px, 176px"
+          className="w-44 sm:w-64 2xl:w-72"
         />
-        <rect
-          x="172"
-          y="17"
-          width="130"
-          height="170"
-          rx="26"
-          fill="#c5adfa"
-          transform="rotate(14 237 102)"
-        />
-        <path
-          d="M46 94h32m-32 29h32m164-29h32m-32 29h32"
-          stroke="white"
-          strokeWidth="12"
-          strokeLinecap="round"
-        />
-        <path
-          d="M160 47C172 78 180 88 215 102C180 115 172 125 160 157C147 125 139 115 105 102C139 88 147 78 160 47Z"
-          fill="#270a62"
-          stroke="white"
-          strokeWidth="12"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <p className="max-w-xl font-semibold text-muted-foreground sm:text-lg">
-        {setup.description}
-      </p>
+        <p className="max-w-xl font-semibold text-muted-foreground sm:text-lg">
+          {setup.description}
+        </p>
+      </div>
 
       <dl className="grid w-full max-w-2xl grid-cols-3 divide-x divide-[color:var(--mode-border)] overflow-hidden rounded-2xl border border-[color:var(--mode-border)] bg-card">
         <div className="min-w-0 px-1 py-3 sm:px-2 sm:py-4">
@@ -1045,7 +1185,7 @@ function MatchSetup({
           type="button"
           variant="learningAction"
           size="lg"
-          className="min-h-12 w-full gap-3 rounded-2xl text-lg disabled:pointer-events-none disabled:opacity-50"
+          className="min-h-12 w-full gap-3 rounded-full text-lg disabled:pointer-events-none disabled:opacity-50"
           disabled={!canBegin}
           onClick={onBegin}
         >
@@ -1213,22 +1353,16 @@ function RoundComplete({
   );
 }
 
-function GameSummary({ round }: { round: Round }) {
-  const accuracy = getAccuracy(round.matched, round.attempts);
-  const targetMatches = getCheckpoints(round.difficulty.matchTargets).at(-1);
-  const stats = [
-    { label: "Pairs matched", value: `${round.matched} of ${targetMatches}` },
-    {
-      label: "Accuracy",
-      value: `${accuracy}%`,
-      detail: `${round.matched} correct out of ${round.attempts} attempts`,
-    },
-    {
-      label: "Rounds complete",
-      value: `${round.roundIndex + 1} of ${round.difficulty.matchTargets.length}`,
-    },
-  ];
+type GameStat = { label: string; value: string; detail?: string };
 
+/** Trophy summary layout shared by Classic and Cloud results. */
+function GameSummaryPanel({
+  subtitle,
+  stats,
+}: {
+  subtitle: string;
+  stats: GameStat[];
+}) {
   return (
     <div className="grid h-full min-h-0 content-center justify-items-center gap-2 px-1 py-2 text-center sm:gap-4">
       <span className="rounded-full bg-accent p-2 text-amber-600 dark:text-amber-300 sm:p-3">
@@ -1238,7 +1372,7 @@ function GameSummary({ round }: { round: Round }) {
         Game complete
       </h2>
       <p className="text-sm font-bold text-muted-foreground sm:text-base">
-        {round.difficulty.label} · English and {round.course.label}
+        {subtitle}
       </p>
       <dl className="grid w-full grid-cols-3 items-stretch gap-1.5 sm:gap-3">
         {stats.map(({ label, value, detail }) => (
@@ -1261,6 +1395,52 @@ function GameSummary({ round }: { round: Round }) {
         ))}
       </dl>
     </div>
+  );
+}
+
+function GameSummary({ round }: { round: Round }) {
+  const accuracy = getAccuracy(round.matched, round.attempts);
+  const targetMatches = getCheckpoints(round.difficulty.matchTargets).at(-1);
+  const stats = [
+    { label: "Pairs matched", value: `${round.matched} of ${targetMatches}` },
+    {
+      label: "Accuracy",
+      value: `${accuracy}%`,
+      detail: `${round.matched} correct out of ${round.attempts} attempts`,
+    },
+    {
+      label: "Rounds complete",
+      value: `${round.roundIndex + 1} of ${round.difficulty.matchTargets.length}`,
+    },
+  ];
+
+  return (
+    <GameSummaryPanel
+      subtitle={`${round.difficulty.label} · English and ${round.course.label}`}
+      stats={stats}
+    />
+  );
+}
+
+function CloudSummary({ cloud }: { cloud: CloudState }) {
+  const accuracy = getAccuracy(cloud.matched, cloud.attempts);
+  const totalTarget = getCheckpoints(cloud.difficulty.matchTargets).at(-1);
+  const rounds = cloud.difficulty.matchTargets.length;
+  const stats = [
+    { label: "Clues solved", value: `${cloud.matched} of ${totalTarget}` },
+    {
+      label: "Accuracy",
+      value: `${accuracy}%`,
+      detail: `${cloud.matched} correct out of ${cloud.attempts} answers`,
+    },
+    { label: "Rounds complete", value: `${rounds} of ${rounds}` },
+  ];
+
+  return (
+    <GameSummaryPanel
+      subtitle={`${cloud.difficulty.label} · English and ${cloud.course.label}`}
+      stats={stats}
+    />
   );
 }
 
@@ -1360,6 +1540,371 @@ function MatchGame({
   );
 }
 
+/** Cloud outline for the suggested-word clouds on the Cloud board. */
+const cloudShape =
+  "M30 116A42 42 0 0 1 64 62A38 38 0 0 1 120 30A58 58 0 0 1 222 30A42 42 0 0 1 286 68A38 38 0 0 1 312 116A46 46 0 0 1 252 148A92 92 0 0 1 96 148A46 46 0 0 1 30 116Z";
+
+/** Clue cloud rim and body outlines on the cloud's 1011 x 703 canvas. */
+const cloudRimShape =
+  "M326 125A194 194 0 0 1 694 148A176 176 0 0 1 922 365A142 142 0 1 1 816 618A256 256 0 0 1 464 644A192 192 0 0 1 186 604A152 152 0 0 1 86 340A188 188 0 0 1 326 125Z";
+const cloudBodyShape =
+  "M332 139A181 181 0 0 1 684 161A163 163 0 0 1 906 367A127 127 0 1 1 805 592A240 240 0 0 1 465 617A178 178 0 0 1 198 580A138 138 0 0 1 101 344A175 175 0 0 1 332 139Z";
+
+/** Answer slots per difficulty around the clue cloud on the Cloud grid. */
+const cloudSlotsByDifficulty: Record<Difficulty["id"], readonly string[]> = {
+  easy: ["top-left", "top-right", "bottom-left", "bottom-right"],
+  normal: [
+    "top-left",
+    "top-right",
+    "bottom-left",
+    "bottom-right",
+    "left",
+    "right",
+  ],
+  hard: [
+    "top-left",
+    "top-right",
+    "bottom-left",
+    "bottom-right",
+    "left",
+    "right",
+    "top",
+    "bottom",
+  ],
+};
+
+/** Fit a clue's font size within the cloud's text core. */
+function useClueTextFit(text: string) {
+  /** Refs: the fixed text core and the clue span measured inside it. */
+  const coreRef = useRef<HTMLParagraphElement | null>(null);
+  const textRef = useRef<HTMLSpanElement | null>(null);
+
+  /** Effects: binary-search the largest font size whose text fits the core. */
+  useEffect(() => {
+    const core = coreRef.current;
+    const span = textRef.current;
+    if (!core || !span) return;
+
+    const fit = () => {
+      const height = core.clientHeight;
+      if (!height) return;
+      let high = Math.min(height * clueTextScale.max, clueTextScale.maxPx);
+      let low = Math.min(height * clueTextScale.min, high);
+      for (let step = 0; step < 7; step += 1) {
+        const mid = (low + high) / 2;
+        core.style.setProperty("--cloud-clue-font-size", `${mid}px`);
+        if (span.getBoundingClientRect().height <= height) {
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+      core.style.setProperty("--cloud-clue-font-size", `${low}px`);
+    };
+
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(core);
+    return () => {
+      observer.disconnect();
+      core.style.removeProperty("--cloud-clue-font-size");
+    };
+  }, [text]);
+
+  return { coreRef, textRef };
+}
+
+/** Clue cloud in the centre of the answer slots on the Cloud grid. */
+function CloudBoard({
+  cloud,
+  blocked,
+  boardRef,
+  pick,
+}: {
+  cloud: CloudState;
+  blocked: boolean;
+  boardRef: React.RefObject<HTMLDivElement | null>;
+  pick: (option: string) => void;
+}) {
+  const { coreRef: clueRef, textRef: clueTextRef } = useClueTextFit(
+    cloud.prompt.pair.clue,
+  );
+
+  /** Randomised word indices giving the order in which the clouds load. */
+  const { options } = cloud.prompt;
+  const loadOrder = useMemo(
+    () => shuffle(options.map((_, index) => index)),
+    [options],
+  );
+
+  /** Refs: answer-cloud buttons indexed by option position. */
+  const answerRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const locked =
+    cloud.phase !== "playing" ||
+    blocked ||
+    cloud.paused ||
+    Boolean(cloud.feedback);
+  const slots = cloudSlotsByDifficulty[cloud.difficulty.id];
+
+  /** Effects: stagger each cloud's focus animation by its load position. */
+  useLayoutEffect(() => {
+    answerRefs.current.forEach((button, wordIndex) => {
+      if (!button) return;
+      const position = loadOrder.indexOf(wordIndex);
+      const finishMs =
+        cloudFocusStagger.startMs + position * cloudFocusStagger.stepMs;
+      button.style.setProperty(
+        "--cloud-load-delay",
+        `${finishMs - cloudFocusStagger.durationMs}ms`,
+      );
+    });
+  }, [loadOrder]);
+
+  return (
+    <div
+      ref={boardRef}
+      tabIndex={-1}
+      role="group"
+      aria-label={`Clue: ${cloud.prompt.pair.clue}. Choose the matching ${cloud.course.label} word.`}
+      className="cloud-matcher-stage focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+    >
+      <div key={cloud.prompt.pair.clue} className="cloud-matcher-grid">
+        <div className="cloud-matcher-clue">
+          <svg
+            aria-hidden="true"
+            viewBox="35 1 1011 703"
+            className="cloud-matcher-clue__art"
+          >
+            <path
+              d={cloudRimShape}
+              className="fill-[color:var(--mode-border)]"
+            />
+            <path
+              d={cloudBodyShape}
+              className="fill-[color:var(--card)]"
+            />
+          </svg>
+          <p ref={clueRef} lang="en" className="cloud-matcher-clue__text">
+            <span
+              ref={clueTextRef}
+              className="wrap-anywhere font-black text-[color:var(--mode-action)]"
+            >
+              {cloud.prompt.pair.clue}
+            </span>
+          </p>
+        </div>
+
+        {slots.map((slot, index) => {
+          const option = options[index];
+          if (option === undefined) return null;
+          const chosen = cloud.feedback?.option === option;
+          const correct = chosen && cloud.feedback?.correct === true;
+          const wrong = chosen && cloud.feedback?.correct === false;
+
+          return (
+            <button
+              key={option}
+              ref={(element) => {
+                answerRefs.current[index] = element;
+              }}
+              type="button"
+              tabIndex={locked ? -1 : 0}
+              aria-disabled={locked}
+              data-wrong={wrong || undefined}
+              onClick={() => pick(option)}
+              className={cn(
+                "cloud-matcher-slot cloud-matcher-answer",
+                `cloud-matcher-slot--${slot}`,
+                "text-[color:var(--mode-action)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                !locked &&
+                  "cursor-pointer motion-safe:transition-transform motion-safe:hover:-translate-y-0.5",
+                correct && "text-emerald-900 dark:text-emerald-100",
+                wrong && "z-10 text-destructive",
+              )}
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="24 -8 292 204"
+                className="cloud-matcher-answer__art"
+              >
+                <path
+                  d={cloudShape}
+                  vectorEffect="non-scaling-stroke"
+                  strokeWidth={3}
+                  className={cn(
+                    "stroke-[color:var(--mode-border)]",
+                    correct
+                      ? "fill-emerald-100 stroke-emerald-600 dark:fill-emerald-950 dark:stroke-emerald-400"
+                      : wrong
+                        ? "fill-destructive/10 stroke-destructive"
+                        : "fill-[color:var(--card)]",
+                  )}
+                />
+              </svg>
+              <span
+                lang={cloud.course.language}
+                className="wrap-anywhere text-base sm:text-2xl"
+              >
+                {option}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Cloud round controls: Pause toggles while playing, Play again at the end. */
+function CloudActions({
+  phase,
+  paused,
+  canPlay,
+  onTogglePause,
+  onRestart,
+  onExit,
+}: {
+  phase: CloudState["phase"];
+  paused: boolean;
+  canPlay: boolean;
+  onTogglePause: () => void;
+  onRestart: () => void;
+  onExit: () => void;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-1">
+      {phase === "complete" ? (
+        <ReplayButton
+          phase="complete"
+          disabled={!canPlay}
+          onRestart={onRestart}
+        />
+      ) : (
+        <Button
+          type="button"
+          variant="learningAction"
+          className="h-12 w-full min-w-0 gap-1 px-1 text-sm has-[>svg]:px-1 xl:gap-3"
+          onClick={onTogglePause}
+        >
+          {paused ? (
+            <Play aria-hidden="true" className="size-5" />
+          ) : (
+            <Pause aria-hidden="true" className="size-5" />
+          )}
+          {paused ? "Resume" : "Pause"}
+        </Button>
+      )}
+      <Button
+        type="button"
+        variant="ghost"
+        className="h-12 w-full min-w-0 gap-1 border border-[color:var(--mode-border)] bg-card px-1 text-sm text-foreground hover:bg-accent focus-visible:outline-ring has-[>svg]:px-1 xl:gap-3"
+        onClick={onExit}
+      >
+        <LogOut aria-hidden="true" className="size-5" />
+        Exit round
+      </Button>
+    </div>
+  );
+}
+
+/** Cloud board with a fixed progress header and bottom round controls. */
+function CloudMatchGame({
+  cloud,
+  blocked,
+  boardRef,
+  onPick,
+  resolve,
+  mobileActions,
+}: {
+  cloud: CloudState;
+  blocked: boolean;
+  boardRef: React.RefObject<HTMLDivElement | null>;
+  onPick: (option: string) => void;
+  resolve: () => void;
+  mobileActions: ReactNode;
+}) {
+  const playing = cloud.phase === "playing";
+  const resultRef = useRef<HTMLDivElement>(null);
+  const feedback = cloud.feedback;
+  const message = feedback
+    ? feedback.correct
+      ? "Correct match!"
+      : "Try a different cloud."
+    : "";
+
+  useEffect(() => {
+    if (cloud.phase === "playing") boardRef.current?.focus({ preventScroll: true });
+    else resultRef.current?.querySelector("h2")?.focus();
+  }, [boardRef, cloud]);
+
+  /** Shake a wrong cloud, then reveal the next clue after the answer resolves. */
+  useLayoutEffect(() => {
+    if (!feedback) return;
+
+    const wrong = boardRef.current?.querySelector("button[data-wrong]");
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const shakes =
+      wrong && !reduced
+        ? [wrong.animate(mismatchAnimation.keyframes, mismatchAnimation.duration)]
+        : [];
+    const timeout = window.setTimeout(
+      resolve,
+      feedback.correct ? cloudFeedbackMs : mismatchAnimation.duration,
+    );
+
+    return () => {
+      window.clearTimeout(timeout);
+      for (const shake of shakes) shake.cancel();
+    };
+  }, [feedback, boardRef, resolve]);
+
+  return (
+    <section
+      aria-label="Cloud Matcher game"
+      className="isolate grid h-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 rounded-3xl border border-[color:var(--mode-border)] bg-[color:color-mix(in_oklab,var(--card)_78%,var(--accent))] px-3 pt-3 pb-4 shadow-sm sm:px-6 sm:pt-5 sm:pb-5"
+    >
+      <div>
+        <MatchProgress
+          matched={cloud.matched}
+          matchTargets={cloud.difficulty.matchTargets}
+        />
+        <div className="grid min-h-8 grid-cols-2 items-center gap-2 px-1 sm:min-h-10">
+          <div className="min-w-0 text-left">
+            <p role="status" className="sr-only">
+              {playing ? message : ""}
+            </p>
+          </div>
+          <div aria-hidden="true" className="min-w-0 text-right" />
+        </div>
+      </div>
+
+      <div className="col-start-1 row-start-2 flex min-h-0 min-w-0 flex-col overflow-y-auto [overflow-anchor:none]">
+        {playing ? (
+          <div className="my-auto shrink-0 p-2 [contain:paint]">
+            <CloudBoard
+              cloud={cloud}
+              blocked={blocked}
+              boardRef={boardRef}
+              pick={onPick}
+            />
+          </div>
+        ) : (
+          <div ref={resultRef} className="my-auto p-1">
+            <CloudSummary cloud={cloud} />
+          </div>
+        )}
+      </div>
+
+      <div className="col-start-1 row-start-3 border-t border-border pt-2 xl:hidden">
+        {mobileActions}
+      </div>
+    </section>
+  );
+}
+
 export default function CardMatcherPage() {
   const { active } = useLearningLanguages();
   return <CardMatcherSession key={active.code} course={active} />;
@@ -1427,9 +1972,11 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
     setStatus,
   } = useGameSystem();
   const [difficulty, setDifficulty] = useState<Difficulty>(difficulties[0]);
+  const [gameMode, setGameMode] = useState<GameMode>("card-matcher");
   const [mode, setMode] = useState<StackMode>("auto");
   const [stackId, setStackId] = useState("");
   const [round, dispatch] = useReducer(roundReducer, null);
+  const [cloud, dispatchCloud] = useReducer(cloudReducer, null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [refillGemsOpen, setRefillGemsOpen] = useState(false);
   const [pendingQuit, setPendingQuit] = useState<{
@@ -1438,8 +1985,17 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
   } | null>(null);
   const settingsId = useId();
   const boardRef = useRef<HTMLDivElement>(null);
+  /** Clear answer feedback and reveal the next clue after its delay. */
+  const resolveCloud = useCallback(
+    () => dispatchCloud({ type: "resolve" }),
+    [],
+  );
   const phase = round?.phase ?? "ready";
-  const unfinished = phase === "playing" || phase === "roundComplete";
+  const cloudPlaying = cloud?.phase === "playing";
+  const unfinished =
+    cloud !== null
+      ? cloudPlaying
+      : phase === "playing" || phase === "roundComplete";
   const penaltyApplies =
     !masterUser.isPremium &&
     (session?.status === "in-progress" || session?.status === "round-complete");
@@ -1457,16 +2013,18 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
       ? courseData?.mainStack
       : availableStacks.find(({ id }) => id === stackId);
   const selectedPairs =
-    !round && selectedStack
+    !round && !cloud && selectedStack
       ? resolveStack({
           bank: getLocalWordBank(course.language),
           stack: selectedStack,
         })
       : undefined;
+  const requiredPairs =
+    gameMode === "cloud-matcher" ? cloudMinimumPairs : difficulty.rows;
   const canBegin =
     canPlay &&
     selectedPairs !== undefined &&
-    selectedPairs.length >= difficulty.rows;
+    selectedPairs.length >= requiredPairs;
 
   /** Defer in-app section navigation while the current game is unfinished. */
   useLayoutEffect(() => {
@@ -1530,7 +2088,19 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
   }, [fadingSlots]);
 
   function begin() {
-    if (!canBegin) return;
+    if (!canBegin || !selectedPairs) return;
+    if (gameMode === "cloud-matcher") {
+      prepareGame({
+        mode: "cloud-matcher",
+        difficulty: difficulty.id,
+        courseId: course.code,
+      });
+      dispatchCloud({
+        type: "start",
+        cloud: createCloudRound(difficulty, course, selectedPairs),
+      });
+      return;
+    }
     prepareGame({
       mode: "card-matcher",
       difficulty: difficulty.id,
@@ -1579,11 +2149,51 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
     boardRef.current?.focus({ preventScroll: true });
   }
 
+  function pickCloud(option: string) {
+    if (!cloud || !canPlay || cloud.paused || cloud.feedback) return;
+    const correct = option === cloud.prompt.pair.translation;
+    const action: CloudAction = {
+      type: "pick",
+      option,
+      nextPrompt: correct
+        ? createCloudPrompt(
+            cloud.pairs,
+            cloudAnswerCounts[cloud.difficulty.id],
+            cloud.prompt.pair,
+          )
+        : null,
+    };
+    const updated = cloudReducer(cloud, action);
+    if (!updated || updated === cloud) return;
+    recordTouch();
+    if (updated.attempts > cloud.attempts && updated.matched === cloud.matched)
+      recordMistake();
+    if (updated.phase === "complete") setStatus("completed");
+    dispatchCloud(action);
+  }
+
+  function restartCloud() {
+    if (!cloud || !canPlay) return;
+
+    if (cloudPlaying) recordRestart();
+    prepareGame({
+      mode: "cloud-matcher",
+      difficulty: cloud.difficulty.id,
+      courseId: cloud.course.code,
+    });
+    dispatchCloud({
+      type: "start",
+      cloud: createCloudRound(cloud.difficulty, cloud.course, cloud.pairs),
+    });
+    boardRef.current?.focus({ preventScroll: true });
+  }
+
   function exitRound() {
     if (unfinished) quitGame();
     setSettingsOpen(false);
     setRefillGemsOpen(false);
     dispatch({ type: "reset" });
+    dispatchCloud({ type: "reset" });
     setDifficulty(difficulties[0]);
   }
 
@@ -1609,9 +2219,18 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
       onRestart={() => requestQuit(restart, true)}
       onExit={() => requestQuit(exitRound)}
     />
+  ) : cloud ? (
+    <CloudActions
+      phase={cloud.phase}
+      paused={cloud.paused}
+      canPlay={canPlay}
+      onTogglePause={() => dispatchCloud({ type: "togglePause" })}
+      onRestart={() => requestQuit(restartCloud, true)}
+      onExit={() => requestQuit(exitRound)}
+    />
   ) : (
     <div className="grid gap-3">
-      <GameModeSelector />
+      <GameModeSelector mode={gameMode} onModeChange={setGameMode} />
       <DifficultySelector difficulty={difficulty} onSelect={setDifficulty} />
       <StackSelector
         mode={mode}
@@ -1682,8 +2301,18 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
               settingsId={settingsId}
               settingsOpen={settingsOpen}
             />
+          ) : cloud ? (
+            <CloudMatchGame
+              cloud={cloud}
+              blocked={depleted}
+              boardRef={boardRef}
+              onPick={pickCloud}
+              resolve={resolveCloud}
+              mobileActions={controls}
+            />
           ) : (
             <MatchSetup
+              mode={gameMode}
               difficulty={difficulty}
               course={course}
               stack={selectedStack}
