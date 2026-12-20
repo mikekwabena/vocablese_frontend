@@ -16,6 +16,7 @@ import {
   CARD_MATCHER_OPENING_ORDER as openingOrder,
   CARD_MATCHER_PREFERENCE_KEY as preferenceKey,
   CARD_MATCHER_QUIT_CONFIRMATION as quitConfirmation,
+  CARD_MATCHER_RAPID_STACK_SIZES as rapidStackSizes,
   CARD_MATCHER_SETUP as setup,
   CARD_MATCHER_SHORTCUT_ROWS as shortcutRows,
   CARD_MATCHER_STARTING_FILL_PERCENT as startingFillPercent,
@@ -53,6 +54,7 @@ import {
   RotateCcw,
   Settings,
   Trophy,
+  X,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -529,8 +531,129 @@ function cloudReducer(
   };
 }
 
+/** Rapid Matcher run state: the full stack as shuffled left and right stacks. */
+type RapidState = {
+  difficulty: Difficulty;
+  course: MapCourse;
+  pairs: Pair[];
+  left: number[];
+  right: number[];
+  matched: number;
+  attempts: number;
+  feedback: { answer: "yes" | "no"; correct: boolean } | null;
+  paused: boolean;
+  phase: "playing" | "complete";
+};
+
+type RapidAction =
+  | { type: "start"; rapid: RapidState }
+  | { type: "answer"; answer: "yes" | "no" }
+  | { type: "resolve" }
+  | { type: "togglePause" }
+  | { type: "reset" };
+
+/** Build the Rapid stacks with a 50/50 split of correct and wrong pairings. */
+function createRapidStacks(count: number) {
+  const left = shuffle(Array.from({ length: count }, (_, index) => index));
+  const positions = shuffle(left);
+  let wrongCount = Math.round(count / 2);
+  // A permutation cannot mismatch exactly one position.
+  if (wrongCount === 1) wrongCount = 2;
+  const wrongPositions = positions.slice(0, wrongCount);
+  const right = [...left];
+  wrongPositions.forEach((position, index) => {
+    const partner = wrongPositions[(index + 1) % wrongPositions.length];
+    right[position] = left[partner];
+  });
+  return { left, right };
+}
+
+/** Open a Rapid run with half of its word pairs mismatched. */
+function createRapidRound(
+  difficulty: Difficulty,
+  course: MapCourse,
+  pairs: Pair[],
+): RapidState {
+  const size = Math.min(pairs.length, rapidStackSizes[difficulty.id]);
+  const chosen = shuffle(pairs.map((_, index) => index))
+    .slice(0, size)
+    .map((index) => pairs[index]);
+  const { left, right } = createRapidStacks(chosen.length);
+  return {
+    difficulty,
+    course,
+    pairs: chosen,
+    left,
+    right,
+    matched: 0,
+    attempts: 0,
+    feedback: null,
+    paused: false,
+    phase: "playing",
+  };
+}
+
+/** Move a drawn card from the top of its stack to the bottom. */
+function cycleStack(stack: number[]) {
+  return stack.length > 1 ? [...stack.slice(1), stack[0]] : stack;
+}
+
+/** Resolve a Yes/No answer, cycling both stacks when the pair advances. */
+function rapidReducer(
+  rapid: RapidState | null,
+  action: RapidAction,
+): RapidState | null {
+  if (action.type === "start") return action.rapid;
+  if (action.type === "reset") return null;
+  if (!rapid) return null;
+
+  if (action.type === "togglePause") {
+    return rapid.phase === "playing"
+      ? { ...rapid, paused: !rapid.paused }
+      : rapid;
+  }
+
+  if (action.type === "resolve") {
+    if (!rapid.feedback) return rapid;
+    return {
+      ...rapid,
+      feedback: null,
+      left: cycleStack(rapid.left),
+      right: cycleStack(rapid.right),
+    };
+  }
+
+  if (rapid.phase !== "playing" || rapid.paused || rapid.feedback) return rapid;
+
+  const isPair = rapid.left[0] === rapid.right[0];
+  const correct = (action.answer === "yes") === isPair;
+  if (!correct) {
+    return {
+      ...rapid,
+      attempts: rapid.attempts + 1,
+      feedback: { answer: action.answer, correct: false },
+    };
+  }
+
+  const matched = rapid.matched + 1;
+  const complete = matched >= rapid.pairs.length;
+  return {
+    ...rapid,
+    left: cycleStack(rapid.left),
+    right: cycleStack(rapid.right),
+    matched,
+    attempts: rapid.attempts + 1,
+    phase: complete ? "complete" : "playing",
+  };
+}
+
 /** Position-based keyboard controls and their device-local preferences. */
-type KeyboardPreferences = typeof defaultPreferences;
+type KeyboardPreferences = {
+  enabled: boolean;
+  showHints: boolean;
+  keys: string[];
+  rapidKeys: { yes: string; no: string };
+};
 
 function subscribeToPreferences(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -557,19 +680,36 @@ function parsePreferences(raw: string | null): KeyboardPreferences {
   try {
     if (!raw) return defaultPreferences;
 
-    const value = JSON.parse(raw) as KeyboardPreferences;
+    const value = JSON.parse(raw) as Partial<KeyboardPreferences>;
+    const keys = value.keys;
     const validKeys =
-      Array.isArray(value.keys) &&
-      value.keys.length === shortcutRows * columns.length &&
-      value.keys.every(
-        (key) => typeof key === "string" && /^[a-z0-9]$/.test(key),
-      ) &&
-      new Set(value.keys).size === value.keys.length;
-    return validKeys &&
-      typeof value.enabled === "boolean" &&
-      typeof value.showHints === "boolean"
-      ? value
-      : defaultPreferences;
+      Array.isArray(keys) &&
+      keys.length === shortcutRows * columns.length &&
+      keys.every((key) => typeof key === "string" && /^[a-z0-9]$/.test(key)) &&
+      new Set(keys).size === keys.length;
+    if (
+      !validKeys ||
+      typeof value.enabled !== "boolean" ||
+      typeof value.showHints !== "boolean"
+    ) {
+      return defaultPreferences;
+    }
+    const savedRapid = value.rapidKeys;
+    const rapidKeys =
+      savedRapid &&
+      typeof savedRapid.yes === "string" &&
+      typeof savedRapid.no === "string" &&
+      /^[a-z0-9]$/.test(savedRapid.yes) &&
+      /^[a-z0-9]$/.test(savedRapid.no) &&
+      savedRapid.yes !== savedRapid.no
+        ? { yes: savedRapid.yes, no: savedRapid.no }
+        : defaultPreferences.rapidKeys;
+    return {
+      enabled: value.enabled,
+      showHints: value.showHints,
+      keys,
+      rapidKeys,
+    };
   } catch {
     return defaultPreferences;
   }
@@ -586,10 +726,18 @@ function savePreferences(preferences: KeyboardPreferences) {
   window.dispatchEvent(new Event(preferenceKey));
 }
 
+/** Rapid Matcher shortcut fields shown in the game settings panel. */
+const rapidShortcutFields = [
+  { side: "yes", label: "Yes" },
+  { side: "no", label: "No" },
+] as const;
+
 function KeyboardOptions({
   preferences,
+  variant = "board",
 }: {
   preferences: KeyboardPreferences;
+  variant?: "board" | "rapid";
 }) {
   const [message, setMessage] = useState("");
 
@@ -612,6 +760,24 @@ function KeyboardOptions({
       keys: preferences.keys.map((existing, index) =>
         index === position ? key : existing,
       ),
+    });
+    setMessage("");
+  }
+
+  function assignRapidKey(side: "yes" | "no", value: string) {
+    const key = value.toLowerCase();
+    if (!/^[a-z0-9]$/.test(key)) {
+      setMessage("Choose a letter or number.");
+      return;
+    }
+    const other = side === "yes" ? "no" : "yes";
+    if (preferences.rapidKeys[other] === key) {
+      setMessage(`${key.toUpperCase()} is already assigned.`);
+      return;
+    }
+    savePreferences({
+      ...preferences,
+      rapidKeys: { ...preferences.rapidKeys, [side]: key },
     });
     setMessage("");
   }
@@ -645,39 +811,60 @@ function KeyboardOptions({
         </label>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-4">
-        {columns.map(({ side, label }, columnIndex) => (
-          <div key={side} className="grid gap-2">
-            <p className="text-sm font-bold">{label}</p>
-            {preferences.keys
-              .slice(
-                columnIndex * shortcutRows,
-                (columnIndex + 1) * shortcutRows,
-              )
-              .map((key, row) => (
-                <label
-                  key={row}
-                  className="flex items-center justify-between gap-2 text-sm"
-                >
-                  Row {row + 1}
-                  <input
-                    aria-label={`${label} row ${row + 1} shortcut`}
-                    className="w-12 rounded-md border border-border bg-background px-2 py-1 text-center font-bold focus-visible:outline-2 focus-visible:outline-ring"
-                    value={key.toUpperCase()}
-                    maxLength={1}
-                    onFocus={(event) => event.currentTarget.select()}
-                    onChange={(event) =>
-                      assignKey(
-                        columnIndex * shortcutRows + row,
-                        event.target.value,
-                      )
-                    }
-                  />
-                </label>
-              ))}
-          </div>
-        ))}
-      </div>
+      {variant === "rapid" ? (
+        <div className="mt-4 grid grid-cols-2 gap-4">
+          {rapidShortcutFields.map(({ side, label }) => (
+            <label
+              key={side}
+              className="flex items-center justify-between gap-2 text-sm"
+            >
+              {label}
+              <input
+                aria-label={`${label} shortcut`}
+                className="w-12 rounded-md border border-border bg-background px-2 py-1 text-center font-bold focus-visible:outline-2 focus-visible:outline-ring"
+                value={preferences.rapidKeys[side].toUpperCase()}
+                maxLength={1}
+                onFocus={(event) => event.currentTarget.select()}
+                onChange={(event) => assignRapidKey(side, event.target.value)}
+              />
+            </label>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-4 grid grid-cols-2 gap-4">
+          {columns.map(({ side, label }, columnIndex) => (
+            <div key={side} className="grid gap-2">
+              <p className="text-sm font-bold">{label}</p>
+              {preferences.keys
+                .slice(
+                  columnIndex * shortcutRows,
+                  (columnIndex + 1) * shortcutRows,
+                )
+                .map((key, row) => (
+                  <label
+                    key={row}
+                    className="flex items-center justify-between gap-2 text-sm"
+                  >
+                    Row {row + 1}
+                    <input
+                      aria-label={`${label} row ${row + 1} shortcut`}
+                      className="w-12 rounded-md border border-border bg-background px-2 py-1 text-center font-bold focus-visible:outline-2 focus-visible:outline-ring"
+                      value={key.toUpperCase()}
+                      maxLength={1}
+                      onFocus={(event) => event.currentTarget.select()}
+                      onChange={(event) =>
+                        assignKey(
+                          columnIndex * shortcutRows + row,
+                          event.target.value,
+                        )
+                      }
+                    />
+                  </label>
+                ))}
+            </div>
+          ))}
+        </div>
+      )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -701,11 +888,18 @@ function KeyboardOptions({
 function MatchProgress({
   matched,
   matchTargets,
+  label = "Words matched",
+  summary,
+  marker = false,
 }: {
   matched: number;
   matchTargets: readonly number[];
+  label?: string;
+  summary?: (matched: number, targetMatches: number) => string;
+  marker?: boolean;
 }) {
   const fillId = useId();
+  const markerRef = useRef<HTMLSpanElement | null>(null);
   const checkpoints = getCheckpoints(matchTargets);
   const rounds = checkpoints.length;
   const targetMatches = checkpoints[rounds - 1];
@@ -721,21 +915,32 @@ function MatchProgress({
           (firstCheckpointPercent - startingFillPercent)
       : matchPercent;
   const nextTarget = checkpoints[completed];
-  const progressText = `${matched} of ${targetMatches} words matched. ${completed} of ${rounds} checkpoints reached.`;
+  const progressText =
+    summary?.(matched, targetMatches) ??
+    `${matched} of ${targetMatches} words matched. ${completed} of ${rounds} checkpoints reached.`;
+  const showMarker = marker && matched < targetMatches;
+
+  useLayoutEffect(() => {
+    if (!marker) return;
+    markerRef.current?.style.setProperty(
+      "--match-progress-marker",
+      `${fillPercent}%`,
+    );
+  }, [marker, fillPercent]);
 
   return (
     <div
       role="progressbar"
-      aria-label="Words matched"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={targetMatches}
       aria-valuenow={matched}
       aria-valuetext={
-        nextTarget === undefined
+        nextTarget === undefined || summary
           ? progressText
           : `${progressText} Next checkpoint at ${nextTarget} matches.`
       }
-      className="mx-6"
+      className={cn("relative mx-6", marker && "pt-6")}
     >
       <svg
         aria-hidden="true"
@@ -817,6 +1022,21 @@ function MatchProgress({
           </svg>
         ))}
       </svg>
+      {showMarker && (
+        <span
+          ref={markerRef}
+          aria-hidden="true"
+          className="match-progress-marker"
+        >
+          <span className="grid min-w-9 place-items-center rounded-2xl border-[3px] border-violet-950 bg-card px-2 text-base leading-5 font-black text-[color:var(--mode-action)] dark:border-violet-300">
+            {matched}
+          </span>
+          <span className="relative -mt-[3px] block h-2.5 w-4">
+            <span className="absolute top-0 left-0 block h-0 w-0 border-x-[8px] border-t-[10px] border-x-transparent border-t-violet-950 dark:border-t-violet-300" />
+            <span className="absolute top-0 left-[3px] block h-0 w-0 border-x-[5px] border-t-[7px] border-x-transparent border-t-[color:var(--card)]" />
+          </span>
+        </span>
+      )}
     </div>
   );
 }
@@ -1756,31 +1976,31 @@ function CloudBoard({
   );
 }
 
-/** Cloud round controls: Pause toggles while playing, Play again at the end. */
+/** Cloud and Rapid round controls: Pause toggles while playing, Play again at the end. */
 function CloudActions({
   phase,
   paused,
   canPlay,
+  settingsId,
+  settingsOpen,
+  onToggleSettings,
   onTogglePause,
   onRestart,
   onExit,
 }: {
-  phase: CloudState["phase"];
+  phase: "playing" | "complete";
   paused: boolean;
   canPlay: boolean;
+  settingsId?: string;
+  settingsOpen?: boolean;
+  onToggleSettings?: () => void;
   onTogglePause: () => void;
   onRestart: () => void;
   onExit: () => void;
 }) {
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-1">
-      {phase === "complete" ? (
-        <ReplayButton
-          phase="complete"
-          disabled={!canPlay}
-          onRestart={onRestart}
-        />
-      ) : (
+      {phase === "playing" && (
         <Button
           type="button"
           variant="learningAction"
@@ -1793,6 +2013,20 @@ function CloudActions({
             <Pause aria-hidden="true" className="size-5" />
           )}
           {paused ? "Resume" : "Pause"}
+        </Button>
+      )}
+      <ReplayButton phase={phase} disabled={!canPlay} onRestart={onRestart} />
+      {onToggleSettings && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-12 w-full min-w-0 gap-1 border border-[color:var(--mode-border)] bg-accent px-1 text-sm text-foreground hover:bg-background focus-visible:outline-ring has-[>svg]:px-1 xl:gap-3"
+          aria-expanded={settingsOpen}
+          aria-controls={settingsId}
+          onClick={onToggleSettings}
+        >
+          <Settings aria-hidden="true" className="size-5" />
+          Game settings
         </Button>
       )}
       <Button
@@ -1905,6 +2139,293 @@ function CloudMatchGame({
   );
 }
 
+/** Rapid pair cards with the No and Yes answers at the base of the board. */
+function RapidBoard({
+  rapid,
+  blocked,
+  preferences,
+  boardRef,
+  onAnswer,
+}: {
+  rapid: RapidState;
+  blocked: boolean;
+  preferences: KeyboardPreferences;
+  boardRef: React.RefObject<HTMLDivElement | null>;
+  onAnswer: (answer: "yes" | "no") => void;
+}) {
+  const wrongAnswer =
+    rapid.feedback?.correct === false ? rapid.feedback.answer : null;
+  const locked =
+    rapid.phase !== "playing" ||
+    blocked ||
+    rapid.paused ||
+    Boolean(rapid.feedback);
+  const leftPair = rapid.pairs[rapid.left[0]];
+  const rightPair = rapid.pairs[rapid.right[0]];
+  const showHints = preferences.enabled && preferences.showHints;
+  const cardClass =
+    "relative grid aspect-square w-[clamp(6.25rem,30vw,13rem)] place-items-center rounded-[2rem] border-2 border-[color:var(--mode-border)] bg-card px-3 text-center text-2xl font-black text-[color:var(--mode-action)] shadow-sm sm:text-4xl";
+  const answerClass =
+    "grid justify-items-center gap-1 rounded-3xl p-2 text-xl font-black text-[color:var(--mode-action)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:gap-2 sm:text-2xl";
+  const answerIconClass =
+    "grid size-20 place-items-center rounded-full border-[6px] bg-card shadow-sm sm:size-28";
+
+  function handleKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+    if (locked || !preferences.enabled) return;
+    const key = event.key.toLowerCase();
+    if (key === preferences.rapidKeys.yes) {
+      event.preventDefault();
+      onAnswer("yes");
+    } else if (key === preferences.rapidKeys.no) {
+      event.preventDefault();
+      onAnswer("no");
+    }
+  }
+
+  return (
+    <div
+      ref={boardRef}
+      tabIndex={-1}
+      role="group"
+      aria-label={`${leftPair.en} and ${rightPair.translation}. Is this a correct pair?`}
+      onKeyDown={handleKey}
+      className="flex min-h-full w-full shrink-0 flex-col items-center justify-between gap-4 p-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring [contain:paint]"
+    >
+      <div className="flex min-h-0 flex-1 items-center justify-center gap-2 sm:gap-4">
+        <div className="relative isolate">
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 rotate-6 rounded-[2rem] border border-[color:var(--mode-border)] bg-[color:var(--mode-surface)]"
+          />
+          <p lang="en" className={cardClass}>
+            <span className="wrap-anywhere">{leftPair.en}</span>
+          </p>
+        </div>
+        <span
+          aria-hidden="true"
+          className="h-20 w-1 shrink-0 rounded-full bg-[color:var(--mode-border)] sm:h-28"
+        />
+        <div className="relative isolate">
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 -rotate-6 rounded-[2rem] border border-[color:var(--mode-border)] bg-[color:var(--mode-surface)]"
+          />
+          <p lang={rapid.course.language} className={cardClass}>
+            <span className="wrap-anywhere">{rightPair.translation}</span>
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-start justify-center gap-10 pb-2 sm:gap-16">
+        <button
+          type="button"
+          tabIndex={locked ? -1 : 0}
+          aria-disabled={locked}
+          data-wrong={wrongAnswer === "no" || undefined}
+          onClick={() => onAnswer("no")}
+          className={cn(
+            answerClass,
+            !locked &&
+              "cursor-pointer motion-safe:transition-transform motion-safe:hover:-translate-y-0.5",
+            wrongAnswer === "no" && "z-10 text-destructive",
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              answerIconClass,
+              wrongAnswer === "no"
+                ? "border-destructive bg-destructive/10 text-destructive"
+                : "border-rose-400 text-rose-400",
+            )}
+          >
+            <X className="size-10 sm:size-14" strokeWidth={3.5} />
+          </span>
+          No
+          {showHints && (
+            <kbd className="rounded bg-accent px-1.5 text-xs text-muted-foreground">
+              {preferences.rapidKeys.no.toUpperCase()}
+            </kbd>
+          )}
+        </button>
+        <button
+          type="button"
+          tabIndex={locked ? -1 : 0}
+          aria-disabled={locked}
+          data-wrong={wrongAnswer === "yes" || undefined}
+          onClick={() => onAnswer("yes")}
+          className={cn(
+            answerClass,
+            !locked &&
+              "cursor-pointer motion-safe:transition-transform motion-safe:hover:-translate-y-0.5",
+            wrongAnswer === "yes" && "z-10 text-destructive",
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              answerIconClass,
+              wrongAnswer === "yes"
+                ? "border-destructive bg-destructive/10 text-destructive"
+                : "border-emerald-400 text-emerald-500",
+            )}
+          >
+            <Check className="size-10 sm:size-14" strokeWidth={3.5} />
+          </span>
+          Yes
+          {showHints && (
+            <kbd className="rounded bg-accent px-1.5 text-xs text-muted-foreground">
+              {preferences.rapidKeys.yes.toUpperCase()}
+            </kbd>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Rapid game panel with a single stack-size target and bottom answers. */
+function RapidMatchGame({
+  rapid,
+  blocked,
+  boardRef,
+  onAnswer,
+  resolve,
+  mobileActions,
+  settingsId,
+  settingsOpen,
+}: {
+  rapid: RapidState;
+  blocked: boolean;
+  boardRef: React.RefObject<HTMLDivElement | null>;
+  onAnswer: (answer: "yes" | "no") => void;
+  resolve: () => void;
+  mobileActions: ReactNode;
+  settingsId: string;
+  settingsOpen: boolean;
+}) {
+  const savedPreferences = useSyncExternalStore(
+    subscribeToPreferences,
+    readPreferences,
+    () => null,
+  );
+  const preferences = parsePreferences(savedPreferences);
+  const playing = rapid.phase === "playing";
+  const resultRef = useRef<HTMLDivElement>(null);
+  const feedback = rapid.feedback;
+
+  useEffect(() => {
+    if (playing) boardRef.current?.focus({ preventScroll: true });
+    else resultRef.current?.querySelector("h2")?.focus();
+  }, [boardRef, playing]);
+
+  /** Shake the wrong answer, then reveal the next pair after the feedback. */
+  useLayoutEffect(() => {
+    if (!feedback) return;
+
+    const wrong = boardRef.current?.querySelector("button[data-wrong]");
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const shakes =
+      wrong && !reduced
+        ? [wrong.animate(mismatchAnimation.keyframes, mismatchAnimation.duration)]
+        : [];
+    const timeout = window.setTimeout(
+      resolve,
+      feedback.correct ? cloudFeedbackMs : mismatchAnimation.duration,
+    );
+
+    return () => {
+      window.clearTimeout(timeout);
+      for (const shake of shakes) shake.cancel();
+    };
+  }, [feedback, boardRef, resolve]);
+
+  return (
+    <section
+      aria-label="Rapid Matcher game"
+      className="isolate grid h-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 rounded-3xl border border-[color:var(--mode-border)] bg-[color:color-mix(in_oklab,var(--card)_78%,var(--accent))] px-3 pt-3 pb-4 shadow-sm sm:px-6 sm:pt-5 sm:pb-5"
+    >
+      <div>
+        <MatchProgress
+          matched={rapid.matched}
+          matchTargets={[rapid.pairs.length]}
+          label="Pairs identified"
+          summary={(matched, target) =>
+            `${matched} of ${target} pairs identified.`
+          }
+          marker
+        />
+        <div className="grid min-h-8 grid-cols-2 items-center gap-2 px-1 sm:min-h-10">
+          <div className="min-w-0 text-left">
+            <p role="status" className="sr-only">
+              {!playing
+                ? ""
+                : feedback && !feedback.correct
+                  ? "Try a different answer."
+                  : "Is this a correct pair?"}
+            </p>
+          </div>
+          <div aria-hidden="true" className="min-w-0 text-right" />
+        </div>
+      </div>
+
+      <div className="col-start-1 row-start-2 flex min-h-0 min-w-0 flex-col overflow-y-auto [overflow-anchor:none]">
+        {playing ? (
+          <RapidBoard
+            rapid={rapid}
+            blocked={blocked}
+            preferences={preferences}
+            boardRef={boardRef}
+            onAnswer={onAnswer}
+          />
+        ) : (
+          <div ref={resultRef} className="my-auto p-1">
+            <RapidSummary rapid={rapid} />
+          </div>
+        )}
+      </div>
+
+      <div className="col-start-1 row-start-3 border-t border-border pt-2 xl:hidden">
+        {mobileActions}
+      </div>
+
+      <div
+        id={settingsId}
+        hidden={!settingsOpen}
+        className="z-20 col-start-1 row-start-2 max-h-full min-h-0 min-w-0 self-end overflow-y-auto rounded-xl shadow-lg"
+      >
+        {settingsOpen && (
+          <KeyboardOptions preferences={preferences} variant="rapid" />
+        )}
+      </div>
+    </section>
+  );
+}
+
+function RapidSummary({ rapid }: { rapid: RapidState }) {
+  const accuracy = getAccuracy(rapid.matched, rapid.attempts);
+  const stackSize = rapid.pairs.length;
+  const stats = [
+    { label: "Pairs identified", value: `${rapid.matched} of ${stackSize}` },
+    {
+      label: "Accuracy",
+      value: `${accuracy}%`,
+      detail: `${rapid.matched} correct out of ${rapid.attempts} answers`,
+    },
+    { label: "Stack size", value: `${stackSize} words` },
+  ];
+
+  return (
+    <GameSummaryPanel
+      subtitle={`${rapid.difficulty.label} · English and ${rapid.course.label}`}
+      stats={stats}
+    />
+  );
+}
+
 export default function CardMatcherPage() {
   const { active } = useLearningLanguages();
   return <CardMatcherSession key={active.code} course={active} />;
@@ -1977,6 +2498,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
   const [stackId, setStackId] = useState("");
   const [round, dispatch] = useReducer(roundReducer, null);
   const [cloud, dispatchCloud] = useReducer(cloudReducer, null);
+  const [rapid, dispatchRapid] = useReducer(rapidReducer, null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [refillGemsOpen, setRefillGemsOpen] = useState(false);
   const [pendingQuit, setPendingQuit] = useState<{
@@ -1990,12 +2512,20 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
     () => dispatchCloud({ type: "resolve" }),
     [],
   );
+  /** Clear the Rapid mismatch feedback and reveal the next pair. */
+  const resolveRapid = useCallback(
+    () => dispatchRapid({ type: "resolve" }),
+    [],
+  );
   const phase = round?.phase ?? "ready";
   const cloudPlaying = cloud?.phase === "playing";
+  const rapidPlaying = rapid?.phase === "playing";
   const unfinished =
-    cloud !== null
-      ? cloudPlaying
-      : phase === "playing" || phase === "roundComplete";
+    rapid !== null
+      ? rapidPlaying
+      : cloud !== null
+        ? cloudPlaying
+        : phase === "playing" || phase === "roundComplete";
   const penaltyApplies =
     !masterUser.isPremium &&
     (session?.status === "in-progress" || session?.status === "round-complete");
@@ -2013,14 +2543,14 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
       ? courseData?.mainStack
       : availableStacks.find(({ id }) => id === stackId);
   const selectedPairs =
-    !round && !cloud && selectedStack
+    !round && !cloud && !rapid && selectedStack
       ? resolveStack({
           bank: getLocalWordBank(course.language),
           stack: selectedStack,
         })
       : undefined;
   const requiredPairs =
-    gameMode === "cloud-matcher" ? cloudMinimumPairs : difficulty.rows;
+    gameMode === "card-matcher" ? difficulty.rows : cloudMinimumPairs;
   const canBegin =
     canPlay &&
     selectedPairs !== undefined &&
@@ -2098,6 +2628,18 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
       dispatchCloud({
         type: "start",
         cloud: createCloudRound(difficulty, course, selectedPairs),
+      });
+      return;
+    }
+    if (gameMode === "rapid-matcher") {
+      prepareGame({
+        mode: "rapid-matcher",
+        difficulty: difficulty.id,
+        courseId: course.code,
+      });
+      dispatchRapid({
+        type: "start",
+        rapid: createRapidRound(difficulty, course, selectedPairs),
       });
       return;
     }
@@ -2188,12 +2730,42 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
     boardRef.current?.focus({ preventScroll: true });
   }
 
+  function answerRapid(answer: "yes" | "no") {
+    if (!rapid || !canPlay || rapid.paused || rapid.feedback) return;
+    const action: RapidAction = { type: "answer", answer };
+    const updated = rapidReducer(rapid, action);
+    if (!updated || updated === rapid) return;
+    recordTouch();
+    if (updated.attempts > rapid.attempts && updated.matched === rapid.matched)
+      recordMistake();
+    if (updated.phase === "complete") setStatus("completed");
+    dispatchRapid(action);
+  }
+
+  function restartRapid() {
+    if (!rapid || !canPlay) return;
+
+    if (rapidPlaying) recordRestart();
+    prepareGame({
+      mode: "rapid-matcher",
+      difficulty: rapid.difficulty.id,
+      courseId: rapid.course.code,
+    });
+    setSettingsOpen(false);
+    dispatchRapid({
+      type: "start",
+      rapid: createRapidRound(rapid.difficulty, rapid.course, rapid.pairs),
+    });
+    boardRef.current?.focus({ preventScroll: true });
+  }
+
   function exitRound() {
     if (unfinished) quitGame();
     setSettingsOpen(false);
     setRefillGemsOpen(false);
     dispatch({ type: "reset" });
     dispatchCloud({ type: "reset" });
+    dispatchRapid({ type: "reset" });
     setDifficulty(difficulties[0]);
   }
 
@@ -2226,6 +2798,18 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
       canPlay={canPlay}
       onTogglePause={() => dispatchCloud({ type: "togglePause" })}
       onRestart={() => requestQuit(restartCloud, true)}
+      onExit={() => requestQuit(exitRound)}
+    />
+  ) : rapid ? (
+    <CloudActions
+      phase={rapid.phase}
+      paused={rapid.paused}
+      canPlay={canPlay}
+      settingsId={settingsId}
+      settingsOpen={settingsOpen}
+      onToggleSettings={() => setSettingsOpen((open) => !open)}
+      onTogglePause={() => dispatchRapid({ type: "togglePause" })}
+      onRestart={() => requestQuit(restartRapid, true)}
       onExit={() => requestQuit(exitRound)}
     />
   ) : (
@@ -2309,6 +2893,17 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
               onPick={pickCloud}
               resolve={resolveCloud}
               mobileActions={controls}
+            />
+          ) : rapid ? (
+            <RapidMatchGame
+              rapid={rapid}
+              blocked={depleted}
+              boardRef={boardRef}
+              onAnswer={answerRapid}
+              resolve={resolveRapid}
+              mobileActions={controls}
+              settingsId={settingsId}
+              settingsOpen={settingsOpen}
             />
           ) : (
             <MatchSetup

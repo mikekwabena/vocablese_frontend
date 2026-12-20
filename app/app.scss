@@ -227,6 +227,24 @@ $training-stone-crops:
   }
 }
 
+/* Rapid progress marker that follows the fill tip. */
+.match-progress-marker {
+  position: absolute;
+  top: 0;
+  left: var(--match-progress-marker, 0%);
+  display: grid;
+  justify-items: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: left 300ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match-progress-marker {
+    transition: none;
+  }
+}
+
 /* Clue cloud background area with a flexing ring around its text core. */
 .cloud-matcher-clue {
   position: relative;

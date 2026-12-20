@@ -108,12 +108,23 @@ export const CARD_MATCHER_MISMATCH = {
   ],
 };
 
+/** Rapid Matcher keyboard shortcuts for the Yes and No answers. */
+export const CARD_MATCHER_RAPID_KEYS = { yes: "j", no: "f" } as const;
+
+/** Rapid Matcher word count per difficulty. */
+export const CARD_MATCHER_RAPID_STACK_SIZES = {
+  easy: 20,
+  normal: 40,
+  hard: 100,
+} as const;
+
 /** Browser storage and default position shortcuts for Card Matcher. */
 export const CARD_MATCHER_PREFERENCE_KEY = "vocablese:card-matcher-controls";
 export const CARD_MATCHER_DEFAULT_PREFERENCES = {
   enabled: true,
   showHints: false,
   keys: ["q", "w", "e", "a", "s", "d", "u", "i", "o", "j", "k", "l"],
+  rapidKeys: CARD_MATCHER_RAPID_KEYS,
 };
 
 export type CardMatcherPhase =
@@ -124,23 +135,23 @@ export const CARD_MATCHER_GAME_MODES = [
   {
     id: "card-matcher",
     label: "Classic",
-    title: "Card Matcher",
+    title: "Classic",
     image: "/images/sections/matcher/card-matcher.png",
     available: true,
   },
   {
     id: "cloud-matcher",
     label: "Cloud",
-    title: "Cloud Matcher",
+    title: "Cloud",
     image: "/images/sections/matcher/cloud-matcher.png",
     available: true,
   },
   {
     id: "rapid-matcher",
     label: "Rapid",
-    title: "Rapid Matcher",
+    title: "Rapid",
     image: "/images/sections/matcher/rapid-matcher.png",
-    available: false,
+    available: true,
   },
 ] as const;
 
