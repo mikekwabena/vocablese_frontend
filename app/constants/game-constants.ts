@@ -118,9 +118,8 @@ export const CARD_MATCHER_RAPID_STACK_SIZES = {
   hard: 100,
 } as const;
 
-/** Words drawn into one game from the selected stack and its new/weak split. */
+/** Latest words drawn into one game from the selected stack. */
 export const CARD_MATCHER_GAME_WORDS = 100;
-export const CARD_MATCHER_NEW_WORD_SHARE = 0.8;
 
 /** Browser storage and default position shortcuts for Card Matcher. */
 export const CARD_MATCHER_PREFERENCE_KEY = "vocablese:card-matcher-controls";

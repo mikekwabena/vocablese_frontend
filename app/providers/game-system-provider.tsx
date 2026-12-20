@@ -3,7 +3,6 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import {
   CARD_MATCHER_GAME_WORDS,
-  CARD_MATCHER_NEW_WORD_SHARE,
   GAME_STRIKES_PER_LIFE,
 } from "@/app/constants/game-constants";
 import type {
@@ -41,26 +40,14 @@ function shuffleEntries<T>(entries: readonly T[]): T[] {
 }
 
 /**
- * Pick the most relevant words for one game from a stack without changing it.
- * New words are the latest additions at the end of the stack. The rest of the
- * selection holds weak words from the start of the stack, the oldest words,
- * which stand in for the lowest-accuracy words until those are tracked. The
- * returned copy is shuffled so the order of the game is never the same.
+ * Pick the words for one game from a stack without changing it. The stack is
+ * ordered oldest to newest, so the latest words sit at the end of the list.
+ * Weak-word ranking arrives with performance tracking; until then the game
+ * uses the latest words only. The returned copy is shuffled so the order of
+ * the game is never the same.
  */
 function selectGameWords(stack: WordStack): WordStackEntry[] {
-  const entries = stack.entries;
-  if (entries.length <= CARD_MATCHER_GAME_WORDS) {
-    return shuffleEntries(entries);
-  }
-
-  const newCount = Math.round(
-    CARD_MATCHER_GAME_WORDS * CARD_MATCHER_NEW_WORD_SHARE,
-  );
-  const weakCount = CARD_MATCHER_GAME_WORDS - newCount;
-  return shuffleEntries([
-    ...entries.slice(entries.length - newCount),
-    ...entries.slice(0, weakCount),
-  ]);
+  return shuffleEntries(stack.entries.slice(-CARD_MATCHER_GAME_WORDS));
 }
 
 const GameSystemContext = createContext<GameSystem | null>(null);
