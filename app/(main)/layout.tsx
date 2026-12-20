@@ -6,6 +6,10 @@ import {
   useMasterUser,
 } from "@/app/providers/master-user-provider";
 import { DEV_CONTROL_AMOUNTS } from "@/app/constants/modes-constants";
+import { getLocalWordBank } from "@/app/constants/game-constants";
+import { ENGLISH_ABBREVIATION } from "@/app/constants/languages-map";
+import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
+import type { WordStack } from "@/app/types/global.types";
 import { Button } from "@/components/ui/button";
 import { GameSystemProvider } from "@/app/providers/game-system-provider";
 import { LearningStatus } from "@/components/feed-wrapper";
@@ -21,6 +25,134 @@ import {
 type Props = {
   children: React.ReactNode;
 };
+
+type DevControls = NonNullable<
+  ReturnType<typeof useMasterUser>["devControls"]
+>;
+
+function capitalize(value: string) {
+  return `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
+}
+
+/** Resolve a stack's entries into English and translation rows for the viewer. */
+function getDevStackRows(stack: WordStack) {
+  const vocabulary = new Map(
+    getLocalWordBank(stack.languages[0]).map((word) => [word.wordId, word]),
+  );
+  const rows: { id: string; en: string; translation: string }[] = [];
+  for (const { wordId, meaningIds } of stack.entries) {
+    const word = vocabulary.get(wordId);
+    if (!word) continue;
+    for (const meaningId of meaningIds) {
+      const meaning = word.meanings.find(({ id }) => id === meaningId);
+      if (!meaning) continue;
+      rows.push({
+        id: `${wordId}-${meaningId}`,
+        en: meaning.en,
+        translation: meaning.translation,
+      });
+    }
+  }
+  return rows;
+}
+
+/** Development flyout: balance actions and a viewer for the loaded stack. */
+function DevControlWindow({ devControls }: { devControls: DevControls }) {
+  const { masterUser } = useMasterUser();
+  const { active } = useLearningLanguages();
+  const [stackId, setStackId] = useState("");
+  const course = masterUser.courses.find(
+    ({ courseId }) => courseId === active.code,
+  );
+  const stacks = course ? [course.mainStack, ...course.customStacks] : [];
+  const stack = stacks.find(({ id }) => id === stackId) ?? stacks[0];
+  const rows = stack ? getDevStackRows(stack) : [];
+
+  return (
+    <section
+      id="dev-control-window"
+      aria-label="Development controls"
+      className="fixed inset-y-0 right-0 left-0 z-40 overflow-y-auto border-l border-border bg-[color:var(--mode-surface)] p-4 shadow-lg sm:p-6 lg:left-[var(--app-sidebar-width)]"
+    >
+      <div className="mx-auto grid max-w-6xl gap-6 lg:h-full lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+        <div className="grid content-start gap-3">
+          <Button
+            variant="learningAction"
+            type="button"
+            className="h-auto min-h-14 justify-start text-left"
+            onClick={devControls.addCredits}
+          >
+            £{DEV_CONTROL_AMOUNTS.credits} credit
+          </Button>
+          <Button
+            variant="learningAction"
+            type="button"
+            className="h-auto min-h-14 justify-start text-left"
+            onClick={devControls.addGems}
+          >
+            {DEV_CONTROL_AMOUNTS.gems.toLocaleString("en-GB")} Gems
+          </Button>
+          <Button
+            variant="learningAction"
+            type="button"
+            className="h-auto min-h-14 justify-start text-left"
+            onClick={devControls.maxHearts}
+          >
+            Max Hearts
+          </Button>
+          <Button
+            variant="learningAction"
+            type="button"
+            className="h-auto min-h-14 justify-start text-left"
+            onClick={devControls.reset}
+          >
+            Reset State of App
+          </Button>
+        </div>
+
+        <div className="flex min-h-0 flex-col items-center gap-4 border-t border-[color:var(--mode-border)] pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+          <label htmlFor="dev-stack-select" className="sr-only">
+            Stack
+          </label>
+          <select
+            id="dev-stack-select"
+            value={stack?.id ?? ""}
+            onChange={(event) => setStackId(event.target.value)}
+            className="h-14 w-full max-w-xl rounded-2xl border-2 border-[color:var(--mode-action)] bg-card px-4 text-center text-lg font-extrabold text-[color:var(--mode-action)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {stacks.length === 0 && <option value="">No stacks</option>}
+            {stacks.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+
+          <div className="flex min-h-0 w-full max-w-xl flex-1 flex-col rounded-2xl border-2 border-[color:var(--mode-action)] bg-card p-4">
+            <div className="grid grid-cols-2 gap-4 border-b-2 border-[color:var(--mode-action)] pb-2 text-base font-extrabold">
+              <span>{capitalize(ENGLISH_ABBREVIATION)}</span>
+              <span>{capitalize(active.abbreviation)}</span>
+            </div>
+            <ul
+              aria-label="Loaded stack words"
+              className="scrollbar-hide mt-2 min-h-0 flex-1 overflow-y-auto"
+            >
+              {rows.map((row) => (
+                <li
+                  key={row.id}
+                  className="grid grid-cols-2 gap-4 px-1 py-2 text-base font-semibold"
+                >
+                  <span className="wrap-anywhere">{row.en}</span>
+                  <span className="wrap-anywhere">{row.translation}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 const MainLayoutContent = ({ children }: Props) => {
   const { title, actions } = usePageTitle();
@@ -61,54 +193,7 @@ const MainLayoutContent = ({ children }: Props) => {
         </div>
       </main>
       {devControls && devOpen && (
-        <section
-          id="dev-control-window"
-          aria-label="Development controls"
-          className="fixed inset-x-0 bottom-0 z-40 flex min-h-[28dvh] items-end border-t border-border bg-card/95 p-4 shadow-lg sm:p-6 lg:left-[var(--app-sidebar-width)]"
-        >
-          <div className="grid w-full max-w-5xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <Button
-              variant="learningAction"
-              type="button"
-              className="h-auto min-h-12 text-center"
-              onClick={devControls.reset}
-            >
-              Reset State of App
-            </Button>
-            <Button
-              variant="learningAction"
-              type="button"
-              className="h-auto min-h-12"
-              onClick={devControls.maxHearts}
-            >
-              Max Hearts
-            </Button>
-            <Button
-              variant="learningAction"
-              type="button"
-              className="h-auto min-h-12"
-              onClick={devControls.addGems}
-            >
-              {DEV_CONTROL_AMOUNTS.gems.toLocaleString("en-GB")} Gems
-            </Button>
-            <Button
-              variant="learningAction"
-              type="button"
-              className="h-auto min-h-12"
-              onClick={devControls.addCredits}
-            >
-              £{DEV_CONTROL_AMOUNTS.credits} credit
-            </Button>
-            <Button
-              variant="learningAction"
-              type="button"
-              className="h-auto min-h-12 text-center"
-              onClick={devControls.clearBalances}
-            >
-              Clear
-            </Button>
-          </div>
-        </section>
+        <DevControlWindow devControls={devControls} />
       )}
     </div>
   );
