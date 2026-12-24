@@ -14,7 +14,9 @@ import {
   getShopOrderDetails,
   SHOP_PATH,
   SHOP_CREDIT_BUNDLES,
-  SHOP_PRO_PLANS,
+  SHOP_SUBSCRIPTIONS,
+  SHOP_SUBSCRIPTION_CREDIT_DISCOUNT_PENCE,
+  type ShopSubscription,
   type ShopOrder,
   type ShopPaymentMethod,
 } from "@/app/constants/modes-constants";
@@ -30,31 +32,35 @@ type CheckoutStep = "choose" | "order" | "funds";
 
 /** Present the approved checkout layout using the authenticated simulated payment methods. */
 function CheckoutContent({
-  isProOrder,
+  subscriptionKind,
   gemQuantity,
   returnPath,
 }: {
-  isProOrder: boolean;
+  subscriptionKind: ShopSubscription | null;
   gemQuantity: string | null;
   returnPath: string;
 }) {
   const router = useRouter();
   const { masterUser, shopTransaction, purchaseCredits, purchaseShopOrder } =
     useMasterUser();
-  const [plan, setPlan] = useState<keyof typeof SHOP_PRO_PLANS>("monthly");
+  const subscription = subscriptionKind
+    ? SHOP_SUBSCRIPTIONS[subscriptionKind]
+    : null;
+  const [plan, setPlan] =
+    useState<keyof typeof SHOP_SUBSCRIPTIONS.pro.plans>("monthly");
   const [step, setStep] = useState<CheckoutStep>(
-    isProOrder ? "choose" : gemQuantity !== null ? "order" : "funds",
+    subscription ? "choose" : gemQuantity !== null ? "order" : "funds",
   );
   const [quantity, setQuantity] = useState<number>(SHOP_CREDIT_BUNDLES[0]);
   const [method, setMethod] = useState<ShopPaymentMethod>("cash");
   const [pending, setPending] = useState<number | null>(null);
 
-  const order: ShopOrder | null = isProOrder
-    ? { kind: "pro", plan }
+  const order: ShopOrder | null = subscriptionKind
+    ? { kind: subscriptionKind, plan }
     : gemQuantity !== null
       ? { kind: "gems", gems: Number(gemQuantity) }
       : null;
-  const details = order ? getShopOrderDetails(order) : null;
+  const details = order ? getShopOrderDetails(order, method) : null;
   const receipt =
     pending !== null && shopTransaction?.id === pending
       ? shopTransaction
@@ -62,11 +68,19 @@ function CheckoutContent({
   const returning = receipt?.success;
   const busy = (pending !== null && !receipt) || Boolean(returning);
   const balance = masterUser.credits.balanceMinor;
-  const cost = details?.pricePence ?? 0;
+  const cost = details?.totalPence ?? 0;
+  const savings = details ? details.pricePence - cost : 0;
+  const orderTotal =
+    method === "credits"
+      ? formatCredits(cost)
+      : formatCurrencyMinorUnits(cost, "gbp");
   const remaining = Math.max(0, balance - cost);
   const usingCredits = method === "credits";
   const sufficient = !usingCredits || balance >= cost;
-  const alreadyPro = isProOrder && masterUser.isPremium;
+  const alreadySubscribed =
+    subscriptionKind === "pro"
+      ? masterUser.isPremium
+      : subscriptionKind === "pathways" && masterUser.hasPathways;
 
   useEffect(() => {
     if (returning) router.replace(returnPath);
@@ -79,7 +93,7 @@ function CheckoutContent({
   }
 
   function confirmPurchase() {
-    if (!order || !details || !sufficient || busy || alreadyPro) return;
+    if (!order || !details || !sufficient || busy || alreadySubscribed) return;
     setStep("order");
     setPending(purchaseShopOrder(order, method));
   }
@@ -102,15 +116,13 @@ function CheckoutContent({
           <h1 className="text-3xl font-black sm:text-4xl">
             {details?.title ?? "Buy Vocablese Credits"}
           </h1>
-          {step === "choose" ? (
-            <p className="text-xl font-bold">
-              Unlimited hearts and Premium Word Groups
-            </p>
+          {step === "choose" && subscription ? (
+            <p className="text-xl font-bold">{subscription.benefit}</p>
           ) : details ? (
             <>
               <p className="text-xl font-bold">{details.description}</p>
               <p className="text-3xl font-black tabular-nums">
-                {formatCurrencyMinorUnits(details.pricePence, "gbp")}
+                {orderTotal}
                 {details.period && (
                   <span className="text-lg"> / {details.period}</span>
                 )}
@@ -127,7 +139,7 @@ function CheckoutContent({
           className="grid h-32 place-items-center sm:h-48"
           aria-hidden="true"
         >
-          {isProOrder ? (
+          {subscription ? (
             <Heart className="size-32 fill-amber-400 text-amber-500 sm:size-40" />
           ) : order ? (
             <Image
@@ -144,20 +156,33 @@ function CheckoutContent({
       </Card>
 
       <Card className="min-w-0 gap-6 rounded-2xl border border-[color:var(--mode-border)] p-6 ring-0 sm:p-8">
-        {step === "choose" && (
+        {step === "choose" && subscription && (
           <>
             <h2 className="text-3xl font-black">Choose your plan</h2>
-            <fieldset className="grid gap-3" aria-label="Pro plan">
-              {Object.entries(SHOP_PRO_PLANS).map(([key, option]) => (
+            <p className="font-bold text-muted-foreground">
+              Save{" "}
+              {formatCurrencyMinorUnits(
+                SHOP_SUBSCRIPTION_CREDIT_DISCOUNT_PENCE,
+                "gbp",
+              )}{" "}
+              when you pay with credits.
+            </p>
+            <fieldset
+              className="grid gap-3"
+              aria-label={`${subscription.name} plan`}
+            >
+              {Object.entries(subscription.plans).map(([key, option]) => (
                 <label
                   key={key}
                   className="flex cursor-pointer flex-wrap items-center gap-3 rounded-xl border border-border bg-background p-4 font-bold has-checked:border-[color:var(--mode-action)] has-checked:bg-accent"
                 >
                   <input
                     type="radio"
-                    name="pro-plan"
+                    name="subscription-plan"
                     checked={plan === key}
-                    onChange={() => setPlan(key as keyof typeof SHOP_PRO_PLANS)}
+                    onChange={() =>
+                      setPlan(key as keyof typeof subscription.plans)
+                    }
                     className="size-5 shrink-0 accent-[var(--mode-action)]"
                   />
                   <span className="flex-1">{option.label}</span>
@@ -191,8 +216,22 @@ function CheckoutContent({
             <dl className="grid gap-3 font-bold">
               <div className="flex justify-between gap-2 rounded-xl bg-accent p-3">
                 <dt>Order total</dt>
-                <dd className="tabular-nums">
-                  {formatCurrencyMinorUnits(cost, "gbp")}
+                <dd
+                  aria-live="polite"
+                  className="flex flex-wrap items-baseline justify-end gap-x-2 text-right tabular-nums"
+                >
+                  {savings > 0 && details && (
+                    <s className="text-muted-foreground">
+                      <span className="sr-only">Original price </span>
+                      {formatCurrencyMinorUnits(details.pricePence, "gbp")}
+                    </s>
+                  )}
+                  <span>{orderTotal}</span>
+                  {savings > 0 && (
+                    <span className="basis-full text-sm text-muted-foreground">
+                      Save {formatCurrencyMinorUnits(savings, "gbp")}
+                    </span>
+                  )}
                 </dd>
               </div>
               {usingCredits && (
@@ -208,8 +247,8 @@ function CheckoutContent({
               role="status"
               className="text-center font-bold text-muted-foreground"
             >
-              {alreadyPro
-                ? "Pro already active"
+              {alreadySubscribed
+                ? `${subscription?.name} already active`
                 : !sufficient
                   ? "Insufficient credits. Buy credits from Profile or Shop, or pay in GBP."
                   : ""}
@@ -218,12 +257,12 @@ function CheckoutContent({
               type="button"
               variant="learningAction"
               size="lg"
-              disabled={busy || alreadyPro || !sufficient}
+              disabled={busy || alreadySubscribed || !sufficient}
               onClick={confirmPurchase}
             >
               Confirm purchase
             </Button>
-            {isProOrder && (
+            {subscription && (
               <button
                 type="button"
                 className="self-center font-bold text-[color:var(--mode-action)] underline"
@@ -272,10 +311,11 @@ function CheckoutContent({
 
 function CheckoutRoute() {
   const parameters = useSearchParams();
+  const order = parameters.get("order");
   return (
     <CheckoutContent
       key={parameters.toString()}
-      isProOrder={parameters.get("order") === "pro"}
+      subscriptionKind={order === "pro" || order === "pathways" ? order : null}
       gemQuantity={parameters.get("gems")}
       returnPath={
         parameters.get("returnTo") === "profile" ? "/profile" : SHOP_PATH

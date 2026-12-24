@@ -97,36 +97,20 @@ function DashboardInteractionCards() {
               </span>
             )}
             <h2 className={styles.cardTitle}>{mode.label}</h2>
-            {island.slug === "community" ? (
-              <Button
-                type="button"
-                variant="learningAction"
-                size="sm"
-                disabled
-                className={styles.cardAction}
+            <Button
+              asChild
+              variant="learningAction"
+              size="sm"
+              className={styles.cardAction}
+            >
+              <SectionLink
+                href={mode.href}
+                aria-label={`${mode.label}: ${mode.buttonLabel}`}
               >
                 {mode.buttonLabel}
                 <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
-              </Button>
-            ) : (
-              <Button
-                asChild
-                variant="learningAction"
-                size="sm"
-                className={styles.cardAction}
-              >
-                <SectionLink
-                  href={mode.href}
-                  aria-label={`${mode.label}: ${mode.buttonLabel}`}
-                >
-                  {mode.buttonLabel}
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="size-4 shrink-0"
-                  />
-                </SectionLink>
-              </Button>
-            )}
+              </SectionLink>
+            </Button>
           </div>
         )}
       </div>

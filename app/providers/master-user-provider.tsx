@@ -405,10 +405,14 @@ function MasterUserSession({
   ) {
     const now = Date.now();
     return runShopTransaction((current) => {
-      const details = getShopOrderDetails(order);
-      if (!details || (order.kind === "pro" && current.isPremium)) return null;
-      const cost = details.pricePence;
-      if (method !== "cash" && method !== "credits") return null;
+      const details = getShopOrderDetails(order, method);
+      if (
+        !details ||
+        (order.kind === "pro" && current.isPremium) ||
+        (order.kind === "pathways" && current.hasPathways)
+      )
+        return null;
+      const cost = details.totalPence;
       if (method === "credits" && current.credits.balanceMinor < cost)
         return null;
       const gems = current.gems + (order.kind === "gems" ? order.gems : 0);
@@ -426,6 +430,7 @@ function MasterUserSession({
             : current.credits,
         gems,
         isPremium: current.isPremium || order.kind === "pro",
+        hasPathways: current.hasPathways || order.kind === "pathways",
         proExpiresAt:
           order.kind === "pro" ? expiry.getTime() : current.proExpiresAt,
         nextHeartAt: order.kind === "pro" ? null : current.nextHeartAt,

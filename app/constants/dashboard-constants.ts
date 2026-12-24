@@ -153,8 +153,10 @@ export function dashboardIslandPath(
   island: (typeof DASHBOARD_ISLANDS)[number],
   version: string,
 ) {
+  const asset = `${root}/03_Floating_Islands/${island.folder}/v4.2-003-${island.id}`;
+  if (island.slug === "community") return `${asset}_v${version || "0"}.1.png`;
   const suffix = version ? `_v${version}` : `-${island.slug}`;
-  return `${root}/03_Floating_Islands/${island.folder}/v4.2-003-${island.id}${suffix}.png`;
+  return `${asset}${suffix}.png`;
 }
 
 /** Loop export dimensions for each foreground cloud revision suffix. */
@@ -215,6 +217,10 @@ export const DASHBOARD_PAGE_BACKGROUND_PAGES: readonly {
   { key: "wordStacker", label: "Word Stacker" },
 ];
 
+/** Sections that share the Dashboard page background by default. */
+export const DASHBOARD_PAGE_BACKGROUND_DEFAULTS: readonly DashboardPageBackgroundPage[] =
+  ["cardMatcher", "wordStacker"];
+
 /** Default terrain, page background and foreground opacity for each colour theme. */
 export const DASHBOARD_THEME_ARTWORK: Record<
   DashboardSceneTheme,
@@ -265,7 +271,10 @@ export function createDashboardSceneDefaults(
       version: artwork.pageBackground,
       overlayOpacity: 0.75,
       pages: Object.fromEntries(
-        DASHBOARD_PAGE_BACKGROUND_PAGES.map(({ key }) => [key, false]),
+        DASHBOARD_PAGE_BACKGROUND_PAGES.map(({ key }) => [
+          key,
+          DASHBOARD_PAGE_BACKGROUND_DEFAULTS.includes(key),
+        ]),
       ) as Record<DashboardPageBackgroundPage, boolean>,
     },
   };

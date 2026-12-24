@@ -75,6 +75,7 @@ type SidebarItemProps = {
   icon?: keyof typeof icons;
   iconSrc?: string;
   collapsed?: boolean;
+  disabled?: boolean;
 };
 
 export const SidebarItem = ({
@@ -83,6 +84,7 @@ export const SidebarItem = ({
   icon,
   iconSrc,
   collapsed = false,
+  disabled = false,
 }: SidebarItemProps) => {
   const pathname = usePathname();
 
@@ -90,6 +92,27 @@ export const SidebarItem = ({
     pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
   const Icon = icon ? icons[icon] : null;
+
+  const content = (
+    <>
+      {Icon ? (
+        <Icon
+          className={STYLING_CLASSES.sidebarIcon}
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+      ) : iconSrc ? (
+        <Image
+          src={iconSrc}
+          alt=""
+          className={STYLING_CLASSES.sidebarIcon}
+          height={39}
+          width={39}
+        />
+      ) : null}
+      <span className={collapsed ? "sr-only" : undefined}>{label}</span>
+    </>
+  );
 
   return (
     <Button
@@ -103,31 +126,21 @@ export const SidebarItem = ({
           : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
         collapsed && "justify-center gap-0 px-0 has-[>svg]:px-0",
       )}
-      asChild
+      asChild={!disabled}
+      disabled={disabled}
+      type={disabled ? "button" : undefined}
     >
-      <SectionLink
-        href={href}
-        aria-current={active ? "page" : undefined}
-        title={collapsed ? label : undefined}
-      >
-        {Icon ? (
-          <Icon
-            className={STYLING_CLASSES.sidebarIcon}
-            strokeWidth={2}
-            aria-hidden="true"
-          />
-        ) : iconSrc ? (
-          <Image
-            src={iconSrc}
-            alt=""
-            className={STYLING_CLASSES.sidebarIcon}
-            height={39}
-            width={39}
-          />
-        ) : null}
-
-        <span className={collapsed ? "sr-only" : undefined}>{label}</span>
-      </SectionLink>
+      {disabled ? (
+        content
+      ) : (
+        <SectionLink
+          href={href}
+          aria-current={active ? "page" : undefined}
+          title={collapsed ? label : undefined}
+        >
+          {content}
+        </SectionLink>
+      )}
     </Button>
   );
 };

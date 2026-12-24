@@ -1,7 +1,9 @@
 import {
   DASHBOARD_PATH,
   SIDEBAR_NAVIGATION_ITEMS,
+  VOCA_PATH,
 } from "@/app/constants/modes-constants";
+import { useMasterUser } from "@/app/providers/master-user-provider";
 import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import { cn } from "@/lib/utils";
 import { CircleArrowLeft, CircleArrowRight, CodeXml } from "lucide-react";
@@ -29,6 +31,7 @@ export const Sidebar = ({
   onToggle,
   devToggle,
 }: Props) => {
+  const { masterUser } = useMasterUser();
   const toggleLabel = collapsed ? "Expand menu" : "Collapse menu";
   const ToggleIcon = collapsed ? CircleArrowRight : CircleArrowLeft;
 
@@ -44,7 +47,7 @@ export const Sidebar = ({
         href={DASHBOARD_PATH}
         aria-label="Vocablese dashboard"
         className={cn(
-          "flex shrink-0 items-center pt-8 pb-7",
+          "flex h-25 shrink-0 items-center pt-8 pb-7",
           collapsed ? "justify-center" : "pl-4",
         )}
       >
@@ -60,9 +63,9 @@ export const Sidebar = ({
           <Image
             src="/images/logo/v2/vocablese-text-only.png"
             width={200}
-            height={40}
+            height={67}
             alt=""
-            className="dark:brightness-0 dark:invert"
+            className="h-auto dark:brightness-0 dark:invert"
           />
         )}
       </SectionLink>
@@ -72,7 +75,12 @@ export const Sidebar = ({
         className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-1"
       >
         {SIDEBAR_NAVIGATION_ITEMS.map((item) => (
-          <SidebarItem key={item.href} {...item} collapsed={collapsed} />
+          <SidebarItem
+            key={item.href}
+            {...item}
+            collapsed={collapsed}
+            disabled={item.href === VOCA_PATH && !masterUser.hasPathways}
+          />
         ))}
       </nav>
       <div className="shrink-0 py-4">

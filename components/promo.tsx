@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  PATHWAYS_CHECKOUT_PATH,
   PREMIUM_PROMOTIONS,
   PROFILE_CREDITS_PATH,
   PRO_CHECKOUT_PATH,
@@ -9,8 +10,10 @@ import {
   SHOP_CREDIT_BUNDLES,
   SHOP_PATH,
   SHOP_PATHWAYS_BANNER,
+  SHOP_PATHWAYS_PLANS,
   SHOP_PRO_FEATURES,
   SHOP_PRO_PLANS,
+  VOCA_COACH_PATH,
   type ShopPaymentMethod,
 } from "@/app/constants/modes-constants";
 import {
@@ -19,7 +22,14 @@ import {
 } from "@/app/constants/game-constants";
 import { useMasterUser } from "@/app/providers/master-user-provider";
 import { cn } from "@/lib/utils";
-import { ArrowRight, Gem, Heart, Infinity, Wallet } from "lucide-react";
+import {
+  ArrowRight,
+  Gem,
+  Heart,
+  Infinity,
+  Sparkle,
+  Wallet,
+} from "lucide-react";
 import Image from "next/image";
 import { Dialog } from "radix-ui";
 import { useEffect, useId, useRef, useState } from "react";
@@ -132,8 +142,14 @@ export function CreditsBalanceCard({
   );
 }
 
-/** Advertise Pathways using the Shop's gold banner. */
+const pathwaysButtonClass =
+  "mt-2 h-auto min-h-12 w-full max-w-lg rounded-full border-2 px-4 py-3 text-center text-[clamp(0.875rem,2.7cqw,1.5rem)] font-black uppercase";
+
+/** Advertise Pathways or provide access to Voca for active subscribers. */
 export function ShopPathwaysBanner() {
+  const { masterUser } = useMasterUser();
+  const canUpgrade =
+    process.env.NODE_ENV !== "production" && !masterUser.hasPathways;
   const { badge, title, benefit, action, background, mascot } =
     SHOP_PATHWAYS_BANNER;
 
@@ -158,15 +174,58 @@ export function ShopPathwaysBanner() {
             {benefit.introduction} <strong>{benefit.vocabulary}</strong>{" "}
             {benefit.connector} <strong>{benefit.duration}</strong>
           </p>
-          <Button
-            type="button"
-            variant="amber"
-            size="lg"
-            disabled
-            className="mt-2 h-auto min-h-12 w-full max-w-lg rounded-full border-2 border-amber-200 bg-linear-to-b from-amber-100 via-amber-400 to-amber-600 px-4 py-3 text-center text-[clamp(0.875rem,2.7cqw,1.5rem)] font-black text-[#171019] uppercase shadow-[0_4px_0_#a76c15] disabled:hover:translate-y-0"
-          >
-            {action}
-          </Button>
+          <p className="font-bold text-amber-100">
+            {Object.values(SHOP_PATHWAYS_PLANS)
+              .map(
+                ({ pricePence, period }) =>
+                  `${formatCurrencyMinorUnits(pricePence, "gbp")}/${period}`,
+              )
+              .join(" · ")}
+          </p>
+          {masterUser.hasPathways ? (
+            <Button
+              asChild
+              variant="ghost"
+              size="lg"
+              className={cn(
+                pathwaysButtonClass,
+                "relative border-emerald-400 bg-emerald-950 bg-linear-to-b from-[#012e21] via-[#078364] to-[#013125] text-white hover:border-emerald-200 hover:bg-emerald-950 focus-visible:outline-emerald-300 active:translate-y-0 active:shadow-none",
+              )}
+            >
+              <SectionLink href={VOCA_COACH_PATH}>
+                Pathways
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 fill-emerald-100 text-emerald-100"
+                >
+                  <Sparkle className="absolute -top-3 right-2 size-7 fill-current drop-shadow-[0_0_6px_#34d399]" />
+                  <Sparkle className="absolute bottom-2 left-0 size-2.5 fill-current drop-shadow-[0_0_3px_#34d399]" />
+                  <Sparkle className="absolute -bottom-1 left-2 size-2 fill-current drop-shadow-[0_0_3px_#34d399]" />
+                  <Sparkle className="absolute bottom-1 left-4 size-2.5 fill-current drop-shadow-[0_0_3px_#34d399]" />
+                </span>
+              </SectionLink>
+            </Button>
+          ) : (
+            <Button
+              type={canUpgrade ? undefined : "button"}
+              variant="amber"
+              size="lg"
+              asChild={canUpgrade}
+              disabled={!canUpgrade}
+              className={cn(
+                pathwaysButtonClass,
+                "border-amber-200 bg-linear-to-b from-amber-100 via-amber-400 to-amber-600 text-[#171019] shadow-[0_4px_0_#a76c15] disabled:hover:translate-y-0",
+              )}
+            >
+              {canUpgrade ? (
+                <SectionLink href={PATHWAYS_CHECKOUT_PATH}>
+                  {action}
+                </SectionLink>
+              ) : (
+                action
+              )}
+            </Button>
+          )}
         </div>
         <Image
           src={mascot}

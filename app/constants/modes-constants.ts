@@ -17,9 +17,13 @@ import type { ModeItemProps } from "../types/global.types";
 export const DASHBOARD_PATH = "/dashboard";
 export const LEADERS_PATH = "/leaders";
 export const JOURNEY_PATH = "/journey";
+export const COMMUNITY_PATH = "/community";
+export const VOCA_PATH = "/voca";
+export const VOCA_COACH_PATH = `${VOCA_PATH}?view=coach`;
 export const SHOP_PATH = "/shop";
 export const STRIPE_PATH = "/stripe";
 export const PRO_CHECKOUT_PATH = `${STRIPE_PATH}?order=pro`;
+export const PATHWAYS_CHECKOUT_PATH = `${STRIPE_PATH}?order=pathways`;
 export const PROFILE_CREDITS_PATH = `${STRIPE_PATH}?returnTo=profile`;
 
 /** Primary navigation shared by the desktop sidebar and mobile drawer. */
@@ -50,6 +54,11 @@ export const SIDEBAR_NAVIGATION_ITEMS = [
     iconSrc: "/images/side-bar/leaderboards.png",
   },
   {
+    label: "Community",
+    href: COMMUNITY_PATH,
+    iconSrc: "/images/side-bar/community.png",
+  },
+  {
     label: "Profile",
     href: "/profile",
     iconSrc: "/images/side-bar/profile.png",
@@ -64,6 +73,11 @@ export const SIDEBAR_NAVIGATION_ITEMS = [
     href: "/dictionary",
     iconSrc: "/images/side-bar/dictionary.png",
   },
+  {
+    label: "Voca",
+    href: VOCA_PATH,
+    iconSrc: "/images/side-bar/Premium_focused_2.png",
+  },
 ] as const;
 
 /** Destination labels and artwork for the shared app loading screen. */
@@ -74,6 +88,7 @@ export const APP_LOADING_SCREEN = {
       SIDEBAR_NAVIGATION_ITEMS.map(({ href, label }) => [href, label]),
     ),
     [DASHBOARD_PATH]: "Dashboard",
+    [COMMUNITY_PATH]: "Community",
     "/dashboard_v1": "Dashboard v1",
     "/languages": "Languages",
     "/learn": "Learn",
@@ -167,6 +182,24 @@ export const SHOP_PRO_PLANS = {
     pricePence: 7999,
   },
 } as const;
+export const SHOP_PATHWAYS_PLANS = {
+  monthly: { ...SHOP_PRO_PLANS.monthly, pricePence: 999 },
+  annual: { ...SHOP_PRO_PLANS.annual, pricePence: 9999 },
+} as const;
+
+export const SHOP_SUBSCRIPTIONS = {
+  pro: {
+    name: "Pro",
+    benefit: "Unlimited hearts and Premium Word Groups",
+    plans: SHOP_PRO_PLANS,
+  },
+  pathways: {
+    name: "Pathways",
+    benefit: SHOP_PATHWAYS_BANNER.title,
+    plans: SHOP_PATHWAYS_PLANS,
+  },
+} as const;
+
 export const SHOP_HEART_REFILL = {
   regenerationCap: 5,
   fullLives: 10,
@@ -180,6 +213,8 @@ export const SHOP_HEART_REFILL = {
 export const HEART_ECONOMY_STORAGE_KEY = "vocablese:heart-economy";
 /** One credit costs £1; real currency conversion will be added later. */
 export const SHOP_CREDIT_BUNDLES = [5, 10, 25, 100] as const;
+/** Discount on Pro and Pathways plans paid from the credit balance. */
+export const SHOP_SUBSCRIPTION_CREDIT_DISCOUNT_PENCE = 99;
 /** Amounts granted by the development-only balance controls. */
 export const DEV_CONTROL_AMOUNTS = {
   gems: 1000,
@@ -208,18 +243,30 @@ export const SHOP_GEM_PACKS = [
 /** Resolve GBP-priced purchases from the catalogue rather than client-supplied prices. */
 export type ShopPaymentMethod = "cash" | "credits";
 
+export type ShopSubscription = keyof typeof SHOP_SUBSCRIPTIONS;
+
 export type ShopOrder =
-  | { kind: "pro"; plan: keyof typeof SHOP_PRO_PLANS }
+  | { kind: ShopSubscription; plan: keyof typeof SHOP_PRO_PLANS }
   | { kind: "gems"; gems: number };
 
-export function getShopOrderDetails(order: ShopOrder) {
-  if (order.kind === "pro") {
-    const plan = SHOP_PRO_PLANS[order.plan];
+export function getShopOrderDetails(
+  order: ShopOrder,
+  method: ShopPaymentMethod = "cash",
+) {
+  if (method !== "cash" && method !== "credits") return null;
+
+  if (order.kind !== "gems") {
+    const subscription = SHOP_SUBSCRIPTIONS[order.kind];
+    const plan = subscription.plans[order.plan];
     return (
       plan && {
-        title: "Get Pro",
+        title: `Get ${subscription.name}`,
         description: `${plan.label} plan`,
         pricePence: plan.pricePence,
+        totalPence:
+          method === "credits"
+            ? plan.pricePence - SHOP_SUBSCRIPTION_CREDIT_DISCOUNT_PENCE
+            : plan.pricePence,
         period: plan.period,
       }
     );
@@ -231,6 +278,7 @@ export function getShopOrderDetails(order: ShopOrder) {
       title: "Purchase Gems",
       description: `${new Intl.NumberFormat("en-GB").format(pack.gems)} Gems`,
       pricePence: pack.pricePence,
+      totalPence: pack.pricePence,
       period: null,
     }
   );
@@ -310,7 +358,7 @@ export const GAME_MODES = [
       "Join the community, and interact with us to help us learn together!.",
     imageSrc: "/images/card-matcher.png",
     buttonLabel: "Join today",
-    href: "/card-matcher",
+    href: COMMUNITY_PATH,
     tone: "violet",
   },
 ] satisfies ModeItemProps[];

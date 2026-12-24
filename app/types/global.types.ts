@@ -161,3 +161,70 @@ export type GameSession = {
     livesLost: number;
   };
 };
+
+/** Visual treatment of a placeholder post in the Community feed. */
+export type CommunityPostKind = "question" | "word" | "guild";
+
+/** One placeholder post in the Community feed. */
+export type CommunityPost = {
+  id: string;
+  kind: CommunityPostKind;
+  author: string;
+  /** Author initials, or empty for the guild shield avatar. */
+  initials: string;
+  badge?: string;
+  rep: number;
+  meta: string;
+  title: string;
+  body?: string;
+  gloss?: string;
+  audioDuration?: string;
+  status?: string;
+  actionLabel?: string;
+  tags: readonly string[];
+  comments: number;
+  votes: number;
+};
+
+/** One language group row in the Community sidebar. */
+export type CommunityLanguageGroup = {
+  id: string;
+  name: string;
+  members: number;
+};
+
+/** One guild league row in the Community sidebar. */
+export type CommunityLeagueMember = {
+  rank: number;
+  name: string;
+  initials: string;
+  rep: number;
+};
+
+/** Tutor mode selected on the Voca page. */
+export type VocaTutorMode = "explain" | "quiz" | "chat";
+
+/** Views selectable from the Voca settings rail. */
+export type VocaView = "coach" | "tutor";
+
+/** Stage state of one step in the My Coach learning pathway. */
+export type VocaPathwayState = "completed" | "current" | "next" | "upcoming";
+
+/** How much effort the tutor spends on each reply. */
+export type VocaThinkingLevel = "light" | "medium" | "high";
+
+/** One message in the placeholder Voca tutor conversation. */
+export type VocaMessage = {
+  id: string;
+  role: "user" | "tutor";
+  text: string;
+  /** Small uppercase heading on tutor replies, e.g. "Quick quiz · Greetings". */
+  title?: string;
+  /** Two-column gloss table shown inside a tutor reply. */
+  columns?: {
+    headings: readonly [string, string];
+    values: readonly [string, string];
+  };
+  note?: string;
+  actions?: readonly string[];
+};
