@@ -1,11 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   MasterUserGate,
   useMasterUser,
 } from "@/app/providers/master-user-provider";
-import { DEV_CONTROL_AMOUNTS } from "@/app/constants/modes-constants";
+import {
+  DEV_CONTROL_AMOUNTS,
+  DEV_WINDOW_OPACITY,
+} from "@/app/constants/modes-constants";
+import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import { getLocalWordBank } from "@/app/constants/game-constants";
 import { ENGLISH_ABBREVIATION } from "@/app/constants/languages-map";
 import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
@@ -15,6 +19,9 @@ import {
   GameSystemProvider,
   useGameSystem,
 } from "@/app/providers/game-system-provider";
+import { DashboardSceneProvider } from "@/app/providers/dashboard-scene-provider";
+import { DashboardSceneControls } from "@/components/dashboard/dashboard-scene-controls";
+import { DashboardPageBackgroundControls } from "@/components/dashboard/dashboard-page-background-controls";
 import { LearningStatus } from "@/components/feed-wrapper";
 import { MobileHeader } from "@/components/navigation/mobile-header";
 import { Sidebar } from "@/components/navigation/sidebar";
@@ -29,9 +36,7 @@ type Props = {
   children: React.ReactNode;
 };
 
-type DevControls = NonNullable<
-  ReturnType<typeof useMasterUser>["devControls"]
->;
+type DevControls = NonNullable<ReturnType<typeof useMasterUser>["devControls"]>;
 
 function capitalize(value: string) {
   return `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
@@ -63,13 +68,22 @@ function getDevStackRows(stack: WordStack) {
 function DevControlWindow({
   devControls,
   immersive,
+  devWindowOpacity,
+  onDevWindowOpacityChange,
+  topNavHidden,
+  onTopNavHiddenChange,
 }: {
   devControls: DevControls;
   immersive: boolean;
+  devWindowOpacity: number;
+  onDevWindowOpacityChange: (opacity: number) => void;
+  topNavHidden: boolean;
+  onTopNavHiddenChange: (hidden: boolean) => void;
 }) {
   const { masterUser } = useMasterUser();
   const { active } = useLearningLanguages();
   const [stackId, setStackId] = useState("");
+  const panelRef = useRef<HTMLElement>(null);
   const course = masterUser.courses.find(
     ({ courseId }) => courseId === active.code,
   );
@@ -77,14 +91,46 @@ function DevControlWindow({
   const stack = stacks.find(({ id }) => id === stackId) ?? stacks[0];
   const rows = stack ? getDevStackRows(stack) : [];
 
+  useEffect(() => {
+    panelRef.current?.style.setProperty(
+      "--dev-window-opacity",
+      `${devWindowOpacity}%`,
+    );
+  }, [devWindowOpacity]);
+
   return (
     <section
       id="dev-control-window"
+      ref={panelRef}
       aria-label="Development controls"
-      className={`fixed inset-y-0 right-0 left-0 z-40 overflow-y-auto border-l border-border bg-[color:var(--mode-surface)] p-4 shadow-lg sm:p-6 ${immersive ? "lg:left-0" : "lg:left-[var(--app-sidebar-width)]"}`}
+      className={`fixed inset-y-0 right-0 left-0 z-40 overflow-y-auto border-l border-border p-4 shadow-lg sm:p-6 ${STYLING_CLASSES.devWindowSurface} ${STYLING_CLASSES.devWindowTheme} ${immersive ? "lg:left-0" : "lg:left-[var(--app-sidebar-width)]"}`}
     >
       <div className="mx-auto grid max-w-6xl gap-6 lg:h-full lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
         <div className="grid content-start gap-3">
+          <section
+            aria-label="Dev window opacity"
+            className="grid gap-1 rounded-xl border border-[color:var(--mode-border)] bg-card p-3"
+          >
+            <label
+              htmlFor="dev-window-opacity"
+              className="flex items-center justify-between gap-2 text-sm font-bold"
+            >
+              Dev window opacity
+              <span className="tabular-nums">{devWindowOpacity}%</span>
+            </label>
+            <input
+              id="dev-window-opacity"
+              type="range"
+              min={DEV_WINDOW_OPACITY.min}
+              max={DEV_WINDOW_OPACITY.max}
+              step={DEV_WINDOW_OPACITY.step}
+              value={devWindowOpacity}
+              onChange={(event) =>
+                onDevWindowOpacityChange(Number(event.target.value))
+              }
+              className="w-full cursor-pointer accent-[var(--mode-action)]"
+            />
+          </section>
           <Button
             variant="learningAction"
             type="button"
@@ -158,6 +204,14 @@ function DevControlWindow({
             </ul>
           </div>
         </div>
+
+        <div className="grid gap-4 border-t border-[color:var(--mode-border)] pt-4 lg:col-span-2">
+          <DashboardSceneControls
+            topNavHidden={topNavHidden}
+            onTopNavHiddenChange={onTopNavHiddenChange}
+          />
+          <DashboardPageBackgroundControls />
+        </div>
       </div>
     </section>
   );
@@ -167,8 +221,12 @@ const MainLayoutContent = ({ children }: Props) => {
   const { title, actions } = usePageTitle();
   const { devControls } = useMasterUser();
   const { immersive } = useGameSystem();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [devOpen, setDevOpen] = useState(false);
+  const [topNavHidden, setTopNavHidden] = useState(true);
+  const [devWindowOpacity, setDevWindowOpacity] = useState<number>(
+    DEV_WINDOW_OPACITY.default,
+  );
   const learningStatus = <LearningStatus />;
   const devToggle = devControls
     ? { open: devOpen, toggle: () => setDevOpen((open) => !open) }
@@ -178,23 +236,25 @@ const MainLayoutContent = ({ children }: Props) => {
     <div
       data-sidebar-collapsed={sidebarCollapsed}
       data-immersive={immersive}
-      className={`learning-app min-h-dvh bg-background text-foreground [--app-sidebar-width:288px] data-[sidebar-collapsed=true]:[--app-sidebar-width:72px] ${immersive ? "" : "lg:pt-20"}`}
+      className={`learning-app min-h-dvh bg-background text-foreground [--app-sidebar-width:288px] data-[sidebar-collapsed=true]:[--app-sidebar-width:72px] lg:pt-[var(--app-header-height)] ${immersive ? "[--app-header-height:0rem]" : topNavHidden ? "[--app-header-height:3rem] lg:[--app-header-height:0rem]" : "[--app-header-height:3rem] lg:[--app-header-height:5rem]"}`}
     >
       {!immersive && (
         <>
           <MobileHeader status={learningStatus} devToggle={devToggle} />
-          <Topbar
-            title={title}
-            actions={
-              <>
-                {actions}
-                <div className="ml-auto min-w-0 xl:hidden">
-                  {learningStatus}
-                </div>
-              </>
-            }
-            className="hidden lg:left-[var(--app-sidebar-width)] lg:flex"
-          />
+          {!topNavHidden && (
+            <Topbar
+              title={title}
+              actions={
+                <>
+                  {actions}
+                  <div className="ml-auto min-w-0 xl:hidden">
+                    {learningStatus}
+                  </div>
+                </>
+              }
+              className="hidden lg:left-[var(--app-sidebar-width)] lg:flex"
+            />
+          )}
           <Sidebar
             className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[var(--app-sidebar-width)]"
             collapsed={sidebarCollapsed}
@@ -208,21 +268,28 @@ const MainLayoutContent = ({ children }: Props) => {
         className={
           immersive
             ? "learning-main-scroll h-dvh overflow-hidden"
-            : "learning-main-scroll h-full max-lg:pt-12 lg:h-[calc(100dvh-5rem)] lg:overflow-hidden"
+            : "learning-main-scroll h-full max-lg:pt-[var(--app-header-height)] lg:h-[calc(100dvh-var(--app-header-height))] lg:overflow-hidden"
         }
       >
         <div
           className={
             immersive
               ? "h-full w-full bg-background"
-              : "min-h-[calc(100dvh-3rem)] w-full bg-background lg:min-h-full lg:pl-[var(--app-sidebar-width)]"
+              : "min-h-[calc(100dvh-var(--app-header-height))] w-full bg-background lg:min-h-full lg:pl-[var(--app-sidebar-width)]"
           }
         >
           {children}
         </div>
       </main>
       {devControls && devOpen && (
-        <DevControlWindow devControls={devControls} immersive={immersive} />
+        <DevControlWindow
+          devControls={devControls}
+          immersive={immersive}
+          devWindowOpacity={devWindowOpacity}
+          onDevWindowOpacityChange={setDevWindowOpacity}
+          topNavHidden={topNavHidden}
+          onTopNavHiddenChange={setTopNavHidden}
+        />
       )}
     </div>
   );
@@ -233,7 +300,9 @@ const MainLayout = ({ children }: Props) => (
     <GameSystemProvider>
       <PageTitleProvider>
         <SectionNavigationProvider>
-          <MainLayoutContent>{children}</MainLayoutContent>
+          <DashboardSceneProvider>
+            <MainLayoutContent>{children}</MainLayoutContent>
+          </DashboardSceneProvider>
         </SectionNavigationProvider>
       </PageTitleProvider>
     </GameSystemProvider>

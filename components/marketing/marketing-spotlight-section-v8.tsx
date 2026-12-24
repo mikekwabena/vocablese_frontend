@@ -294,7 +294,7 @@ export function MarketingSpotlightSectionV8({
                 src={learningModesImageSrc}
                 width={280}
                 height={560}
-                alt="Choose Card Matcher, Word Stacker or Train & Review"
+                alt="Choose Card Matcher, Word Stacker or Journey"
                 sizes="(min-width: 1100px) 210px, 30vw"
               />
             </div>
@@ -311,7 +311,7 @@ export function MarketingSpotlightSectionV8({
           {/* <ul className={styles.features}>
             <FeatureCard mode="match" title="Card Matcher" className={styles.featureMatch}>Match words &amp; meanings in a fun way.</FeatureCard>
             <FeatureCard mode="stack" title="Word Stacker" className={styles.featureStack}>Build your vocabulary, one card at a time.</FeatureCard>
-            <FeatureCard mode="review" title="Train & Review" className={styles.featureReview}>Reinforce what you learn and make it stick.</FeatureCard>
+            <FeatureCard mode="review" title="Journey" className={styles.featureReview}>Reinforce what you learn and make it stick.</FeatureCard>
           </ul> */}
         </div>
       </div>

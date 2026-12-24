@@ -6,7 +6,7 @@ import {
   PROFILE_SOCIAL_PLACEHOLDERS,
   PROFILE_VISIBLE_LANGUAGES,
   SHOP_HEART_REFILL,
-  TRAIN_REVIEW_DAILY_QUESTS,
+  JOURNEY_DAILY_QUESTS,
 } from "@/app/constants/modes-constants";
 import { CLERK_ACCOUNT_APPEARANCE } from "@/app/constants/styling-constants";
 import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
@@ -122,7 +122,7 @@ export function LearningViewport({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="relative h-[calc(100dvh-3rem)] w-full lg:h-[calc(100dvh-5rem)]">
+    <div className="relative h-[calc(100dvh-var(--app-header-height))] w-full">
       <div ref={viewport} className="scrollbar-hide h-full overflow-y-auto">
         {children}
       </div>
@@ -263,7 +263,11 @@ function LanguageTile({
     >
       {active && (
         <span className="absolute top-1.5 right-1.5 rounded-full bg-green-700 p-0.5 text-white sm:top-2 sm:right-2">
-          <Check aria-hidden="true" className="size-3 sm:size-4" strokeWidth={3} />
+          <Check
+            aria-hidden="true"
+            className="size-3 sm:size-4"
+            strokeWidth={3}
+          />
         </span>
       )}
       <Image
@@ -375,7 +379,9 @@ export function ProfileMainColumn({ children }: { children: ReactNode }) {
   const { clerk } = masterUser;
   const [editing, setEditing] = useState(false);
   const joined =
-    clerk.dateJoined === null ? null : profileJoinFormat.format(clerk.dateJoined);
+    clerk.dateJoined === null
+      ? null
+      : profileJoinFormat.format(clerk.dateJoined);
 
   if (editing) {
     return (
@@ -572,7 +578,7 @@ export function DailyQuestsCard() {
   return (
     <QuestProgressCard
       title="Daily quests"
-      quests={TRAIN_REVIEW_DAILY_QUESTS}
+      quests={JOURNEY_DAILY_QUESTS}
       showDividers={false}
     />
   );
@@ -671,11 +677,11 @@ function Leaderboard() {
   return (
     <Card
       role="region"
-      aria-labelledby="journey-leaderboard"
+      aria-labelledby="dashboard-leaderboard"
       className="gap-3 rounded-2xl border border-border p-4 shadow-sm ring-0 sm:p-5"
     >
       <div>
-        <h2 id="journey-leaderboard" className="text-xl font-extrabold">
+        <h2 id="dashboard-leaderboard" className="text-xl font-extrabold">
           Leaderboard
         </h2>
         <p className="mt-1 text-muted-foreground">This week</p>

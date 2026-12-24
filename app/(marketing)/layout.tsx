@@ -8,7 +8,7 @@ import MarketingSpotlightSection from "@/components/marketing/marketing-spotligh
 import LearningModesSection from "@/components/marketing/learning-modes-section";
 import AdventureDoorwaySection from "@/components/marketing/adventure-doorway-section";
 import MarketingSpotlightSectionV8 from "@/components/marketing/marketing-spotlight-section-v8";
-import JourneyRopeSection from "@/components/marketing/journey-rope-section";
+import DashboardRopeSection from "@/components/marketing/dashboard-rope-section";
 
 type Props = {
   children: React.ReactNode;

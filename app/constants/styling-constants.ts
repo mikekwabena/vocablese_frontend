@@ -9,6 +9,12 @@ export const STYLING_CLASSES = {
   sidebarIcon: "size-[38.5px] shrink-0",
   sidebarFooterIcon: "size-7 shrink-0",
   sidebarLabel: "text-[15px] font-extrabold",
+  /** Dark grey surface of the development window, faded by its opacity slider. */
+  devWindowSurface:
+    "bg-[color:color-mix(in_oklab,#2b2b30_var(--dev-window-opacity,50%),transparent)]",
+  /** Neutral dark palette applied to everything inside the development window. */
+  devWindowTheme:
+    "text-foreground [--accent:#3b3b41] [--border:#45454c] [--card:#2b2b30] [--card-foreground:#f4f4f5] [--foreground:#f4f4f5] [--mode-action:#e4e4e7] [--mode-action-foreground:#1c1c1f] [--mode-border:#4a4a52] [--muted:#3b3b41] [--muted-foreground:#c6c6cf] [--ring:#d4d4d8]",
 };
 
 export const CLERK_CUSTOM_APPEARANCE = {

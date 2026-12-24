@@ -23,7 +23,7 @@ import { ArrowRight, Gem, Heart, Infinity, Wallet } from "lucide-react";
 import Image from "next/image";
 import { Dialog } from "radix-ui";
 import { useEffect, useId, useRef, useState } from "react";
-import { JourneyHero } from "./journey/journey-hero";
+import { DashboardHero } from "./dashboard/dashboard-hero";
 import { SectionLink } from "./navigation/sidebarItem";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
@@ -65,7 +65,7 @@ export function ProfileUpgradeBanner({
   const { title, description, action } = PREMIUM_PROMOTIONS.pro;
 
   return (
-    <Card className="grid h-[max(330px,calc((100vh-80px)*0.28125))] grid-cols-[minmax(0,3fr)_minmax(0,2fr)] grid-rows-[minmax(0,1fr)] gap-0 overflow-x-clip overflow-y-visible rounded-2xl border border-border bg-[color:var(--journey-hero-surface)] bg-[image:var(--journey-hero-image)] bg-cover bg-center bg-no-repeat p-0 ring-0">
+    <Card className="grid h-[max(330px,calc((100vh-80px)*0.28125))] grid-cols-[minmax(0,3fr)_minmax(0,2fr)] grid-rows-[minmax(0,1fr)] gap-0 overflow-x-clip overflow-y-visible rounded-2xl border border-border bg-[color:var(--dashboard-hero-surface)] bg-[image:var(--dashboard-hero-image)] bg-cover bg-center bg-no-repeat p-0 ring-0">
       <div className="flex min-w-0 flex-col items-start justify-center gap-3 py-6 pl-4 sm:gap-4 sm:pl-8">
         <h2
           className={cn(
@@ -90,7 +90,7 @@ export function ProfileUpgradeBanner({
       </div>
       <div aria-hidden="true" className="relative min-h-0 min-w-0">
         <div className="absolute inset-0">
-          <JourneyHero />
+          <DashboardHero />
         </div>
       </div>
     </Card>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth, useUser } from "@clerk/nextjs";
+import { usePathname } from "next/navigation";
 import {
   createContext,
   Fragment,
@@ -21,6 +22,7 @@ import {
   STARTER_LEARNING_COURSES,
 } from "@/app/constants/languages-map";
 import {
+  APP_LOADING_SCREEN,
   getShopOrderDetails,
   DEV_CONTROL_AMOUNTS,
   DEV_CONTROL_ACCOUNT,
@@ -40,6 +42,7 @@ import type {
   WordStack,
   WordStackEntry,
 } from "@/app/types/global.types";
+import { LoadingScreen } from "@/components/ui/loading-screen";
 
 /** Shared updates for the current signed-in session. */
 type StackUpdate = Pick<WordStack, "name" | "entries">;
@@ -248,15 +251,24 @@ export function MasterUserProvider({ children }: { children: ReactNode }) {
 
 /** Keep authenticated pages gated while public routes remain accessible. */
 export function MasterUserGate({ children }: { children: ReactNode }) {
-  const { isLoaded } = useAuth();
+  const { isLoaded, userId } = useAuth();
   const state = useContext(MasterUserContext);
+  const pathname = usePathname();
 
-  if (!isLoaded)
+  if (!isLoaded || (userId && !state)) {
+    const destination = pathname && APP_LOADING_SCREEN.destinations[pathname];
     return (
-      <p className="p-4" role="status">
-        Loading your learning profile...
-      </p>
+      <div className="learning-app h-dvh bg-background text-foreground">
+        <LoadingScreen
+          message={
+            destination
+              ? `Loading ${destination}…`
+              : APP_LOADING_SCREEN.fallbackMessage
+          }
+        />
+      </div>
     );
+  }
   return state ? (
     <Fragment key={state.devControls?.resetVersion ?? 0}>{children}</Fragment>
   ) : null;

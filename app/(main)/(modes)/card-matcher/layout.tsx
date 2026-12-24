@@ -1,10 +1,13 @@
+import { DashboardPageBackground } from "@/components/dashboard/dashboard-page-background";
+
 type Props = {
   children: React.ReactNode;
 };
 
 const CardMatcherLayout = ({ children }: Props) => {
   return (
-    <div className="min-h-[calc(100dvh-3rem)] w-full lg:min-h-[calc(100dvh-5rem)]">
+    <div className="relative min-h-[calc(100dvh-var(--app-header-height))] w-full">
+      <DashboardPageBackground page="cardMatcher" />
       {children}
     </div>
   );

@@ -1,4 +1,5 @@
 import type { WordStack } from "../types/global.types";
+import { dashboardArtworkPath } from "./dashboard-constants";
 import {
   ENGLISH_VOCABULARY_BY_LANGUAGE,
   ENGLISH_WORD_DEFINITIONS,
@@ -59,7 +60,7 @@ export function formatCredits(amountMinor: number) {
 }
 
 /** Number of checkpoints shown on each training pathway. */
-export const TRAIN_REVIEW_BATCH_SIZE = 10;
+export const JOURNEY_BATCH_SIZE = 10;
 /** Temporary Premium default for the frontend practice account. */
 export const LOCAL_PRACTICE_HAS_PREMIUM = false;
 
@@ -203,7 +204,6 @@ export const CARD_MATCHER_QUIT_CONFIRMATION = {
 
 /** Loading screen shown for a simulated API delay before a round starts. */
 export const CARD_MATCHER_LOADING = {
-  image: "/images/logo/v2/happy-voca-flying.png",
   message: "Your Game is loading....",
   delayMs: 1000,
 } as const;
@@ -216,10 +216,9 @@ export const CARD_MATCHER_SETUP = {
 } as const;
 
 /** Training pathway artwork, available stars, and sample vocabulary. */
-export const TRAIN_REVIEW_LANDSCAPE =
-  "/images/sections/training/79bb2615-b4dc-4d3d-af66-8e1d5576fb11.png";
-export const TRAIN_REVIEW_STAR_SLOTS = [1, 2, 3] as const;
-export const TRAIN_REVIEW_CHECKPOINTS = [
+export const JOURNEY_LANDSCAPE = dashboardArtworkPath("terrain", "2");
+export const JOURNEY_STAR_SLOTS = [1, 2, 3] as const;
+export const JOURNEY_CHECKPOINTS = [
   {
     words: { es: "hola", fr: "bonjour" },
     meaning: "hello",
@@ -273,12 +272,8 @@ export const TRAIN_REVIEW_CHECKPOINTS = [
 ] as const;
 
 /** Language-independent competence levels and localized onboarding labels. */
-export const TRAIN_REVIEW_COMPETENCE_LEVELS = [
-  "new",
-  "words",
-  "phrases",
-] as const;
-export const TRAIN_REVIEW_ONBOARDING = {
+export const JOURNEY_COMPETENCE_LEVELS = ["new", "words", "phrases"] as const;
+export const JOURNEY_ONBOARDING = {
   en: {
     title: "Choose your starting level",
     question: (language: string) => `How much ${language} do you know?`,

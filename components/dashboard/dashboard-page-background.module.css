@@ -1,0 +1,21 @@
+/* Artwork filling the Dashboard viewport behind both columns. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--background);
+  background-image: var(--page-background-image, none);
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+/* Current page background colour laid over the artwork. */
+.backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--background);
+  opacity: var(--page-background-overlay, 0.5);
+}

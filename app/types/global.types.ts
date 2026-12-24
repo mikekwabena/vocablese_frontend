@@ -1,4 +1,4 @@
-import type { TRAIN_REVIEW_COMPETENCE_LEVELS } from "../constants/game-constants";
+import type { JOURNEY_COMPETENCE_LEVELS } from "../constants/game-constants";
 import type { ENGLISH_VOCABULARY_BY_LANGUAGE } from "../constants/languages-constants";
 import type { ReactNode } from "react";
 
@@ -33,6 +33,45 @@ export type WordStack = {
   entries: readonly WordStackEntry[];
 };
 
+/** Scene layers of Dashboard that the development window can toggle. */
+export type DashboardSceneLayerKey =
+  | "terrain"
+  | "backgroundClouds"
+  | "islands"
+  | "foregroundClouds"
+  | "interaction";
+
+/** Colour themes that pick different default Dashboard artwork. */
+export type DashboardSceneTheme = "light" | "dark";
+
+/** Game sections that can reuse the Dashboard page background. */
+export type DashboardPageBackgroundPage =
+  "cardMatcher" | "journey" | "wordStacker";
+
+/** Visibility and opacity chosen for one Dashboard scene layer. */
+export type DashboardSceneLayerSettings = {
+  visible: boolean;
+  opacity: number;
+  version: string;
+};
+
+/** Development layer settings for every Dashboard scene layer. */
+export type DashboardSceneSettings = {
+  layers: Record<DashboardSceneLayerKey, DashboardSceneLayerSettings>;
+  layout: "auto" | "wide" | "narrow";
+  islands: Record<string, { visible: boolean; version: string }>;
+  animateClouds: boolean;
+  cloudDuration: number;
+  /** Island sprite size multiplier, where 1 is the fitted size. */
+  spriteScale: number;
+  /** Page backdrop artwork, overlay opacity and the sections that share it. */
+  pageBackground: {
+    version: string;
+    overlayOpacity: number;
+    pages: Record<DashboardPageBackgroundPage, boolean>;
+  };
+};
+
 /** Identity details that Clerk provides for the signed-in account. */
 export type ClerkProfile = {
   clerkUserId: string;
@@ -60,7 +99,7 @@ export type MasterUserCourse = {
 };
 
 export type TrainingProgress = {
-  level: (typeof TRAIN_REVIEW_COMPETENCE_LEVELS)[number] | null;
+  level: (typeof JOURNEY_COMPETENCE_LEVELS)[number] | null;
   completed: number[];
 };
 
@@ -113,6 +152,12 @@ export type GameSession = {
   lives: {
     strikes: number;
     strikesPerLife: number;
+    livesLost: number;
+  };
+  exit?: {
+    reason: "illegal-exit";
+    source: "browser-history";
+    occurredAt: number;
     livesLost: number;
   };
 };

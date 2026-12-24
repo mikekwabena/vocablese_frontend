@@ -16,7 +16,7 @@ import type { ModeItemProps } from "../types/global.types";
 /** Routes shared by navigation, games, and learning status. */
 export const DASHBOARD_PATH = "/dashboard";
 export const LEADERS_PATH = "/leaders";
-export const TRAIN_REVIEW_PATH = "/train-review";
+export const JOURNEY_PATH = "/journey";
 export const SHOP_PATH = "/shop";
 export const STRIPE_PATH = "/stripe";
 export const PRO_CHECKOUT_PATH = `${STRIPE_PATH}?order=pro`;
@@ -40,19 +40,14 @@ export const SIDEBAR_NAVIGATION_ITEMS = [
     iconSrc: "/images/side-bar/word-stacker.png?v=2",
   },
   {
-    label: "Train & Review",
-    href: TRAIN_REVIEW_PATH,
+    label: "Journey",
+    href: JOURNEY_PATH,
     iconSrc: "/images/side-bar/train-review.png",
   },
   {
     label: "LeaderBoards",
     href: LEADERS_PATH,
     iconSrc: "/images/side-bar/leaderboards.png",
-  },
-  {
-    label: "Explore Dictionary",
-    href: "/dictionary",
-    iconSrc: "/images/side-bar/dictionary.png",
   },
   {
     label: "Profile",
@@ -64,10 +59,32 @@ export const SIDEBAR_NAVIGATION_ITEMS = [
     href: SHOP_PATH,
     iconSrc: "/images/side-bar/shop.png",
   },
+  {
+    label: "Explore Dictionary",
+    href: "/dictionary",
+    iconSrc: "/images/side-bar/dictionary.png",
+  },
 ] as const;
 
-/** Placeholder quests for the Train & Review feedback panel. */
-export const TRAIN_REVIEW_DAILY_QUESTS = [
+/** Destination labels and artwork for the shared app loading screen. */
+export const APP_LOADING_SCREEN = {
+  image: "/images/logo/v2/happy-voca-flying.png",
+  destinations: {
+    ...Object.fromEntries(
+      SIDEBAR_NAVIGATION_ITEMS.map(({ href, label }) => [href, label]),
+    ),
+    [DASHBOARD_PATH]: "Dashboard",
+    "/dashboard_v1": "Dashboard v1",
+    "/languages": "Languages",
+    "/learn": "Learn",
+    "/dictionary_old": "Explore Dictionary",
+    [STRIPE_PATH]: "Checkout",
+  } as Record<string, string>,
+  fallbackMessage: "Loading your learning profile...",
+};
+
+/** Placeholder quests for the Journey feedback panel. */
+export const JOURNEY_DAILY_QUESTS = [
   { label: "Earn XP", current: 4, target: 10, icon: Zap },
   { label: "Spend 5 minutes", current: 2, target: 5, icon: Clock3 },
   { label: "Learn 5 new words", current: 1, target: 5, icon: BookOpen },
@@ -172,6 +189,13 @@ export const DEV_CONTROL_ACCOUNT = {
   username: "m2e_mic-e",
   email: "m2e_mic-e@hotmail.com",
 } as const;
+/** Opacity range (percent) for the development window background. */
+export const DEV_WINDOW_OPACITY = {
+  min: 0,
+  max: 100,
+  step: 5,
+  default: 50,
+} as const;
 export const SHOP_GEM_PACKS = [
   { gems: 250, pricePence: 89 },
   { gems: 1200, pricePence: 429 },
@@ -256,11 +280,11 @@ export const GAME_MODES = [
     MainGame: true,
   },
   {
-    label: "Train & Review",
+    label: "Journey",
     description: "Strengthen your memory with focused practice.",
     imageSrc: "/images/train-review.png",
     buttonLabel: "Start practice",
-    href: TRAIN_REVIEW_PATH,
+    href: JOURNEY_PATH,
     tone: "teal",
   },
   {

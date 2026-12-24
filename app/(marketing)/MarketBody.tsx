@@ -9,7 +9,7 @@ import MarketingSpotlightSection from "@/components/marketing/marketing-spotligh
 import AdventureDoorwaySection from "@/components/marketing/adventure-doorway-section";
 import TwinBurstSection from "@/components/marketing/twin-burst-section";
 import PhoneBurstSection from "@/components/marketing/phone-burst-section";
-import JourneyRopeSection from "@/components/marketing/journey-rope-section";
+import DashboardRopeSection from "@/components/marketing/dashboard-rope-section";
 import ContinuousRopeSection from "@/components/marketing/continuous-rope-section";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);

@@ -1,6 +1,15 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { flushSync } from "react-dom";
 import {
   CARD_MATCHER_GAME_WORDS,
   GAME_STRIKES_PER_LIFE,
@@ -16,6 +25,8 @@ import { useMasterUser } from "@/app/providers/master-user-provider";
 type GameIdentity = Pick<GameSession, "mode" | "difficulty" | "courseId">;
 type GameSystem = {
   session: GameSession | null;
+  illegalExits: readonly GameSession[];
+  historyExitGameId: string | null;
   immersive: boolean;
   canPlay: boolean;
   prepareGame: (identity: GameIdentity) => void;
@@ -56,6 +67,11 @@ const GameSystemContext = createContext<GameSystem | null>(null);
 export function GameSystemProvider({ children }: { children: ReactNode }) {
   const { masterUser, loseHeart } = useMasterUser();
   const [activeSession, setActiveSession] = useState<GameSession | null>(null);
+  const [illegalExits, setIllegalExits] = useState<GameSession[]>([]);
+  const [historyExitGameId, setHistoryExitGameId] = useState<string | null>(
+    null,
+  );
+  const endedGameId = useRef<string | null>(null);
   /** Hide the app chrome while a game is loading or in session. */
   const [immersive, setImmersive] = useState(false);
   const canPlay = masterUser.isPremium || masterUser.lives > 0;
@@ -119,15 +135,70 @@ export function GameSystemProvider({ children }: { children: ReactNode }) {
   }
 
   function quitGame() {
-    if (!ready && !unfinished) return;
+    if (
+      !activeSession ||
+      (!ready && !unfinished) ||
+      endedGameId.current === activeSession.gameId
+    )
+      return;
+    endedGameId.current = activeSession.gameId;
     if (unfinished && canPlay && !masterUser.isPremium) loseHeart();
     setStatus(ready || canPlay ? "abandoned" : "failed");
   }
+
+  /** Close an active run before browser history navigation replaces its board. */
+  const handleHistoryExit = useEffectEvent(() => {
+    if (
+      !activeSession ||
+      (!ready && !unfinished) ||
+      endedGameId.current === activeSession.gameId
+    )
+      return;
+
+    endedGameId.current = activeSession.gameId;
+    const livesLost = Number(unfinished && canPlay && !masterUser.isPremium);
+    const endedSession: GameSession = {
+      ...activeSession,
+      status: ready || canPlay ? "abandoned" : "failed",
+      lives: {
+        ...activeSession.lives,
+        livesLost: activeSession.lives.livesLost + livesLost,
+      },
+      ...(unfinished && {
+        exit: {
+          reason: "illegal-exit",
+          source: "browser-history",
+          occurredAt: Date.now(),
+          livesLost,
+        },
+      }),
+    };
+
+    // Commit the penalty and close the board before the router handles traversal.
+    flushSync(() => {
+      if (livesLost) loseHeart();
+      setActiveSession(endedSession);
+      if (unfinished) setIllegalExits((current) => [...current, endedSession]);
+      setHistoryExitGameId(endedSession.gameId);
+      setImmersive(false);
+    });
+  });
+
+  useEffect(() => {
+    function onPopState() {
+      handleHistoryExit();
+    }
+
+    window.addEventListener("popstate", onPopState, true);
+    return () => window.removeEventListener("popstate", onPopState, true);
+  }, []);
 
   return (
     <GameSystemContext.Provider
       value={{
         session,
+        illegalExits,
+        historyExitGameId,
         immersive,
         canPlay,
         prepareGame,

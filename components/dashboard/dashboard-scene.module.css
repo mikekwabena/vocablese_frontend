@@ -1,0 +1,371 @@
+/* Layered floating-island scene filling the section column to the viewport height. */
+.scene {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  /* Same rounded-2xl corner radius as the feed cards beside the scene. */
+  border-radius: 1.125rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  background-color: var(--dashboard-hero-surface);
+}
+
+.scene:fullscreen {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.canvas {
+  position: relative;
+  min-height: max(100%, 35rem, 114cqw);
+  height: 100%;
+  isolation: isolate;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  opacity: var(--layer-opacity, 1);
+}
+
+.layer > img {
+  object-fit: cover;
+}
+
+/* Continue the artwork to the bottom of overflowing islands and cards. */
+.terrain,
+.backgroundClouds,
+.foregroundClouds {
+  bottom: calc(-1 * var(--artwork-overflow, 0px));
+  overflow: clip;
+}
+
+/* The draft landscapes carry tracking labels along their lower edge. */
+.landscapeArtwork {
+  position: absolute;
+  inset: 0;
+}
+
+.landscapeArtwork[data-labelled="true"] {
+  bottom: -8%;
+}
+
+.landscapeArtwork img {
+  object-fit: cover;
+  object-position: center top;
+}
+
+/* Distant terrain: mountains, valleys, forests and lakes behind everything. */
+.terrain {
+  z-index: 0;
+}
+
+/* Background clouds: the cloudscape beneath and behind the floating islands. */
+.backgroundClouds {
+  z-index: 5;
+}
+
+/* Floating islands: transparent island sprites positioned over the cloudscape. */
+.islands {
+  z-index: 10;
+}
+
+.islandGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 1rem;
+}
+
+.islandSlot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  grid-column: span 2;
+}
+
+.islandSlot:nth-child(3) {
+  grid-column: 2 / span 2;
+  grid-row: 2;
+}
+
+.islandSlot:nth-child(4) {
+  grid-column: 1 / span 2;
+  grid-row: 3;
+}
+
+.islandSlot:nth-child(5) {
+  grid-column: 3 / span 2;
+  grid-row: 3;
+}
+
+.sprite {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform: scale(var(--sprite-scale, 1));
+  transform-origin: center;
+  /* Clip the tracking label in the transparent bottom-right corner of the sprite. */
+  clip-path: polygon(0 0, 100% 0, 100% 90%, 68% 90%, 68% 100%, 0 100%);
+}
+
+@property --dashboard-sprite-orbit-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-island="001"], [data-island="005"]) .sprite {
+    --sprite-orbit-y: 1.125%;
+    translate: calc(
+        cos(var(--dashboard-sprite-orbit-angle)) * 2.25% *
+          var(--sprite-scale, 1)
+      )
+      calc(
+        sin(var(--dashboard-sprite-orbit-angle)) * var(--sprite-orbit-y) *
+          var(--sprite-scale, 1)
+      );
+    animation: sprite-orbit 72s linear infinite;
+  }
+
+  [data-island="005"] .sprite {
+    animation-delay: -36s;
+  }
+
+  :is([data-island="002"], [data-island="004"]) .sprite {
+    animation: sprite-slide 48s ease-in-out infinite;
+  }
+
+  [data-island="004"] .sprite {
+    animation-delay: -24s;
+  }
+
+  [data-island="003"] .sprite {
+    --sprite-peak-scale: 1.025;
+    animation: sprite-pulse 40s ease-in-out infinite;
+  }
+}
+
+@keyframes sprite-orbit {
+  to {
+    --dashboard-sprite-orbit-angle: 1turn;
+  }
+}
+
+@keyframes sprite-slide {
+  25% {
+    translate: calc(2.5% * var(--sprite-scale, 1)) 0;
+  }
+  75% {
+    translate: calc(-2.5% * var(--sprite-scale, 1)) 0;
+  }
+}
+
+@keyframes sprite-pulse {
+  25% {
+    scale: var(--sprite-peak-scale);
+  }
+  75% {
+    scale: 0.975;
+  }
+}
+
+.scene[data-layout="narrow"] .canvas {
+  min-height: max(100%, 48rem, 190cqw);
+}
+
+.scene[data-layout="narrow"] .islandGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+}
+
+.scene[data-layout="narrow"] .islandSlot {
+  grid-column: 1;
+  grid-row: auto;
+}
+
+.scene[data-layout="narrow"] .islandSlot:nth-child(even) {
+  grid-column: 2;
+}
+
+.scene[data-layout="narrow"] .islandSlot:nth-child(1) {
+  grid-row: 1;
+}
+.scene[data-layout="narrow"] .islandSlot:nth-child(2) {
+  grid-row: 2;
+}
+.scene[data-layout="narrow"] .islandSlot:nth-child(3) {
+  grid-row: 3;
+}
+.scene[data-layout="narrow"] .islandSlot:nth-child(4) {
+  grid-row: 4;
+}
+.scene[data-layout="narrow"] .islandSlot:nth-child(5) {
+  grid-row: 5;
+}
+
+@container (max-width: 650px) {
+  .scene[data-layout="auto"] .canvas {
+    min-height: max(100%, 48rem, 190cqw);
+  }
+
+  .scene[data-layout="auto"] .islandGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+  }
+
+  .scene[data-layout="auto"] .islandSlot {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .scene[data-layout="auto"] .islandSlot:nth-child(even) {
+    grid-column: 2;
+  }
+  .scene[data-layout="auto"] .islandSlot:nth-child(1) {
+    grid-row: 1;
+  }
+  .scene[data-layout="auto"] .islandSlot:nth-child(2) {
+    grid-row: 2;
+  }
+  .scene[data-layout="auto"] .islandSlot:nth-child(3) {
+    grid-row: 3;
+  }
+  .scene[data-layout="auto"] .islandSlot:nth-child(4) {
+    grid-row: 4;
+  }
+  .scene[data-layout="auto"] .islandSlot:nth-child(5) {
+    grid-row: 5;
+  }
+}
+
+/* Foreground clouds: semi-transparent clouds drifting over the islands. */
+.foregroundClouds {
+  z-index: 20;
+  pointer-events: none;
+}
+
+.cloudTrack {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  width: max-content;
+  height: 100%;
+  animation: drift var(--cloud-duration, 90s) linear infinite;
+}
+
+.cloudTile {
+  position: relative;
+  flex: none;
+  height: 100%;
+  min-width: 300cqw;
+  aspect-ratio: var(--cloud-tile-aspect, 4167 / 2264);
+}
+
+.cloudTile img {
+  object-fit: cover;
+}
+
+.cloudTrack[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+.staticFallback {
+  display: none;
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloudTrack {
+    display: none;
+  }
+
+  .staticFallback {
+    display: block;
+  }
+}
+
+/* Interaction: mini-cards, labels and buttons sitting above the scene. */
+.interaction {
+  z-index: 50;
+  pointer-events: none;
+}
+
+.cardSlot {
+  align-items: end;
+  justify-items: center;
+}
+
+.modeCard {
+  position: relative;
+  pointer-events: auto;
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  width: min(100%, 14rem);
+  padding: 0.5rem 0.4rem;
+  border: 2px solid var(--mode-action);
+  border-radius: 1rem;
+  background: var(--mode-surface);
+  color: var(--foreground);
+  box-shadow:
+    0 3px 0 color-mix(in oklab, var(--mode-action) 55%, black),
+    0 0 12px color-mix(in oklab, var(--mode-action) 35%, transparent);
+  text-align: center;
+}
+
+.cardTitle {
+  font-size: clamp(0.875rem, 2.3cqi, 1.125rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.mainGameBadge {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -70%);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--mode-action);
+  border-radius: 999px;
+  background: var(--mode-surface);
+  font-size: 0.625rem;
+  font-weight: 800;
+}
+
+.modeCard .cardAction {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 2rem;
+  height: auto;
+  gap: 0.2rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.65rem;
+  font-size: clamp(0.7rem, 1.8cqi, 0.875rem);
+  line-height: 1.15;
+  white-space: normal;
+  text-align: center;
+}

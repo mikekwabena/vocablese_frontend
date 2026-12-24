@@ -1,8 +1,10 @@
 "use client";
 
 import { useRef, useSyncExternalStore } from "react";
+import { useClerk } from "@clerk/nextjs";
 import { useTheme } from "next-themes";
 import {
+  LogOut,
   Monitor,
   Moon,
   Settings,
@@ -35,6 +37,7 @@ export function SettingsMenu({
   side?: "right" | "top";
 }) {
   const { theme, setTheme } = useTheme();
+  const { signOut } = useClerk();
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuContainerRef = useRef<HTMLDivElement>(null);
@@ -121,6 +124,14 @@ export function SettingsMenu({
           <DropdownMenuItem onClick={openUserPreferences} className="gap-2">
             <SlidersHorizontal className="size-4" aria-hidden="true" />
             User preferences
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onClick={() => void signOut({ redirectUrl: "/" })}
+            className="gap-2"
+          >
+            <LogOut className="size-4" aria-hidden="true" />
+            Sign out
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

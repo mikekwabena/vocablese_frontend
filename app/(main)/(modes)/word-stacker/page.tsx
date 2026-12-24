@@ -19,6 +19,7 @@ import type {
 } from "@/app/types/global.types";
 import { useMasterUser } from "@/app/providers/master-user-provider";
 import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
+import { DashboardPageBackground } from "@/components/dashboard/dashboard-page-background";
 import { FeedWrapper } from "@/components/feed-wrapper";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -45,7 +46,7 @@ const panelClass =
   "min-w-0 rounded-2xl border border-border p-4 shadow-sm ring-0";
 const scrollPanelClass = "scrollbar-hide xl:min-h-0 xl:overflow-y-auto";
 const tileClass =
-  "relative flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-[color:var(--mode-border)] bg-card p-3 text-center font-extrabold hover:bg-accent enabled:hover:shadow-journey-card-hover motion-safe:transition-shadow motion-safe:duration-150 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:bg-muted disabled:text-muted-foreground disabled:opacity-65";
+  "relative flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-[color:var(--mode-border)] bg-card p-3 text-center font-extrabold hover:bg-accent enabled:hover:shadow-dashboard-card-hover motion-safe:transition-shadow motion-safe:duration-150 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:bg-muted disabled:text-muted-foreground disabled:opacity-65";
 
 /** Resolve display words in stack order without duplicating word-bank text. */
 function getStackWords(stack: WordStack | undefined, bank: Bank): StackWord[] {
@@ -406,7 +407,8 @@ function WordStackerSession({
   return (
     <>
       <SetPageTitle title="Word Stacker" />
-      <div className="mx-auto grid min-h-full w-full max-w-6xl min-w-0 items-start gap-4 px-3 pt-4 pb-16 sm:px-6 lg:px-8 xl:h-full xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)] xl:grid-rows-[minmax(0,1fr)] xl:items-stretch">
+      <DashboardPageBackground page="wordStacker" />
+      <div className="relative mx-auto grid min-h-full w-full max-w-6xl min-w-0 items-start gap-4 px-3 py-4 sm:px-6 lg:px-8 xl:h-full xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)] xl:grid-rows-[minmax(0,1fr)] xl:items-stretch">
         <aside
           data-learning-scroll
           aria-label="Word Stacker controls"

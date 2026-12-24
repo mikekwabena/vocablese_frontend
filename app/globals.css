@@ -53,7 +53,7 @@
   --shadow-elevation-8:
     0 5px 5px -3px rgb(0 0 0 / 20%), 0 8px 10px 1px rgb(0 0 0 / 14%),
     0 3px 14px 2px rgb(0 0 0 / 12%);
-  --shadow-journey-card-hover:
+  --shadow-dashboard-card-hover:
     var(--shadow-elevation-8),
     0 0 16px 1px color-mix(in oklab, var(--color-violet-500) 40%, transparent);
 }
@@ -178,9 +178,9 @@ html.dark:has(.learning-app) {
   --sidebar-ring: var(--ring);
   --sidebar-active-border: #8bbfe0;
 
-  --journey-hero-art: url("/images/journery_banner_v1.png");
-  --journey-hero-image: var(--journey-hero-art);
-  --journey-hero-surface: #e4dcfa;
+  --dashboard-hero-art: url("/images/dashboard_banner_v1.png");
+  --dashboard-hero-image: var(--dashboard-hero-art);
+  --dashboard-hero-surface: #e4dcfa;
   --mode-surface: #f1e9fc;
   --mode-border: #d4beef;
   --mode-action: #6140d0;
@@ -200,10 +200,10 @@ html.dark:has(.learning-app) {
   --sidebar-primary-foreground: #edddff;
   --sidebar-active-border: #8064b1;
 
-  --journey-hero-image:
+  --dashboard-hero-image:
     linear-gradient(110deg, rgb(38 23 65 / 96%), rgb(60 35 101 / 86%)),
-    var(--journey-hero-art);
-  --journey-hero-surface: #352354;
+    var(--dashboard-hero-art);
+  --dashboard-hero-surface: #352354;
   --mode-surface: #2d2146;
   --mode-border: #554073;
   --mode-action: #c5a4ff;

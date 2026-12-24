@@ -33,7 +33,7 @@ const modes = [
   },
   {
     category: "03 / PRACTISE",
-    title: "Train & Review",
+    title: "Journey",
     description: "Revisit what you've learned and keep it fresh.",
   },
   {

@@ -331,7 +331,7 @@ export function MarketingSpotlightSection({
                 src={learningModesImageSrc}
                 width={280}
                 height={560}
-                alt="Choose Card Matcher, Word Stacker or Train & Review"
+                alt="Choose Card Matcher, Word Stacker or Journey"
                 sizes="(min-width: 1100px) 210px, 30vw"
               />
             </div>
@@ -362,7 +362,7 @@ export function MarketingSpotlightSection({
             </FeatureCard>
             <FeatureCard
               mode="review"
-              title="Train & Review"
+              title="Journey"
               className={styles.featureReview}
             >
               Reinforce what you learn and make it stick.

@@ -31,7 +31,7 @@ import {
 import {
   DASHBOARD_PATH,
   SHOP_HEART_REFILL,
-  TRAIN_REVIEW_PATH,
+  JOURNEY_PATH,
 } from "@/app/constants/modes-constants";
 import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import type { WordStack } from "@/app/types/global.types";
@@ -44,6 +44,7 @@ import { useSectionNavigationGuard } from "@/app/providers/section-navigation-pr
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { LoadingScreen } from "@/components/ui/loading-screen";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 import { cn } from "@/lib/utils";
 import {
@@ -1336,47 +1337,6 @@ function StackSelector({
   );
 }
 
-/** Loading screen shown for a simulated API delay while a round prepares. */
-function GameLoading({ onCancel }: { onCancel: () => void }) {
-  return (
-    <section
-      aria-label="Loading game"
-      className="grid h-full min-h-0 place-items-center px-4 py-8 text-center"
-    >
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-20">
-        <div className="mx-auto flex w-full max-w-[70rem] justify-end px-4 pt-4 sm:pt-6">
-          <Button
-            type="button"
-            variant="ghost"
-            aria-label="Cancel loading"
-            className="pointer-events-auto grid size-12 place-items-center rounded-2xl border border-[color:var(--mode-border)] bg-[color:var(--mode-surface)] p-0 text-[color:var(--mode-action)] shadow-lg hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            onClick={onCancel}
-          >
-            <X aria-hidden="true" className="size-6" />
-          </Button>
-        </div>
-      </div>
-      <div className="grid justify-items-center gap-4 sm:gap-6">
-        <Image
-          src={gameLoading.image}
-          alt=""
-          width={1405}
-          height={1120}
-          priority
-          sizes="(min-width: 640px) 16rem, 13rem"
-          className="h-auto w-52 sm:w-64"
-        />
-        <div aria-hidden="true" className="game-loading-bar">
-          <span className="game-loading-bar__fill" />
-        </div>
-        <p role="status" className="text-lg font-extrabold sm:text-xl">
-          {gameLoading.message}
-        </p>
-      </div>
-    </section>
-  );
-}
-
 function MatchSetup({
   mode,
   difficulty,
@@ -1478,10 +1438,10 @@ function MatchSetup({
           <p className="text-sm text-muted-foreground">
             Learn more words in{" "}
             <Link
-              href={TRAIN_REVIEW_PATH}
+              href={JOURNEY_PATH}
               className="font-semibold underline underline-offset-4"
             >
-              Train &amp; Review
+              Journey
             </Link>{" "}
             to play with this stack.
           </p>
@@ -1978,10 +1938,7 @@ function CloudBoard({
               d={cloudRimShape}
               className="fill-[color:var(--mode-border)]"
             />
-            <path
-              d={cloudBodyShape}
-              className="fill-[color:var(--card)]"
-            />
+            <path d={cloudBodyShape} className="fill-[color:var(--card)]" />
           </svg>
           <p ref={clueRef} lang="en" className="cloud-matcher-clue__text">
             <span
@@ -2078,7 +2035,8 @@ function CloudMatchGame({
     : "";
 
   useEffect(() => {
-    if (cloud.phase === "playing") boardRef.current?.focus({ preventScroll: true });
+    if (cloud.phase === "playing")
+      boardRef.current?.focus({ preventScroll: true });
     else resultRef.current?.querySelector("h2")?.focus();
   }, [boardRef, cloud]);
 
@@ -2092,7 +2050,12 @@ function CloudMatchGame({
     ).matches;
     const shakes =
       wrong && !reduced
-        ? [wrong.animate(mismatchAnimation.keyframes, mismatchAnimation.duration)]
+        ? [
+            wrong.animate(
+              mismatchAnimation.keyframes,
+              mismatchAnimation.duration,
+            ),
+          ]
         : [];
     const timeout = window.setTimeout(
       resolve,
@@ -2332,7 +2295,12 @@ function RapidMatchGame({
     ).matches;
     const shakes =
       wrong && !reduced
-        ? [wrong.animate(mismatchAnimation.keyframes, mismatchAnimation.duration)]
+        ? [
+            wrong.animate(
+              mismatchAnimation.keyframes,
+              mismatchAnimation.duration,
+            ),
+          ]
         : [];
     const timeout = window.setTimeout(
       resolve,
@@ -2421,7 +2389,13 @@ function RapidSummary({ rapid }: { rapid: RapidState }) {
 
 export default function CardMatcherPage() {
   const { active } = useLearningLanguages();
-  return <CardMatcherSession key={active.code} course={active} />;
+  const { historyExitGameId } = useGameSystem();
+  return (
+    <CardMatcherSession
+      key={`${active.code}:${historyExitGameId ?? ""}`}
+      course={active}
+    />
+  );
 }
 
 /** Cracked heart shown on the quit confirmation. */
@@ -2919,17 +2893,17 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
       </ConfirmationDialog>
       <div
         className={cn(
-          "mx-auto w-full",
+          "relative mx-auto w-full",
           immersive
             ? "h-dvh max-w-[70rem] px-4"
-            : "grid max-w-6xl grid-cols-1 items-start gap-4 px-3 pt-4 pb-4 sm:px-6 sm:pb-6 lg:px-8 xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]",
+            : "grid max-w-6xl grid-cols-1 items-start gap-4 px-3 py-4 sm:px-6 lg:px-8 xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]",
         )}
       >
         <div
           className={
             immersive
               ? "h-full min-w-0"
-              : "h-[calc(100dvh-5rem)] min-w-0 sm:h-[calc(100dvh-6rem)] lg:h-[calc(100dvh-8rem)]"
+              : "h-[calc(100dvh-var(--app-header-height)-2rem)] min-w-0"
           }
         >
           {round ? (
@@ -2964,7 +2938,10 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
               resolve={resolveRapid}
             />
           ) : starting ? (
-            <GameLoading onCancel={cancelLoad} />
+            <LoadingScreen
+              message={gameLoading.message}
+              onCancel={cancelLoad}
+            />
           ) : (
             <MatchSetup
               mode={gameMode}

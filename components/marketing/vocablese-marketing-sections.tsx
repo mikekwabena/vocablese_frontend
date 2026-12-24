@@ -138,7 +138,7 @@
 // const features = [
 //   { symbol: "▣", title: "Card Matcher", body: "Match words and meanings.", position: "lg:-left-4 lg:top-0 lg:-rotate-6" },
 //   { symbol: "▤", title: "Word Stacker", body: "Build vocabulary one card at a time.", position: "lg:-right-4 lg:top-[15%] lg:rotate-6" },
-//   { symbol: "↻", title: "Train & Review", body: "Revisit words. Keep them fresh.", position: "lg:bottom-0 lg:right-0 lg:-rotate-6" },
+//   { symbol: "↻", title: "Journey", body: "Revisit words. Keep them fresh.", position: "lg:bottom-0 lg:right-0 lg:-rotate-6" },
 // ];
 
 // /** Option 4: deep purple spotlight with feature callouts. */
