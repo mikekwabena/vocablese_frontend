@@ -6,6 +6,8 @@ import type {
 } from "../types/global.types";
 
 const root = "/images/sections/dashboard/v2";
+export const SHARED_BACKGROUND_ROOT = "/images/backgrounds";
+const cloudRoot = `${root}/Clouds`;
 
 /** Available local draft artwork, in studio version order. */
 export const DASHBOARD_ARTWORK = {
@@ -27,6 +29,8 @@ export const DASHBOARD_ARTWORK = {
     ["6", "Tropical wilderness"],
     ["7", "Volcanic coastline"],
     ["8", "River valley"],
+    ["word-stacker-dark", "Word Stacker sunset"],
+    ["word-stacker-light", "Word Stacker sunrise"],
   ],
   backgroundClouds: [
     ["", "Original"],
@@ -157,31 +161,87 @@ export const DASHBOARD_TERRAIN_FILES: Record<string, string> = {
   "3.7": "4v4.2-001_v3.7.jpg",
   "3.8": "4v4.2-001_v3.8.jpg",
   "3.9": "v4.2-001_v3.9.jpg",
+  "word-stacker-dark": "word-stacker-distant-terrain-v1.1.png",
+  "word-stacker-light": "word-stacker-distant-terrain-light-v2.1.png",
 };
 
-/** Resolve scene artwork, including the active palette for background clouds. */
+type DashboardCloudLayer = "backgroundClouds" | "foregroundClouds";
+
+const dashboardCloudPalettes = ["light", "dark"] as const;
+
+/** Palette-qualified choices are independent of the current app theme. */
+export function dashboardCloudOptions(layer: DashboardCloudLayer) {
+  return dashboardCloudPalettes.flatMap((palette) =>
+    DASHBOARD_ARTWORK[layer].map(
+      ([version, name]) =>
+        [`${palette}:${version}`, `${name} (${palette})`] as const,
+    ),
+  );
+}
+
+/** Defaults without a palette continue to follow the current theme. */
+export function resolveDashboardCloud(
+  selection: string,
+  theme: DashboardSceneTheme,
+) {
+  const [prefix, version] = selection.split(":", 2);
+  if ((prefix === "light" || prefix === "dark") && version !== undefined) {
+    return { palette: prefix, version, value: selection } as const;
+  }
+  return {
+    palette: theme,
+    version: selection,
+    value: `${theme}:${selection}`,
+  } as const;
+}
+
+/** Resolve the configured artwork and its selected palette. */
 export function dashboardArtworkPath(
   layer: keyof typeof DASHBOARD_ARTWORK,
   version: string,
   theme: DashboardSceneTheme = "light",
 ) {
+  if (layer === "terrain") {
+    if (!version) return DASHBOARD_SCENE_ASSETS.terrain;
+    if (version.startsWith("file:")) {
+      const filename = version.slice(5);
+      if (!filename || /[\\/]/.test(filename))
+        return DASHBOARD_SCENE_ASSETS.terrain;
+      return `${SHARED_BACKGROUND_ROOT}/${encodeURIComponent(filename)}`;
+    }
+    const terrainFile = DASHBOARD_TERRAIN_FILES[version];
+    return `${SHARED_BACKGROUND_ROOT}/${terrainFile ?? `v4.2-001_v${version}.png`}`;
+  }
+  const cloud = resolveDashboardCloud(version, theme);
   if (layer === "backgroundClouds") {
-    const source = version
-      ? `${root}/02_Background_Clouds/v4.2-002_v${version}.png`
+    const source = cloud.version
+      ? `${cloudRoot}/v4.2-002_v${cloud.version}.png`
       : DASHBOARD_SCENE_ASSETS.backgroundClouds;
-    const hasDarkVariant = DASHBOARD_ARTWORK.backgroundClouds.some(
-      ([value]) => value === version,
-    );
-    return theme === "dark" && hasDarkVariant
+    return cloud.palette === "dark"
       ? source.replace(/\.png$/, "-dark-v1.png")
       : source;
   }
-  if (!version) return DASHBOARD_SCENE_ASSETS[layer];
-  if (layer === "terrain") {
-    const terrainFile = DASHBOARD_TERRAIN_FILES[version];
-    return `${root}/01_Distant_Terrain/${terrainFile ?? `v4.2-001_v${version}.png`}`;
-  }
-  return dashboardCloudLoopPath(version);
+  return cloud.version
+    ? dashboardCloudLoopPath(cloud.version)
+    : DASHBOARD_SCENE_ASSETS.foregroundClouds;
+}
+
+/** Keep named terrain presets and add newly discovered local images once. */
+export function dashboardTerrainOptions(files: readonly string[]) {
+  const known = new Set(
+    DASHBOARD_ARTWORK.terrain.map(([id]) =>
+      dashboardArtworkPath("terrain", id),
+    ),
+  );
+  return [
+    ...DASHBOARD_ARTWORK.terrain,
+    ...files.flatMap((filename) => {
+      const value = `file:${filename}`;
+      if (known.has(dashboardArtworkPath("terrain", value))) return [];
+      const label = filename.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+      return [[value, label.charAt(0).toUpperCase() + label.slice(1)]] as const;
+    }),
+  ] as const;
 }
 
 export function dashboardIslandPath(
@@ -212,19 +272,16 @@ export function dashboardCloudLoopSize(version: string) {
 export function dashboardCloudLoopPath(version: string) {
   const [cloudType, revision = "2"] = version.split(".");
   const size = dashboardCloudLoopSize(version);
-  return `${root}/04_Foreground_Clouds/02_Loop_Exports/v4.2-004_v${cloudType}.${revision}_loop-${size.width}x${size.height}.png`;
+  return `${cloudRoot}/v4.2-004_v${cloudType}.${revision}_loop-${size.width}x${size.height}.png`;
 }
 
 /** Artwork for the layered Dashboard scene, ordered by layer z-index. */
 export const DASHBOARD_SCENE_ASSETS = {
-  terrain:
-    "/images/sections/dashboard/v2/01_Distant_Terrain/v4.2-001-distant-terrain.png",
-  backgroundClouds:
-    "/images/sections/dashboard/v2/02_Background_Clouds/v4.2-002-background-clouds.png",
+  terrain: `${SHARED_BACKGROUND_ROOT}/v4.2-001-distant-terrain.png`,
+  backgroundClouds: `${cloudRoot}/v4.2-002-background-clouds.png`,
   islands:
     "/images/sections/dashboard/v2/03_Floating_Islands/00_Combined_Layer/v4.2-003-floating-islands.png",
-  foregroundClouds:
-    "/images/sections/dashboard/v2/04_Foreground_Clouds/00_Base/v4.2-004-foreground-clouds.png",
+  foregroundClouds: `${cloudRoot}/v4.2-004-foreground-clouds.png`,
 } as const;
 
 /** Scene layers listed with toggle and opacity controls in the Dev window. */
@@ -242,11 +299,12 @@ export const DASHBOARD_LAYER_CONTROLS: readonly {
 /** Page background choice that paints only the page colour, with no artwork. */
 export const DASHBOARD_NO_PAGE_BACKGROUND = "none";
 
-/** Game sections listed with page background checkboxes in the Dev window. */
+/** Pages with individual background controls in the Dev window. */
 export const DASHBOARD_PAGE_BACKGROUND_PAGES: readonly {
   key: DashboardPageBackgroundPage;
   label: string;
 }[] = [
+  { key: "dashboard", label: "Dashboard" },
   { key: "cardMatcher", label: "Card Matcher" },
   { key: "journey", label: "Journey" },
   { key: "wordStacker", label: "Word Stacker" },
@@ -254,7 +312,7 @@ export const DASHBOARD_PAGE_BACKGROUND_PAGES: readonly {
 
 /** Sections that share the Dashboard page background by default. */
 export const DASHBOARD_PAGE_BACKGROUND_DEFAULTS: readonly DashboardPageBackgroundPage[] =
-  ["cardMatcher", "wordStacker"];
+  ["dashboard", "cardMatcher", "wordStacker"];
 
 /** Default terrain, page background and foreground opacity for each colour theme. */
 export const DASHBOARD_THEME_ARTWORK: Record<
@@ -304,15 +362,16 @@ export function createDashboardSceneDefaults(
     spriteScale: DASHBOARD_SPRITE_SCALE.default,
     spriteMotion: DASHBOARD_SPRITE_MOTION.default,
     spriteSpeed: DASHBOARD_SPRITE_SPEED.default,
-    pageBackground: {
-      version: artwork.pageBackground,
-      overlayOpacity: 0.75,
-      pages: Object.fromEntries(
-        DASHBOARD_PAGE_BACKGROUND_PAGES.map(({ key }) => [
-          key,
-          DASHBOARD_PAGE_BACKGROUND_DEFAULTS.includes(key),
-        ]),
-      ) as Record<DashboardPageBackgroundPage, boolean>,
-    },
+    pageBackground: Object.fromEntries(
+      DASHBOARD_PAGE_BACKGROUND_PAGES.map(({ key }) => [
+        key,
+        {
+          version: DASHBOARD_PAGE_BACKGROUND_DEFAULTS.includes(key)
+            ? null
+            : DASHBOARD_NO_PAGE_BACKGROUND,
+          overlayOpacity: 0.75,
+        },
+      ]),
+    ) as DashboardSceneSettings["pageBackground"],
   };
 }

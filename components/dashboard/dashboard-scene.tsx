@@ -11,6 +11,7 @@ import {
   dashboardCloudLoopPath,
   dashboardCloudLoopSize,
   dashboardIslandPath,
+  resolveDashboardCloud,
 } from "@/app/constants/dashboard-constants";
 import { GAME_MODES } from "@/app/constants/modes-constants";
 import { useDashboardScene } from "@/app/providers/dashboard-scene-provider";
@@ -129,7 +130,15 @@ function DashboardInteractionCards() {
 /** Layered floating-island scene, with navigation cards above the artwork. */
 export function DashboardScene() {
   const { settings, theme } = useDashboardScene();
-  const foreground = settings.layers.foregroundClouds.version;
+  const backgroundCloud = resolveDashboardCloud(
+    settings.layers.backgroundClouds.version,
+    theme,
+  );
+  const foregroundCloud = resolveDashboardCloud(
+    settings.layers.foregroundClouds.version,
+    theme,
+  );
+  const foreground = foregroundCloud.version;
   const sceneRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const islandsVisible = settings.layers.islands.visible;
@@ -237,14 +246,15 @@ export function DashboardScene() {
         >
           <div
             className={styles.landscapeArtwork}
-            data-labelled={Boolean(settings.layers.backgroundClouds.version)}
+            data-labelled={Boolean(backgroundCloud.version)}
           >
             <Image
               src={dashboardArtworkPath(
                 "backgroundClouds",
-                settings.layers.backgroundClouds.version,
+                backgroundCloud.value,
                 theme,
               )}
+              data-cloud-palette={backgroundCloud.palette}
               alt=""
               fill
               sizes={sceneImageSizes}
@@ -283,6 +293,7 @@ export function DashboardScene() {
         >
           <Image
             src={DASHBOARD_SCENE_ASSETS.foregroundClouds}
+            data-cloud-palette={foregroundCloud.palette}
             alt=""
             fill
             sizes={sceneImageSizes}
@@ -297,6 +308,7 @@ export function DashboardScene() {
                 <div key={index} className={styles.cloudTile}>
                   <Image
                     src={dashboardCloudLoopPath(foreground)}
+                    data-cloud-palette={foregroundCloud.palette}
                     alt=""
                     fill
                     unoptimized

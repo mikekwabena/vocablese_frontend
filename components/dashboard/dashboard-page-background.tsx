@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 
 import {
   DASHBOARD_NO_PAGE_BACKGROUND,
+  DASHBOARD_THEME_ARTWORK,
   dashboardArtworkPath,
 } from "@/app/constants/dashboard-constants";
 import { useDashboardScene } from "@/app/providers/dashboard-scene-provider";
@@ -12,15 +13,17 @@ import styles from "./dashboard-page-background.module.css";
 
 /** Artwork behind the Dashboard columns, tinted by the background colour. */
 export function DashboardPageBackground({
-  page,
+  page = "dashboard",
 }: {
   page?: DashboardPageBackgroundPage;
 } = {}) {
-  const { settings } = useDashboardScene();
-  const { version, overlayOpacity, pages } = settings.pageBackground;
+  const { settings, theme } = useDashboardScene();
+  const background = settings.pageBackground[page];
+  const { overlayOpacity } = background;
+  const version =
+    background.version ?? DASHBOARD_THEME_ARTWORK[theme].pageBackground;
   const backdropRef = useRef<HTMLDivElement>(null);
-  const visible =
-    (page ? pages[page] : true) && version !== DASHBOARD_NO_PAGE_BACKGROUND;
+  const visible = version !== DASHBOARD_NO_PAGE_BACKGROUND;
 
   useEffect(() => {
     const backdrop = backdropRef.current;

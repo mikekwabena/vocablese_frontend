@@ -186,6 +186,93 @@
   }
 }
 
+/* Brief upward streaks in the Word Stacker foreground cloud layer. */
+.skylineStreaks {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skylineStreaks {
+    display: block;
+  }
+}
+
+.skylineStreaks span {
+  position: absolute;
+  width: 2px;
+  height: clamp(60px, 13cqh, 128px);
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    #fff3bd,
+    rgb(255 202 95 / 65%) 24%,
+    rgb(255 194 91 / 0%)
+  );
+  filter: drop-shadow(0 0 3px rgb(255 196 85 / 65%));
+  opacity: 0;
+  animation: skyline-streak 9s linear infinite;
+}
+
+.skylineStreaks span:nth-child(1) {
+  top: 39%;
+  left: 23%;
+  animation-delay: -3s;
+}
+
+.skylineStreaks span:nth-child(2) {
+  top: 53%;
+  left: 90%;
+  animation-duration: 11s;
+  animation-delay: -5s;
+}
+
+.skylineStreaks span:nth-child(3) {
+  top: 72%;
+  left: 35%;
+  animation-delay: -4s;
+}
+
+.skylineStreaks span:nth-child(4) {
+  top: 82%;
+  left: 56%;
+  animation-duration: 10s;
+  animation-delay: -1s;
+}
+
+.skylineStreaks span:nth-child(5) {
+  top: 93%;
+  left: 74%;
+  animation-duration: 12s;
+  animation-delay: -3s;
+}
+
+.skylineStreaks span:nth-child(6) {
+  top: 22%;
+  left: 47%;
+  animation-duration: 11s;
+  animation-delay: -2s;
+}
+
+@keyframes skyline-streak {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 0.85;
+  }
+
+  40%,
+  100% {
+    translate: 0 -200px;
+    opacity: 0;
+  }
+}
+
 @keyframes skyline-bob {
   50% {
     translate: 0 -8px;
@@ -291,11 +378,14 @@
   pointer-events: none;
 }
 
-/* Grade the foreground artwork without changing its transparency or loop edges. */
-:global(.dark) .foregroundClouds img,
-:global(.dark) .foregroundCloudPreview {
-  filter: grayscale(1) brightness(0.25) sepia(1) hue-rotate(225deg)
-    saturate(1.45);
+/* Match the Word Stacker dark cloud palette across scene layers and previews. */
+:is(.backgroundClouds img, .backgroundCloudPreview)[data-cloud-palette="dark"] {
+  filter: brightness(2.9) contrast(0.72) saturate(0.92);
+}
+
+:is(.foregroundClouds img, .foregroundCloudPreview)[data-cloud-palette="dark"] {
+  filter: grayscale(1) brightness(0.51) sepia(1) hue-rotate(233deg)
+    saturate(1.6);
 }
 
 .cloudTrack {

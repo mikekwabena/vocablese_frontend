@@ -214,7 +214,11 @@ export const CARD_MATCHER_SETUP = {
 } as const;
 
 /** Training pathway artwork, available stars, and sample vocabulary. */
-export const JOURNEY_LANDSCAPE = dashboardArtworkPath("terrain", "2");
+export const JOURNEY_LANDSCAPE_ARTWORK = "2";
+export const JOURNEY_LANDSCAPE = dashboardArtworkPath(
+  "terrain",
+  JOURNEY_LANDSCAPE_ARTWORK,
+);
 export const JOURNEY_STAR_SLOTS = [1, 2, 3] as const;
 export const JOURNEY_CHECKPOINTS = [
   {

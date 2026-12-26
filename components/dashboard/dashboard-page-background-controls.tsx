@@ -1,108 +1,94 @@
 "use client";
 
-import { useId } from "react";
-
 import {
-  DASHBOARD_ARTWORK,
   DASHBOARD_NO_PAGE_BACKGROUND,
   DASHBOARD_PAGE_BACKGROUND_PAGES,
 } from "@/app/constants/dashboard-constants";
 import { useDashboardScene } from "@/app/providers/dashboard-scene-provider";
+import type {
+  DashboardPageBackgroundPage,
+  DashboardSceneSettings,
+} from "@/app/types/global.types";
 import { DevAccordion } from "@/components/dev/dev-accordion";
 
-/** Choose the Dashboard page background artwork and its overlay opacity. */
+type PageBackground =
+  DashboardSceneSettings["pageBackground"][DashboardPageBackgroundPage];
+const followTheme = "theme-default";
+
+/** Choose artwork and overlay opacity independently for each page. */
 export function DashboardPageBackgroundControls() {
-  const { settings, setSettings } = useDashboardScene();
-  const idPrefix = useId();
-  const { version, overlayOpacity, pages } = settings.pageBackground;
-  const overlayPercent = Math.round(overlayOpacity * 100);
+  const { settings, setSettings, terrainOptions } = useDashboardScene();
+
+  function updateBackground(
+    page: DashboardPageBackgroundPage,
+    patch: Partial<PageBackground>,
+  ) {
+    setSettings((current) => ({
+      ...current,
+      pageBackground: {
+        ...current.pageBackground,
+        [page]: { ...current.pageBackground[page], ...patch },
+      },
+    }));
+  }
 
   return (
-    <DevAccordion title="Page background">
-      <div className="flex flex-wrap items-start gap-4">
-        <label className="grid gap-1 text-sm font-bold text-muted-foreground">
-          Artwork
-          <select
-            className="rounded-lg border border-border bg-card p-2 text-foreground"
-            value={version}
-            onChange={(event) =>
-              setSettings((current) => ({
-                ...current,
-                pageBackground: {
-                  ...current.pageBackground,
-                  version: event.target.value,
-                },
-              }))
-            }
-          >
-            <option value={DASHBOARD_NO_PAGE_BACKGROUND}>None</option>
-            {DASHBOARD_ARTWORK.terrain.map(([value, name]) => (
-              <option key={value} value={value}>
-                {value ? `v${value} · ${name}` : name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label
-          htmlFor={`${idPrefix}-overlay`}
-          className="grid min-w-56 flex-1 gap-1 text-sm font-bold text-muted-foreground"
-        >
-          <span className="flex items-center justify-between gap-2">
-            Overlay opacity
-            <span className="tabular-nums">{overlayPercent}%</span>
-          </span>
-          <input
-            id={`${idPrefix}-overlay`}
-            type="range"
-            min={0}
-            max={100}
-            step={5}
-            value={overlayPercent}
-            onChange={(event) =>
-              setSettings((current) => ({
-                ...current,
-                pageBackground: {
-                  ...current.pageBackground,
-                  overlayOpacity: Number(event.target.value) / 100,
-                },
-              }))
-            }
-            className="w-full cursor-pointer accent-[var(--mode-action)]"
-          />
-        </label>
-      </div>
-      <fieldset className="grid gap-1">
-        <legend className="text-sm font-bold text-muted-foreground">
-          Also show on
-        </legend>
-        <div className="flex flex-wrap items-center gap-2">
-          {DASHBOARD_PAGE_BACKGROUND_PAGES.map(({ key, label }) => (
-            <label
+    <DevAccordion title="Page backgrounds">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {DASHBOARD_PAGE_BACKGROUND_PAGES.map(({ key, label }) => {
+          const { version, overlayOpacity } = settings.pageBackground[key];
+          const overlayPercent = Math.round(overlayOpacity * 100);
+
+          return (
+            <fieldset
               key={key}
-              className="flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card p-2 text-sm font-bold"
+              className="grid min-w-0 gap-3 rounded-lg border border-border p-3"
             >
-              <input
-                type="checkbox"
-                checked={pages[key]}
-                onChange={(event) =>
-                  setSettings((current) => ({
-                    ...current,
-                    pageBackground: {
-                      ...current.pageBackground,
-                      pages: {
-                        ...current.pageBackground.pages,
-                        [key]: event.target.checked,
-                      },
-                    },
-                  }))
-                }
-                className="size-4 cursor-pointer accent-[var(--mode-action)]"
-              />
-              {label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+              <legend className="px-1 text-sm font-extrabold">{label}</legend>
+              <label className="grid gap-1 text-sm font-bold text-muted-foreground">
+                Artwork
+                <select
+                  className="min-w-0 rounded-lg border border-border bg-card p-2 text-foreground"
+                  value={version ?? followTheme}
+                  onChange={(event) => {
+                    const value = event.currentTarget.value;
+                    updateBackground(key, {
+                      version: value === followTheme ? null : value,
+                    });
+                  }}
+                >
+                  <option value={followTheme}>Follow app theme</option>
+                  <option value={DASHBOARD_NO_PAGE_BACKGROUND}>None</option>
+                  {terrainOptions.map(([value, name]) => (
+                    <option key={value} value={value}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid gap-1 text-sm font-bold text-muted-foreground">
+                <span className="flex items-center justify-between gap-2">
+                  Overlay opacity{" "}
+                  <span className="tabular-nums">{overlayPercent}%</span>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={overlayPercent}
+                  onChange={(event) =>
+                    updateBackground(key, {
+                      overlayOpacity: event.currentTarget.valueAsNumber / 100,
+                    })
+                  }
+                  className="w-full cursor-pointer accent-[var(--mode-action)]"
+                />
+              </label>
+            </fieldset>
+          );
+        })}
+      </div>
     </DevAccordion>
   );
 }

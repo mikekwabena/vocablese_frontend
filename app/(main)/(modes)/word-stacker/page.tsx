@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import {
   ChevronRight,
@@ -27,10 +27,12 @@ import {
   WORD_STACKER_SKYLINE_ART,
   WORD_STACKER_SKYLINE_LEVELS,
   WORD_STACKER_SKYLINE_STAR_COUNT,
+  WORD_STACKER_SKYLINE_STREAK_COUNT,
   WORD_STACKER_SKYLINE_WORD_STEP,
   type WordStackerSkylineLevel,
   type WordStackerGroup,
 } from "@/app/constants/languages-constants";
+import { dashboardArtworkPath } from "@/app/constants/dashboard-constants";
 import { WORD_STACKER_PATH } from "@/app/constants/modes-constants";
 import type { MapCourse } from "@/app/constants/languages-map";
 import { STYLING_CLASSES } from "@/app/constants/styling-constants";
@@ -88,8 +90,18 @@ const levels = displayLevels.map((level, row) => ({
   threshold: (displayLevels.length - row - 1) * WORD_STACKER_SKYLINE_WORD_STEP,
 }));
 
-function wordStackerLevelHref(level: Level) {
-  return `${WORD_STACKER_PATH}?level=${level.toLowerCase()}`;
+/** Query parameters that open the builder, stacks or Stack Viewer view. */
+const STACK_VIEW_PARAM = "view";
+const STACK_ID_PARAM = "stack";
+
+/** Open a Word Stacker view at a level, optionally in the stacks or viewer view. */
+function wordStackerViewHref(level: Level, view?: View, stackId?: string) {
+  const params = new URLSearchParams({ level: level.toLowerCase() });
+  if (view && view !== "builder") {
+    params.set(STACK_VIEW_PARAM, view);
+    if (stackId) params.set(STACK_ID_PARAM, stackId);
+  }
+  return `${WORD_STACKER_PATH}?${params.toString()}`;
 }
 
 /** Trace a curve between the island positions in consecutive skyline rows. */
@@ -194,7 +206,7 @@ function SkylineDetails({
       </div>
       {unlocked ? (
         <Button variant="learningAction" asChild>
-          <SectionLink href={wordStackerLevelHref(level.name)}>
+          <SectionLink href={wordStackerViewHref(level.name)}>
             Continue
           </SectionLink>
         </Button>
@@ -228,6 +240,7 @@ function Skyline({
     wordStackerSprites,
     wordStackerSpriteScale,
     wordStackerSpriteAdjustments,
+    wordStackerBackground,
   } = useDashboardScene();
   const artwork = WORD_STACKER_SKYLINE_ART[theme];
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -256,7 +269,11 @@ function Skyline({
       <div className="relative isolate min-h-[max(100%,80rem)] sm:min-h-[max(100%,100rem)]">
         <div aria-hidden="true" className="absolute inset-0 z-0">
           <Image
-            src={artwork.terrain}
+            src={
+              wordStackerBackground === null
+                ? artwork.terrain
+                : dashboardArtworkPath("terrain", wordStackerBackground)
+            }
             alt=""
             fill
             sizes={skylineImageSizes}
@@ -283,7 +300,9 @@ function Skyline({
             const sprite =
               level.sprites[
                 wordStackerSprites[level.name] ?? defaults.spriteIndex
-              ] ?? level.sprites[defaults.spriteIndex];
+              ] ??
+              level.sprites.at(defaults.spriteIndex) ??
+              level.sprites[0];
             const adjustment = wordStackerSpriteAdjustments[level.name];
             return (
               <div key={level.name} className="relative min-h-0">
@@ -330,15 +349,23 @@ function Skyline({
         </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-20 opacity-60 dark:opacity-40"
+          className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
         >
           <Image
             src={artwork.foregroundClouds}
             alt=""
             fill
             sizes={skylineImageSizes}
-            className="object-cover"
+            className="object-cover opacity-60 dark:opacity-40"
           />
+          <div className={sceneStyles.skylineStreaks}>
+            {Array.from(
+              { length: WORD_STACKER_SKYLINE_STREAK_COUNT },
+              (_, index) => (
+                <span key={index} />
+              ),
+            )}
+          </div>
         </div>
         <div className={cn(layerGrid, "z-50")}>
           <h1
@@ -408,7 +435,7 @@ function Skyline({
                   </span>
                   {unlocked ? (
                     <SectionLink
-                      href={wordStackerLevelHref(level.name)}
+                      href={wordStackerViewHref(level.name)}
                       aria-label={`Continue to ${level.name}`}
                       className="relative rounded-full bg-emerald-100 px-2 py-0.5 text-[0.65rem] font-extrabold text-emerald-900 hover:bg-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-xs dark:bg-emerald-900 dark:text-emerald-100 dark:hover:bg-emerald-800"
                     >
@@ -430,17 +457,134 @@ function Skyline({
   );
 }
 
+/** Builder and Stacks switcher with stack actions, shared by the skyline and builder. */
+function StackControlsCard({
+  view,
+  onSelectView,
+  onNewStack,
+  onDeleteStack,
+  customStack,
+  savedWords,
+  pendingWords = [],
+  targetLanguage,
+}: {
+  /** The skyline counts as the builder view, so Builder stays pressed there. */
+  view: View | "skyline";
+  onSelectView: (view: "builder" | "stacks") => void;
+  onNewStack: () => void;
+  onDeleteStack?: () => void;
+  customStack?: WordStack;
+  savedWords: readonly StackWord[];
+  pendingWords?: readonly StackWord[];
+  targetLanguage: WordStack["languages"][0];
+}) {
+  const builderActive = view === "builder" || view === "skyline";
+  const stacksActive = view !== "builder" && view !== "skyline";
+
+  return (
+    <Card className={panelClass}>
+      <div
+        className="grid grid-cols-2 gap-2"
+        role="group"
+        aria-label="Word Stacker view"
+      >
+        <Button
+          type="button"
+          size="sm"
+          variant={builderActive ? "learningAction" : "ghost"}
+          aria-pressed={builderActive}
+          onClick={() => onSelectView("builder")}
+          className={cn(
+            !builderActive &&
+              "border border-border text-foreground hover:bg-accent",
+          )}
+        >
+          Builder
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={stacksActive ? "learningAction" : "ghost"}
+          aria-pressed={stacksActive}
+          onClick={() => onSelectView("stacks")}
+          className={cn(
+            !stacksActive &&
+              "border border-border text-foreground hover:bg-accent",
+          )}
+        >
+          Stacks
+        </Button>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="border border-border text-foreground hover:bg-accent"
+          onClick={onNewStack}
+        >
+          New Stack
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="border border-border text-destructive hover:bg-destructive/10 disabled:pointer-events-none disabled:opacity-50"
+          disabled={!customStack || !onDeleteStack}
+          onClick={onDeleteStack}
+        >
+          Delete Stack
+        </Button>
+      </div>
+      {builderActive && (
+        <section
+          data-learning-scroll
+          aria-labelledby="word-stacker-current-stack"
+          className="scrollbar-hide grid max-h-48 gap-2 overflow-y-auto border-t border-border pt-3"
+        >
+          <h2
+            id="word-stacker-current-stack"
+            className="text-xl font-extrabold"
+          >
+            Your stack
+          </h2>
+          {customStack && <p className="font-bold">{customStack.name}</p>}
+          <WordList
+            words={[...savedWords, ...pendingWords]}
+            targetLanguage={targetLanguage}
+          />
+        </section>
+      )}
+    </Card>
+  );
+}
+
 function WordStackerSkylineSession({
+  course,
   learnedCount,
   unlockedLevels,
 }: {
+  course: MapCourse;
   learnedCount: number;
   unlockedLevels: ReadonlySet<Level>;
 }) {
+  const router = useRouter();
+  const { createStack } = useMasterUser();
   const [selected, setSelected] =
     useState<WordStackerSkylineLevel["name"]>("Basic");
   const detail =
     levels.find(({ name }) => name === selected) ?? levels[levels.length - 1];
+  /** The builder follows the selected island once its level is unlocked. */
+  const builderLevel = unlockedLevels.has(selected) ? selected : "Basic";
+
+  function openView(view: "builder" | "stacks") {
+    router.push(wordStackerViewHref(builderLevel, view));
+  }
+
+  function createStackAndOpenViewer() {
+    const id = createStack(course.language);
+    router.push(wordStackerViewHref(builderLevel, "viewer", id));
+  }
 
   return (
     <>
@@ -452,16 +596,25 @@ function WordStackerSkylineSession({
           onSelect={setSelected}
         />
         <aside
-          aria-label="Word Stacker feedback"
+          aria-label="Word Stacker controls and feedback"
           data-learning-scroll
           className="scrollbar-hide min-w-0 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain"
         >
           <FeedWrapper showStatus showPremiumPromo>
-            <SkylineDetails
-              level={detail}
-              learnedCount={learnedCount}
-              unlocked={unlockedLevels.has(detail.name)}
-            />
+            <div className="grid gap-4">
+              <StackControlsCard
+                view="skyline"
+                onSelectView={openView}
+                onNewStack={createStackAndOpenViewer}
+                savedWords={[]}
+                targetLanguage={course.language}
+              />
+              <SkylineDetails
+                level={detail}
+                learnedCount={learnedCount}
+                unlocked={unlockedLevels.has(detail.name)}
+              />
+            </div>
           </FeedWrapper>
         </aside>
       </div>
@@ -740,6 +893,7 @@ function WordStackerContent() {
     return (
       <WordStackerSkylineSession
         key={active.code}
+        course={active}
         learnedCount={learnedCount}
         unlockedLevels={unlockedLevels}
       />
@@ -766,9 +920,18 @@ function WordStackerSession({
   courseData: MasterUserCourse;
 }) {
   const { masterUser, createStack, updateStack, deleteStack } = useMasterUser();
-  const [view, setView] = useState<View>("builder");
+  const searchParams = useSearchParams();
+  const requestedView = searchParams.get(STACK_VIEW_PARAM);
+  const requestedStackId = searchParams.get(STACK_ID_PARAM) ?? undefined;
+  const [view, setView] = useState<View>(() => {
+    if (requestedView === "stacks") return "stacks";
+    if (requestedView === "viewer" && requestedStackId) return "viewer";
+    return "builder";
+  });
   const [path, setPath] = useState<VocabularyPath>({ level });
-  const [stackId, setStackId] = useState<string>();
+  const [stackId, setStackId] = useState<string | undefined>(() =>
+    requestedView === "viewer" ? requestedStackId : undefined,
+  );
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
 
   /** Starter vocabulary stands in for learned-word progress in this version. */
@@ -794,6 +957,10 @@ function WordStackerSession({
     ({ entry }) => checked.has(entry.wordId) && !savedIds.has(entry.wordId),
   );
   const visibleStacks = [mainStack, ...languageStacks];
+
+  /** Fall back to the stacks list when a viewer link has no matching stack. */
+  const activeView: View =
+    view === "viewer" && !selectedStack ? "stacks" : view;
 
   /** Selections stay checked while browsing and are saved only on Load. */
   function toggleWord(id: string) {
@@ -842,89 +1009,21 @@ function WordStackerSession({
           )}
         >
           <FeedWrapper showStatus showPremiumPromo>
-            <Card className={panelClass}>
-              <div
-                className="grid grid-cols-2 gap-2"
-                role="group"
-                aria-label="Word Stacker view"
-              >
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={view === "builder" ? "learningAction" : "ghost"}
-                  aria-pressed={view === "builder"}
-                  onClick={() => setView("builder")}
-                  className={cn(
-                    view !== "builder" &&
-                      "border border-border text-foreground hover:bg-accent",
-                  )}
-                >
-                  Builder
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={view !== "builder" ? "learningAction" : "ghost"}
-                  aria-pressed={view !== "builder"}
-                  onClick={() => setView("stacks")}
-                  className={cn(
-                    view === "builder" &&
-                      "border border-border text-foreground hover:bg-accent",
-                  )}
-                >
-                  Stacks
-                </Button>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="border border-border text-foreground hover:bg-accent"
-                  onClick={() => openStack(createStack(course.language))}
-                >
-                  New Stack
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="border border-border text-destructive hover:bg-destructive/10 disabled:pointer-events-none disabled:opacity-50"
-                  disabled={!customStack}
-                  onClick={removeSelectedStack}
-                >
-                  Delete Stack
-                </Button>
-              </div>
-              {view === "builder" && (
-                <>
-                  <section
-                    data-learning-scroll
-                    aria-labelledby="word-stacker-current-stack"
-                    className="scrollbar-hide grid max-h-48 gap-2 overflow-y-auto border-t border-border pt-3"
-                  >
-                    <h2
-                      id="word-stacker-current-stack"
-                      className="text-xl font-extrabold"
-                    >
-                      Your stack
-                    </h2>
-                    {customStack && (
-                      <p className="font-bold">{customStack.name}</p>
-                    )}
-                    <WordList
-                      words={[...savedWords, ...pendingWords]}
-                      targetLanguage={course.language}
-                    />
-                  </section>
-                </>
-              )}
-            </Card>
+            <StackControlsCard
+              view={activeView}
+              onSelectView={(nextView) => setView(nextView)}
+              onNewStack={() => openStack(createStack(course.language))}
+              onDeleteStack={removeSelectedStack}
+              customStack={customStack}
+              savedWords={savedWords}
+              pendingWords={pendingWords}
+              targetLanguage={course.language}
+            />
           </FeedWrapper>
         </aside>
 
         <div className="min-w-0 xl:col-start-1 xl:row-start-1 xl:flex xl:min-h-0 xl:flex-col">
-          {view === "builder" && (
+          {activeView === "builder" && (
             <VocabularyGrid
               path={path}
               groups={groups}
@@ -959,7 +1058,7 @@ function WordStackerSession({
             />
           )}
 
-          {view === "stacks" && (
+          {activeView === "stacks" && (
             <Card
               data-learning-scroll
               className={cn(panelClass, scrollPanelClass, "xl:flex-1")}
@@ -981,7 +1080,7 @@ function WordStackerSession({
             </Card>
           )}
 
-          {view === "viewer" && selectedStack && (
+          {activeView === "viewer" && selectedStack && (
             <Card
               data-learning-scroll
               className={cn(panelClass, scrollPanelClass, "xl:flex-1")}

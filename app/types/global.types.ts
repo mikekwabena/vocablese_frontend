@@ -44,9 +44,9 @@ export type DashboardSceneLayerKey =
 /** Colour themes that pick different default Dashboard artwork. */
 export type DashboardSceneTheme = "light" | "dark";
 
-/** Game sections that can reuse the Dashboard page background. */
+/** Pages with configurable background artwork. */
 export type DashboardPageBackgroundPage =
-  "cardMatcher" | "journey" | "wordStacker";
+  "dashboard" | "cardMatcher" | "journey" | "wordStacker";
 
 /** Visibility and opacity chosen for one Dashboard scene layer. */
 export type DashboardSceneLayerSettings = {
@@ -68,12 +68,11 @@ export type DashboardSceneSettings = {
   spriteMotion: number;
   /** Island sprite animation speed multiplier, where 1 is the baseline loop. */
   spriteSpeed: number;
-  /** Page backdrop artwork, overlay opacity and the sections that share it. */
-  pageBackground: {
-    version: string;
-    overlayOpacity: number;
-    pages: Record<DashboardPageBackgroundPage, boolean>;
-  };
+  /** Independent backdrop settings for each supported page. */
+  pageBackground: Record<
+    DashboardPageBackgroundPage,
+    { version: string | null; overlayOpacity: number }
+  >;
 };
 
 /** Identity details that Clerk provides for the signed-in account. */

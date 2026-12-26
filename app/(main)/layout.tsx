@@ -12,7 +12,10 @@ import {
   DEV_WINDOW_POPUP,
 } from "@/app/constants/modes-constants";
 import { STYLING_CLASSES } from "@/app/constants/styling-constants";
-import { getLocalWordBank } from "@/app/constants/game-constants";
+import {
+  getLocalWordBank,
+  JOURNEY_LANDSCAPE_ARTWORK,
+} from "@/app/constants/game-constants";
 import { ENGLISH_ABBREVIATION } from "@/app/constants/languages-map";
 import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
 import type { WordStack } from "@/app/types/global.types";
@@ -31,7 +34,10 @@ import {
   WORD_STACKER_SPRITE_ADJUSTMENTS,
   WORD_STACKER_SPRITE_SCALE,
 } from "@/app/constants/languages-constants";
-import { DashboardSceneControls } from "@/components/dashboard/dashboard-scene-controls";
+import {
+  DashboardArtworkPreviews,
+  DashboardSceneControls,
+} from "@/components/dashboard/dashboard-scene-controls";
 import { DashboardPageBackgroundControls } from "@/components/dashboard/dashboard-page-background-controls";
 import { DevAccordion } from "@/components/dev/dev-accordion";
 import { LearningStatus } from "@/components/feed-wrapper";
@@ -189,6 +195,90 @@ function WordStackerSpriteControls() {
   );
 }
 
+/** Preview and swap the artwork inside a scene's viewport. */
+function SceneArtworkControls({
+  title,
+  label,
+  defaultLabel,
+  defaultArtwork,
+  selection,
+  onSelect,
+}: {
+  title: string;
+  label: string;
+  defaultLabel: string;
+  defaultArtwork: string;
+  selection: string | null;
+  onSelect: (value: string | null) => void;
+}) {
+  const { theme, terrainOptions } = useDashboardScene();
+
+  return (
+    <DevAccordion title={title}>
+      <label className="grid gap-1 text-sm font-bold">
+        {label}
+        <select
+          value={selection ?? "scene-default"}
+          onChange={(event) =>
+            onSelect(
+              event.currentTarget.value === "scene-default"
+                ? null
+                : event.currentTarget.value,
+            )
+          }
+          className="rounded-lg border border-border bg-background px-3 py-2 text-foreground"
+        >
+          <option value="scene-default">{defaultLabel}</option>
+          {terrainOptions.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <DashboardArtworkPreviews
+        layer="terrain"
+        label={label}
+        artwork={terrainOptions}
+        selectedArtwork={selection ?? defaultArtwork}
+        theme={theme}
+        onSelect={onSelect}
+      />
+    </DevAccordion>
+  );
+}
+
+function WordStackerBackgroundControls() {
+  const { theme, wordStackerBackground, setWordStackerBackground } =
+    useDashboardScene();
+
+  return (
+    <SceneArtworkControls
+      title="Word Stacker background"
+      label="Skyline artwork"
+      defaultLabel="Follow app theme"
+      defaultArtwork={`word-stacker-${theme}`}
+      selection={wordStackerBackground}
+      onSelect={setWordStackerBackground}
+    />
+  );
+}
+
+function JourneyArtworkControls() {
+  const { journeyBackground, setJourneyBackground } = useDashboardScene();
+
+  return (
+    <SceneArtworkControls
+      title="Journey"
+      label="Pathway artwork"
+      defaultLabel="Default landscape"
+      defaultArtwork={JOURNEY_LANDSCAPE_ARTWORK}
+      selection={journeyBackground}
+      onSelect={setJourneyBackground}
+    />
+  );
+}
+
 type DetachedDevWindow = {
   popup: Window;
   document: Document;
@@ -283,13 +373,7 @@ function useDetachedDevWindow() {
     };
   }, [detached]);
 
-  function toggleDock() {
-    if (detached) {
-      setDetached(null);
-      window.focus();
-      return;
-    }
-
+  function undock() {
     const popup = window.open("", "_blank", DEV_WINDOW_POPUP.features);
     if (!popup) {
       setPopupBlocked(true);
@@ -301,11 +385,25 @@ function useDetachedDevWindow() {
     popup.focus();
   }
 
-  return { detached, popupBlocked, toggleDock };
+  function dock() {
+    setDetached(null);
+  }
+
+  function toggleDock() {
+    if (detached) {
+      dock();
+      window.focus();
+    } else {
+      undock();
+    }
+  }
+
+  return { detached, popupBlocked, toggleDock, undock, dock };
 }
 
 /** Development flyout: balance actions and a viewer for the loaded stack. */
 function DevControlWindow({
+  docking,
   devControls,
   immersive,
   devWindowOpacity,
@@ -313,6 +411,7 @@ function DevControlWindow({
   topNavHidden,
   onTopNavHiddenChange,
 }: {
+  docking: ReturnType<typeof useDetachedDevWindow>;
   devControls: DevControls;
   immersive: boolean;
   devWindowOpacity: number;
@@ -323,7 +422,7 @@ function DevControlWindow({
   const { masterUser } = useMasterUser();
   const { active } = useLearningLanguages();
   const [stackId, setStackId] = useState("");
-  const { detached, popupBlocked, toggleDock } = useDetachedDevWindow();
+  const { detached, popupBlocked, toggleDock } = docking;
   const panelRef = useRef<HTMLElement>(null);
   const course = masterUser.courses.find(
     ({ courseId }) => courseId === active.code,
@@ -466,7 +565,9 @@ function DevControlWindow({
           onTopNavHiddenChange={onTopNavHiddenChange}
         />
         <DashboardPageBackgroundControls />
+        <WordStackerBackgroundControls />
         <WordStackerSpriteControls />
+        <JourneyArtworkControls />
       </div>
     </section>
   );
@@ -484,9 +585,17 @@ const MainLayoutContent = ({ children }: Props) => {
   const [devWindowOpacity, setDevWindowOpacity] = useState<number>(
     DEV_WINDOW_OPACITY.default,
   );
+  const docking = useDetachedDevWindow();
   const learningStatus = <LearningStatus />;
   const devToggle = devControls
-    ? { open: devOpen, toggle: () => setDevOpen((open) => !open) }
+    ? {
+        open: devOpen,
+        toggle: () => {
+          if (devOpen) docking.dock();
+          else docking.undock();
+          setDevOpen(!devOpen);
+        },
+      }
     : undefined;
 
   return (
@@ -540,6 +649,7 @@ const MainLayoutContent = ({ children }: Props) => {
       </main>
       {devControls && devOpen && (
         <DevControlWindow
+          docking={docking}
           devControls={devControls}
           immersive={immersive}
           devWindowOpacity={devWindowOpacity}

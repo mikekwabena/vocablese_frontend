@@ -1,4 +1,7 @@
-import { DASHBOARD_SPRITE_SCALE } from "./dashboard-constants";
+import {
+  DASHBOARD_SPRITE_SCALE,
+  dashboardArtworkPath,
+} from "./dashboard-constants";
 
 /** Draft English definitions for the existing vocabulary glosses. */
 export const ENGLISH_WORD_DEFINITIONS = {
@@ -757,12 +760,12 @@ const originalSkylineSprites = `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-sprite
 /** Skyline layers share a canvas so both cloud overlays align with the terrain. */
 export const WORD_STACKER_SKYLINE_ART = {
   dark: {
-    terrain: `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-distant-terrain-v1.1.png`,
+    terrain: dashboardArtworkPath("terrain", "word-stacker-dark"),
     backgroundClouds: `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-background-clouds-v1.2.png`,
     foregroundClouds: `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-foreground-clouds-v1.3.png`,
   },
   light: {
-    terrain: `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-distant-terrain-light-v2.1.png`,
+    terrain: dashboardArtworkPath("terrain", "word-stacker-light"),
     backgroundClouds: `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-background-clouds-light-v2.2.png`,
     foregroundClouds: `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-foreground-clouds-light-v2.3.png`,
   },
@@ -771,6 +774,7 @@ export const WORD_STACKER_SKYLINE_ART = {
 /** Development unlock pacing and the number of understanding stars per card. */
 export const WORD_STACKER_SKYLINE_WORD_STEP = 1000;
 export const WORD_STACKER_SKYLINE_STAR_COUNT = 5;
+export const WORD_STACKER_SKYLINE_STREAK_COUNT = 6;
 
 /** Map positions and sprite choices, in order from the start to the summit. */
 export const WORD_STACKER_SKYLINE_LEVELS = [
@@ -876,7 +880,7 @@ export const WORD_STACKER_ISLAND_DEFAULTS = {
   Intermediate: { spriteIndex: 1, x: 11, y: 57 },
   Advanced: { spriteIndex: 1, x: 41, y: 15 },
   Expert: { spriteIndex: 1, x: 0, y: 36 },
-  Native: { spriteIndex: 1, x: 0, y: 72 },
+  Native: { spriteIndex: 3, x: 0, y: 72 },
 } as const satisfies Record<
   WordStackerSkylineLevel["name"],
   { spriteIndex: number; x: number; y: number }

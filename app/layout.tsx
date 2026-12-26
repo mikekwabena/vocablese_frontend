@@ -1,3 +1,5 @@
+import { readdir } from "node:fs/promises";
+import { join } from "node:path";
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Nunito } from "next/font/google";
@@ -34,6 +36,24 @@ const customLocalization = {
 
 const customAppearance = CLERK_CUSTOM_APPEARANCE;
 
+/** Read the local background catalogue when the Dev controls load. */
+async function listBackgroundFiles(): Promise<string[]> {
+  "use server";
+
+  if (process.env.NODE_ENV !== "development") return [];
+  const entries = await readdir(
+    join(process.cwd(), "public", "images", "backgrounds"),
+    { withFileTypes: true },
+  );
+  return entries
+    .filter(
+      (entry) =>
+        entry.isFile() && /\.(?:png|jpe?g|webp|avif|gif)$/i.test(entry.name),
+    )
+    .map((entry) => entry.name)
+    .sort((left, right) => left.localeCompare(right));
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // <html lang="en" className={`${font.className} h-full antialiased`}>
@@ -55,7 +75,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* <HeartsModal /> */}
           {/* <PracticeModal /> */}
           <ThemeProvider>
-            <MasterUserProvider>{children}</MasterUserProvider>
+            <MasterUserProvider listBackgroundFiles={listBackgroundFiles}>
+              {children}
+            </MasterUserProvider>
           </ThemeProvider>
         </body>
       </html>

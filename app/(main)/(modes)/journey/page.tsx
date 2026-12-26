@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 
+import { dashboardArtworkPath } from "@/app/constants/dashboard-constants";
 import {
   getLocalWordBank,
   JOURNEY_BATCH_SIZE,
@@ -14,6 +15,7 @@ import {
   JOURNEY_STAR_SLOTS,
 } from "@/app/constants/game-constants";
 import { MASTER_USER_DEFAULTS } from "@/app/constants/modes-constants";
+import { useDashboardScene } from "@/app/providers/dashboard-scene-provider";
 import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
 import { useMasterUser } from "@/app/providers/master-user-provider";
 import type {
@@ -126,12 +128,17 @@ function TrainingPathway({
   current?: number;
   onSelect: (checkpoint: number, trigger: HTMLButtonElement) => void;
 }) {
+  const { journeyBackground } = useDashboardScene();
   const mapRef = useRef<HTMLDivElement>(null);
   const routeRef = useRef<HTMLCanvasElement>(null);
   const showStart = progress.level === null;
   const checkpoints = showStart ? [0, ...checkpointNumbers] : checkpointNumbers;
   const firstCheckpoint = checkpointNumbers[0];
   const checkpointCount = checkpointNumbers.length;
+  const artwork =
+    journeyBackground === null
+      ? JOURNEY_LANDSCAPE
+      : dashboardArtworkPath("terrain", journeyBackground);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -155,7 +162,7 @@ function TrainingPathway({
     <div className="relative min-h-0 overflow-hidden rounded-2xl border border-border bg-[#8eb22d] shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring xl:flex-1">
       {/* Background layer: the artwork at its own aspect, fixed in the panel. */}
       <Image
-        src={JOURNEY_LANDSCAPE}
+        src={artwork}
         alt=""
         fill
         sizes="(min-width: 1280px) 55vw, 100vw"

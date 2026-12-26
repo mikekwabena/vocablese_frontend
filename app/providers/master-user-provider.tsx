@@ -52,7 +52,10 @@ type DevControls = {
   addGems: () => void;
   addCredits: () => void;
 };
+type ListBackgroundFiles = () => Promise<string[]>;
+
 type MasterUserState = {
+  listBackgroundFiles: ListBackgroundFiles;
   masterUser: MasterUser;
   devControls: DevControls | null;
   shopTransaction: ShopTransactionResult | null;
@@ -203,7 +206,13 @@ function createMainStack(
 }
 
 /** Mount one snapshot per authenticated identity. */
-export function MasterUserProvider({ children }: { children: ReactNode }) {
+export function MasterUserProvider({
+  children,
+  listBackgroundFiles,
+}: {
+  children: ReactNode;
+  listBackgroundFiles: ListBackgroundFiles;
+}) {
   const { isLoaded, userId } = useAuth();
   const { isLoaded: userLoaded, user } = useUser();
   const primaryEmail = user?.primaryEmailAddress;
@@ -239,6 +248,7 @@ export function MasterUserProvider({ children }: { children: ReactNode }) {
       key={userId}
       clerk={clerk}
       canUseDevControls={canUseDevControls}
+      listBackgroundFiles={listBackgroundFiles}
     >
       {children}
     </MasterUserSession>
@@ -274,10 +284,12 @@ export function MasterUserGate({ children }: { children: ReactNode }) {
 function MasterUserSession({
   clerk,
   canUseDevControls,
+  listBackgroundFiles,
   children,
 }: {
   clerk: ClerkProfile;
   canUseDevControls: boolean;
+  listBackgroundFiles: ListBackgroundFiles;
   children: ReactNode;
 }) {
   const clerkUserId = clerk.clerkUserId;
@@ -645,6 +657,7 @@ function MasterUserSession({
         masterUser,
         devControls,
         shopTransaction,
+        listBackgroundFiles,
         purchaseCredits,
         purchaseShopOrder,
         loseHeart,

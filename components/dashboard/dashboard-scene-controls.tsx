@@ -12,17 +12,68 @@ import {
   DASHBOARD_SPRITE_SCALE,
   DASHBOARD_SPRITE_SPEED,
   dashboardArtworkPath,
-  dashboardCloudLoopPath,
+  dashboardCloudOptions,
   dashboardIslandPath,
+  resolveDashboardCloud,
 } from "@/app/constants/dashboard-constants";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { DASHBOARD_PATH } from "@/app/constants/modes-constants";
-import type { DashboardSceneSettings } from "@/app/types/global.types";
+import type {
+  DashboardSceneSettings,
+  DashboardSceneTheme,
+} from "@/app/types/global.types";
 import { useDashboardScene } from "@/app/providers/dashboard-scene-provider";
 import { DevAccordion } from "@/components/dev/dev-accordion";
 import { Button } from "@/components/ui/button";
 import styles from "./dashboard-scene.module.css";
+
+/** Browse the shared artwork with the same controls in each Dev section. */
+export function DashboardArtworkPreviews({
+  layer: key,
+  label,
+  artwork,
+  selectedArtwork,
+  theme,
+  onSelect,
+}: {
+  layer: keyof typeof DASHBOARD_ARTWORK;
+  label: string;
+  artwork: readonly (readonly [string, string])[];
+  selectedArtwork: string;
+  theme: DashboardSceneTheme;
+  onSelect: (value: string) => void;
+}) {
+  const isCloudLayer = key !== "terrain";
+  return (
+    <div className="grid w-full max-w-sm grid-cols-3 gap-1">
+      {artwork.map(([value, name]) => (
+        <button
+          key={value}
+          type="button"
+          title={name}
+          aria-label={`${label} ${name}`}
+          aria-pressed={selectedArtwork === value}
+          onClick={() => onSelect(value)}
+          className={`overflow-hidden rounded-md border-2 ${selectedArtwork === value ? "border-[color:var(--mode-action)]" : "border-border"}`}
+        >
+          <Image
+            src={dashboardArtworkPath(key, value, theme)}
+            data-cloud-palette={
+              isCloudLayer
+                ? resolveDashboardCloud(value, theme).palette
+                : undefined
+            }
+            alt=""
+            width={96}
+            height={78}
+            className={`aspect-[5/4] w-full object-cover ${key === "foregroundClouds" ? styles.foregroundCloudPreview : key === "backgroundClouds" ? styles.backgroundCloudPreview : ""}`}
+          />
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** Toggle and fade each Dashboard scene layer from the Dev window. */
 export function DashboardSceneControls({
@@ -32,8 +83,14 @@ export function DashboardSceneControls({
   topNavHidden: boolean;
   onTopNavHiddenChange: (hidden: boolean) => void;
 }) {
-  const { settings, theme, setLayer, resetLayers, setSettings } =
-    useDashboardScene();
+  const {
+    settings,
+    theme,
+    terrainOptions,
+    setLayer,
+    resetLayers,
+    setSettings,
+  } = useDashboardScene();
   const idPrefix = useId();
   const pathname = usePathname();
 
@@ -179,6 +236,17 @@ export function DashboardSceneControls({
           const { visible, opacity, version } = settings.layers[key];
           const percent = Math.round(opacity * 100);
           const opacityId = `${idPrefix}-${key}-opacity`;
+          const isCloudLayer =
+            key === "backgroundClouds" || key === "foregroundClouds";
+          const artwork = isCloudLayer
+            ? dashboardCloudOptions(key)
+            : key === "terrain"
+              ? terrainOptions
+              : [];
+          const cloud = isCloudLayer
+            ? resolveDashboardCloud(version, theme)
+            : null;
+          const selectedArtwork = cloud?.value ?? version;
 
           return (
             <li
@@ -201,40 +269,31 @@ export function DashboardSceneControls({
                 key === "foregroundClouds") && (
                 <>
                   <select
-                    aria-label={`${label} version`}
+                    aria-label={`${label} artwork`}
                     className="w-full rounded-lg border border-border bg-card p-2"
-                    value={version}
+                    value={selectedArtwork}
                     onChange={(event) =>
                       setLayer(key, { version: event.target.value })
                     }
                   >
-                    {DASHBOARD_ARTWORK[key].map(([value, name]) => (
+                    {artwork.map(([value, name]) => (
                       <option key={value} value={value}>
-                        {value ? `v${value} · ${name}` : name}
+                        {key === "terrain" &&
+                        value &&
+                        !value.startsWith("file:")
+                          ? `v${value} · ${name}`
+                          : name}
                       </option>
                     ))}
                   </select>
-                  <div className="grid grid-cols-3 gap-1">
-                    {DASHBOARD_ARTWORK[key].map(([value, name]) => (
-                      <button
-                        key={value}
-                        type="button"
-                        title={name}
-                        aria-label={`${label} ${name}`}
-                        aria-pressed={version === value}
-                        onClick={() => setLayer(key, { version: value })}
-                        className={`overflow-hidden rounded-md border-2 ${version === value ? "border-[color:var(--mode-action)]" : "border-border"}`}
-                      >
-                        <Image
-                          src={dashboardArtworkPath(key, value, theme)}
-                          alt=""
-                          width={96}
-                          height={78}
-                          className={`aspect-[5/4] w-full object-cover ${key === "foregroundClouds" ? styles.foregroundCloudPreview : ""}`}
-                        />
-                      </button>
-                    ))}
-                  </div>
+                  <DashboardArtworkPreviews
+                    layer={key}
+                    label={label}
+                    artwork={artwork}
+                    selectedArtwork={selectedArtwork}
+                    theme={theme}
+                    onSelect={(value) => setLayer(key, { version: value })}
+                  />
                 </>
               )}
               {key === "islands" &&
@@ -431,9 +490,16 @@ export function DashboardSceneControls({
                       }
                     />
                   </label>
-                  {version ? (
+                  {cloud?.version ? (
                     <Button asChild variant="learningAction" size="sm">
-                      <a href={dashboardCloudLoopPath(version)} download>
+                      <a
+                        href={dashboardArtworkPath(
+                          "foregroundClouds",
+                          cloud.value,
+                          theme,
+                        )}
+                        download
+                      >
                         Download loop PNG
                       </a>
                     </Button>
