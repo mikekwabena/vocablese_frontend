@@ -1,3 +1,5 @@
+import { DASHBOARD_SPRITE_SCALE } from "./dashboard-constants";
+
 /** Draft English definitions for the existing vocabulary glosses. */
 export const ENGLISH_WORD_DEFINITIONS = {
   animal:
@@ -747,6 +749,167 @@ export const WORD_STACKER_LEVELS = [
   { name: "Expert", image: "/images/sections/word-stacker/expert" },
   { name: "Native", image: "/images/sections/word-stacker/native" },
 ] as const;
+
+const WORD_STACKER_SKYLINE_ROOT = "/images/sections/word-stacker/v2";
+const updatedSkylineSprites = `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-updated-sprites`;
+const originalSkylineSprites = `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-sprites`;
+
+/** Skyline layers share a canvas so both cloud overlays align with the terrain. */
+export const WORD_STACKER_SKYLINE_ART = {
+  dark: {
+    terrain: `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-distant-terrain-v1.1.png`,
+    backgroundClouds: `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-background-clouds-v1.2.png`,
+    foregroundClouds: `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-foreground-clouds-v1.3.png`,
+  },
+  light: {
+    terrain: `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-distant-terrain-light-v2.1.png`,
+    backgroundClouds: `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-background-clouds-light-v2.2.png`,
+    foregroundClouds: `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-foreground-clouds-light-v2.3.png`,
+  },
+} as const;
+
+/** Development unlock pacing and the number of understanding stars per card. */
+export const WORD_STACKER_SKYLINE_WORD_STEP = 1000;
+export const WORD_STACKER_SKYLINE_STAR_COUNT = 5;
+
+/** Map positions and sprite choices, in order from the start to the summit. */
+export const WORD_STACKER_SKYLINE_LEVELS = [
+  {
+    name: "Basic",
+    description: "Common words and everyday phrases",
+    slot: "left",
+    accent: "border-emerald-600 dark:border-emerald-400",
+    trailColor: "#26de68",
+    sprites: [
+      {
+        label: "Barren grey",
+        src: `${updatedSkylineSprites}/basic-barren-grey.png`,
+      },
+      { label: "Original", src: `${originalSkylineSprites}/basic.png` },
+    ],
+  },
+  {
+    name: "Intermediate",
+    description: "Everyday topics and connected speech",
+    slot: "right",
+    accent: "border-sky-600 dark:border-sky-400",
+    trailColor: "#35baff",
+    sprites: [
+      {
+        label: "Ochre scrubland",
+        src: `${updatedSkylineSprites}/intermediate-scrubland-ochre.png`,
+      },
+      { label: "Original", src: `${originalSkylineSprites}/intermediate.png` },
+    ],
+  },
+  {
+    name: "Advanced",
+    description: "Phrasal verbs, nuance and idioms",
+    slot: "centre",
+    accent: "border-violet-600 dark:border-violet-400",
+    trailColor: "#ae69fa",
+    sprites: [
+      {
+        label: "Golden savanna",
+        src: `${updatedSkylineSprites}/advanced-savanna-gold.png`,
+      },
+      { label: "Original", src: `${originalSkylineSprites}/advanced.png` },
+    ],
+  },
+  {
+    name: "Expert",
+    description: "Collocations, register and subtlety",
+    slot: "left",
+    accent: "border-amber-600 dark:border-amber-400",
+    trailColor: "#e947e5",
+    sprites: [
+      {
+        label: "Green valley",
+        src: `${updatedSkylineSprites}/expert-green-valley-lush.png`,
+      },
+      { label: "Original", src: `${originalSkylineSprites}/expert.png` },
+    ],
+  },
+  {
+    name: "Native",
+    description: "Rare words, wordplay and literary language",
+    slot: "right",
+    accent: "border-pink-600 dark:border-pink-400",
+    trailColor: "#ff518c",
+    sprites: [
+      {
+        label: "Lantern-free island",
+        src: `${updatedSkylineSprites}/native-Starless%20lantern-free%20floating%20island.png`,
+      },
+      {
+        label: "Island with lanterns",
+        src: `${updatedSkylineSprites}/native-Starless%20floating%20island%20sprite.png`,
+      },
+      {
+        label: "Crowned globe",
+        src: `${updatedSkylineSprites}/native-crowned-globe.png`,
+      },
+      { label: "Original", src: `${originalSkylineSprites}/native.png` },
+    ],
+  },
+] as const;
+
+export type WordStackerSkylineLevel =
+  (typeof WORD_STACKER_SKYLINE_LEVELS)[number];
+
+export type WordStackerSpriteSelections = Partial<
+  Record<WordStackerSkylineLevel["name"], number>
+>;
+
+/** Word Stacker extends the dashboard scale range for scene tuning. */
+export const WORD_STACKER_SPRITE_SCALE = {
+  ...DASHBOARD_SPRITE_SCALE,
+  max: 3,
+  default: 1.04,
+} as const;
+
+export const WORD_STACKER_DEFAULT_ISLAND_MULTIPLIER = 1.75;
+
+/** Initial artwork selection and position offsets for every skyline island. */
+export const WORD_STACKER_ISLAND_DEFAULTS = {
+  Basic: { spriteIndex: 1, x: 0, y: 0 },
+  Intermediate: { spriteIndex: 1, x: 11, y: 57 },
+  Advanced: { spriteIndex: 1, x: 41, y: 15 },
+  Expert: { spriteIndex: 1, x: 0, y: 36 },
+  Native: { spriteIndex: 1, x: 0, y: 72 },
+} as const satisfies Record<
+  WordStackerSkylineLevel["name"],
+  { spriteIndex: number; x: number; y: number }
+>;
+
+const WORD_STACKER_SPRITE_OFFSET = {
+  min: -120,
+  max: 120,
+  step: 1,
+  default: 0,
+} as const;
+
+/** Per-island adjustments relative to the fitted art and its prototype position. */
+export const WORD_STACKER_SPRITE_ADJUSTMENTS = [
+  {
+    key: "scale",
+    label: "Scale multiplier",
+    ...WORD_STACKER_SPRITE_SCALE,
+    default: WORD_STACKER_DEFAULT_ISLAND_MULTIPLIER,
+  },
+  { key: "x", label: "X position", ...WORD_STACKER_SPRITE_OFFSET },
+  { key: "y", label: "Y position", ...WORD_STACKER_SPRITE_OFFSET },
+] as const;
+
+type WordStackerSpriteAdjustment =
+  (typeof WORD_STACKER_SPRITE_ADJUSTMENTS)[number]["key"];
+
+export type WordStackerSpriteAdjustments = Partial<
+  Record<
+    WordStackerSkylineLevel["name"],
+    Partial<Record<WordStackerSpriteAdjustment, number>>
+  >
+>;
 
 export type WordStackerGroup = {
   id: string;

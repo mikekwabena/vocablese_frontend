@@ -8,6 +8,9 @@ import {
   DASHBOARD_ISLANDS,
   DASHBOARD_LAYOUTS,
   DASHBOARD_LAYER_CONTROLS,
+  DASHBOARD_SPRITE_MOTION,
+  DASHBOARD_SPRITE_SCALE,
+  DASHBOARD_SPRITE_SPEED,
   dashboardArtworkPath,
   dashboardCloudLoopPath,
   dashboardIslandPath,
@@ -17,7 +20,9 @@ import { usePathname } from "next/navigation";
 import { DASHBOARD_PATH } from "@/app/constants/modes-constants";
 import type { DashboardSceneSettings } from "@/app/types/global.types";
 import { useDashboardScene } from "@/app/providers/dashboard-scene-provider";
+import { DevAccordion } from "@/components/dev/dev-accordion";
 import { Button } from "@/components/ui/button";
+import styles from "./dashboard-scene.module.css";
 
 /** Toggle and fade each Dashboard scene layer from the Dev window. */
 export function DashboardSceneControls({
@@ -27,26 +32,26 @@ export function DashboardSceneControls({
   topNavHidden: boolean;
   onTopNavHiddenChange: (hidden: boolean) => void;
 }) {
-  const { settings, setLayer, resetLayers, setSettings } = useDashboardScene();
+  const { settings, theme, setLayer, resetLayers, setSettings } =
+    useDashboardScene();
   const idPrefix = useId();
   const pathname = usePathname();
 
   return (
-    <section aria-labelledby={`${idPrefix}-title`} className="grid gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={`${idPrefix}-title`} className="text-base font-extrabold">
-          Dashboard settings
-        </h2>
+    <DevAccordion
+      title="Dashboard settings"
+      actions={
         <Button
           type="button"
           variant="learningAction"
           size="sm"
-          className="h-auto min-h-9"
+          className="whitespace-nowrap py-0"
           onClick={resetLayers}
         >
           Reset preview
         </Button>
-      </div>
+      }
+    >
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-2 rounded-lg border border-border bg-card p-2 font-bold">
           <input
@@ -221,11 +226,11 @@ export function DashboardSceneControls({
                         className={`overflow-hidden rounded-md border-2 ${version === value ? "border-[color:var(--mode-action)]" : "border-border"}`}
                       >
                         <Image
-                          src={dashboardArtworkPath(key, value)}
+                          src={dashboardArtworkPath(key, value, theme)}
                           alt=""
                           width={96}
                           height={78}
-                          className="aspect-[5/4] w-full object-cover"
+                          className={`aspect-[5/4] w-full object-cover ${key === "foregroundClouds" ? styles.foregroundCloudPreview : ""}`}
                         />
                       </button>
                     ))}
@@ -291,32 +296,86 @@ export function DashboardSceneControls({
                   </div>
                 ))}
               {key === "islands" && (
-                <label
-                  htmlFor={`${idPrefix}-islands-scale`}
-                  className="grid gap-1 text-sm font-bold text-muted-foreground"
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    Sprite scale
-                    <span className="tabular-nums">
-                      {Math.round(settings.spriteScale * 100)}%
+                <>
+                  <label
+                    htmlFor={`${idPrefix}-islands-scale`}
+                    className="grid gap-1 text-sm font-bold text-muted-foreground"
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      Sprite scale
+                      <span className="tabular-nums">
+                        {settings.spriteScale.toFixed(2)}
+                      </span>
                     </span>
-                  </span>
-                  <input
-                    id={`${idPrefix}-islands-scale`}
-                    type="range"
-                    min={0}
-                    max={200}
-                    step={5}
-                    value={Math.round(settings.spriteScale * 100)}
-                    onChange={(event) =>
-                      setSettings((current) => ({
-                        ...current,
-                        spriteScale: Number(event.target.value) / 100,
-                      }))
-                    }
-                    className="w-full cursor-pointer accent-[var(--mode-action)]"
-                  />
-                </label>
+                    <input
+                      id={`${idPrefix}-islands-scale`}
+                      type="range"
+                      min={DASHBOARD_SPRITE_SCALE.min}
+                      max={DASHBOARD_SPRITE_SCALE.max}
+                      step={DASHBOARD_SPRITE_SCALE.step}
+                      value={settings.spriteScale}
+                      onChange={(event) =>
+                        setSettings((current) => ({
+                          ...current,
+                          spriteScale: Number(event.target.value),
+                        }))
+                      }
+                      className="w-full cursor-pointer accent-[var(--mode-action)]"
+                    />
+                  </label>
+                  <label
+                    htmlFor={`${idPrefix}-islands-motion`}
+                    className="grid gap-1 text-sm font-bold text-muted-foreground"
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      Motion range
+                      <span className="tabular-nums">
+                        {settings.spriteMotion.toFixed(2)}
+                      </span>
+                    </span>
+                    <input
+                      id={`${idPrefix}-islands-motion`}
+                      type="range"
+                      min={DASHBOARD_SPRITE_MOTION.min}
+                      max={DASHBOARD_SPRITE_MOTION.max}
+                      step={DASHBOARD_SPRITE_MOTION.step}
+                      value={settings.spriteMotion}
+                      onChange={(event) =>
+                        setSettings((current) => ({
+                          ...current,
+                          spriteMotion: Number(event.target.value),
+                        }))
+                      }
+                      className="w-full cursor-pointer accent-[var(--mode-action)]"
+                    />
+                  </label>
+                  <label
+                    htmlFor={`${idPrefix}-islands-speed`}
+                    className="grid gap-1 text-sm font-bold text-muted-foreground"
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      Motion speed
+                      <span className="tabular-nums">
+                        {settings.spriteSpeed.toFixed(2)}
+                      </span>
+                    </span>
+                    <input
+                      id={`${idPrefix}-islands-speed`}
+                      type="range"
+                      min={DASHBOARD_SPRITE_SPEED.min}
+                      max={DASHBOARD_SPRITE_SPEED.max}
+                      step={DASHBOARD_SPRITE_SPEED.step}
+                      value={settings.spriteSpeed}
+                      onChange={(event) =>
+                        setSettings((current) => ({
+                          ...current,
+                          spriteSpeed: Number(event.target.value),
+                        }))
+                      }
+                      className="w-full cursor-pointer accent-[var(--mode-action)]"
+                    />
+                  </label>
+                </>
               )}
               <label
                 htmlFor={opacityId}
@@ -394,6 +453,6 @@ export function DashboardSceneControls({
           );
         })}
       </ul>
-    </section>
+    </DevAccordion>
   );
 }

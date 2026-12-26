@@ -1,3 +1,4 @@
+import { DashboardPageBackground } from "@/components/dashboard/dashboard-page-background";
 import { LearningViewport } from "@/components/feed-wrapper";
 
 type Props = {
@@ -5,7 +6,12 @@ type Props = {
 };
 
 const WordStackerLayout = ({ children }: Props) => {
-  return <LearningViewport>{children}</LearningViewport>;
+  return (
+    <LearningViewport>
+      <DashboardPageBackground page="wordStacker" />
+      {children}
+    </LearningViewport>
+  );
 };
 
 export default WordStackerLayout;

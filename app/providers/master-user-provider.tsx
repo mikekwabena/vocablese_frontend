@@ -12,10 +12,7 @@ import {
   type ReactNode,
 } from "react";
 
-import {
-  getLocalWordBank,
-  LOCAL_PRACTICE_HAS_PREMIUM,
-} from "@/app/constants/game-constants";
+import { getLocalWordBank } from "@/app/constants/game-constants";
 import {
   DEFAULT_LEARNING_COURSE,
   MAP_COURSES,
@@ -93,7 +90,6 @@ function createMasterUser(clerk: ClerkProfile): MasterUser {
   return {
     ...MASTER_USER_DEFAULTS.account,
     clerk,
-    isPremium: LOCAL_PRACTICE_HAS_PREMIUM,
     lives: LEARNING_STATUS_PLACEHOLDERS.lives,
     nextHeartAt: null,
     proExpiresAt: null,

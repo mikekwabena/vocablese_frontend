@@ -17,6 +17,7 @@ import type { ModeItemProps } from "../types/global.types";
 export const DASHBOARD_PATH = "/dashboard";
 export const LEADERS_PATH = "/leaders";
 export const JOURNEY_PATH = "/journey";
+export const WORD_STACKER_PATH = "/word-stacker";
 export const COMMUNITY_PATH = "/community";
 export const VOCA_PATH = "/voca";
 export const VOCA_COACH_PATH = `${VOCA_PATH}?view=coach`;
@@ -40,7 +41,7 @@ export const SIDEBAR_NAVIGATION_ITEMS = [
   },
   {
     label: "Word Stacker",
-    href: "/word-stacker",
+    href: WORD_STACKER_PATH,
     iconSrc: "/images/side-bar/word-stacker.png?v=2",
   },
   {
@@ -224,6 +225,13 @@ export const DEV_CONTROL_ACCOUNT = {
   username: "m2e_mic-e",
   email: "m2e_mic-e@hotmail.com",
 } as const;
+/** Detached development controls start in a separate browser window. */
+export const DEV_WINDOW_POPUP = {
+  title: "Vocablese Dev window",
+  features: "popup,width=1000,height=760",
+  closeCheckInterval: 250,
+} as const;
+
 /** Opacity range (percent) for the development window background. */
 export const DEV_WINDOW_OPACITY = {
   min: 0,
@@ -306,6 +314,7 @@ export const MASTER_USER_DEFAULTS = {
       dateJoined: null,
     },
     onboardingComplete: false,
+    isPremium: false,
     hasPathways: false,
     totalXp: 0,
     credits: { balanceMinor: 0 },
@@ -340,7 +349,7 @@ export const GAME_MODES = [
     description: "Build your vocabulary, one word at a time.",
     imageSrc: "/images/word-stacker.png",
     buttonLabel: "Start stacking",
-    href: "/word-stacker",
+    href: WORD_STACKER_PATH,
     tone: "amber",
   },
   {

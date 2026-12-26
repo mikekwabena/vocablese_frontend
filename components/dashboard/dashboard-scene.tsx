@@ -23,7 +23,11 @@ import styles from "./dashboard-scene.module.css";
 const sceneImageSizes = "(min-width: 1280px) 70vw, 100vw";
 
 /** Measure the lowest point of the full motion, independent of animation phase. */
-function getSceneContentBottom(element: HTMLElement, spriteScale: number) {
+function getSceneContentBottom(
+  element: HTMLElement,
+  spriteScale: number,
+  spriteMotion: number,
+) {
   if (!(element instanceof HTMLImageElement) || !element.offsetParent) {
     return element.getBoundingClientRect().bottom;
   }
@@ -32,13 +36,17 @@ function getSceneContentBottom(element: HTMLElement, spriteScale: number) {
   const pulse =
     Number.parseFloat(style.getPropertyValue("--sprite-peak-scale")) || 1;
   const orbit =
-    (Number.parseFloat(style.getPropertyValue("--sprite-orbit-y")) || 0) / 100;
+    ((Number.parseFloat(style.getPropertyValue("--sprite-orbit-y")) || 0) /
+      100) *
+    spriteMotion;
   const height = element.offsetHeight;
   const center =
     element.offsetParent.getBoundingClientRect().top +
     element.offsetTop +
     height / 2;
-  return center + height * spriteScale * (pulse / 2 + orbit);
+  /** The pulse amplitude grows around the rest scale with the motion range. */
+  const peakScale = 1 + (pulse - 1) * spriteMotion;
+  return center + height * spriteScale * (peakScale / 2 + orbit);
 }
 
 /** One scene layer, hidden or faded by the Dev window controls. */
@@ -120,7 +128,7 @@ function DashboardInteractionCards() {
 
 /** Layered floating-island scene, with navigation cards above the artwork. */
 export function DashboardScene() {
-  const { settings } = useDashboardScene();
+  const { settings, theme } = useDashboardScene();
   const foreground = settings.layers.foregroundClouds.version;
   const sceneRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -135,11 +143,19 @@ export function DashboardScene() {
 
     scene.style.setProperty("--cloud-duration", `${settings.cloudDuration}s`);
     scene.style.setProperty("--sprite-scale", `${settings.spriteScale}`);
+    scene.style.setProperty("--sprite-motion", `${settings.spriteMotion}`);
+    scene.style.setProperty("--sprite-speed", `${settings.spriteSpeed}`);
     scene.style.setProperty(
       "--cloud-tile-aspect",
       `${tileSize.width} / ${tileSize.height}`,
     );
-  }, [foreground, settings.cloudDuration, settings.spriteScale]);
+  }, [
+    foreground,
+    settings.cloudDuration,
+    settings.spriteMotion,
+    settings.spriteScale,
+    settings.spriteSpeed,
+  ]);
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
@@ -154,7 +170,11 @@ export function DashboardScene() {
         (lowest, element) =>
           Math.max(
             lowest,
-            getSceneContentBottom(element, settings.spriteScale),
+            getSceneContentBottom(
+              element,
+              settings.spriteScale,
+              settings.spriteMotion,
+            ),
           ),
         canvasBottom,
       );
@@ -181,6 +201,7 @@ export function DashboardScene() {
     interactionVisible,
     settings.islands,
     settings.layout,
+    settings.spriteMotion,
     settings.spriteScale,
   ]);
 
@@ -222,6 +243,7 @@ export function DashboardScene() {
               src={dashboardArtworkPath(
                 "backgroundClouds",
                 settings.layers.backgroundClouds.version,
+                theme,
               )}
               alt=""
               fill

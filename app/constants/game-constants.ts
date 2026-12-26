@@ -61,8 +61,6 @@ export function formatCredits(amountMinor: number) {
 
 /** Number of checkpoints shown on each training pathway. */
 export const JOURNEY_BATCH_SIZE = 10;
-/** Temporary Premium default for the frontend practice account. */
-export const LOCAL_PRACTICE_HAS_PREMIUM = false;
 
 /** Resolve local vocabulary independently of stack membership. */
 export function getLocalWordBank(language: WordStack["languages"][0]) {

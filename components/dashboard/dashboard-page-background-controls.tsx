@@ -8,6 +8,7 @@ import {
   DASHBOARD_PAGE_BACKGROUND_PAGES,
 } from "@/app/constants/dashboard-constants";
 import { useDashboardScene } from "@/app/providers/dashboard-scene-provider";
+import { DevAccordion } from "@/components/dev/dev-accordion";
 
 /** Choose the Dashboard page background artwork and its overlay opacity. */
 export function DashboardPageBackgroundControls() {
@@ -17,10 +18,7 @@ export function DashboardPageBackgroundControls() {
   const overlayPercent = Math.round(overlayOpacity * 100);
 
   return (
-    <section aria-labelledby={`${idPrefix}-title`} className="grid gap-3">
-      <h2 id={`${idPrefix}-title`} className="text-base font-extrabold">
-        Page background
-      </h2>
+    <DevAccordion title="Page background">
       <div className="flex flex-wrap items-start gap-4">
         <label className="grid gap-1 text-sm font-bold text-muted-foreground">
           Artwork
@@ -105,6 +103,6 @@ export function DashboardPageBackgroundControls() {
           ))}
         </div>
       </fieldset>
-    </section>
+    </DevAccordion>
   );
 }

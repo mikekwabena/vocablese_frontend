@@ -15,6 +15,11 @@ import {
   DASHBOARD_THEME_ARTWORK,
   createDashboardSceneDefaults,
 } from "@/app/constants/dashboard-constants";
+import {
+  WORD_STACKER_SPRITE_SCALE,
+  type WordStackerSpriteAdjustments,
+  type WordStackerSpriteSelections,
+} from "@/app/constants/languages-constants";
 import type {
   DashboardSceneLayerKey,
   DashboardSceneLayerSettings,
@@ -22,7 +27,21 @@ import type {
   DashboardSceneTheme,
 } from "@/app/types/global.types";
 
+/** Active theme and shared scene settings for the dashboard and Dev window. */
 type DashboardSceneContextValue = {
+  theme: DashboardSceneTheme;
+  wordStackerSprites: WordStackerSpriteSelections;
+  wordStackerSpriteScale: number;
+  wordStackerSpriteAdjustments: WordStackerSpriteAdjustments;
+  setWordStackerSpriteAdjustments: React.Dispatch<
+    React.SetStateAction<WordStackerSpriteAdjustments>
+  >;
+  wordStackerUnlockAll: boolean;
+  setWordStackerUnlockAll: React.Dispatch<React.SetStateAction<boolean>>;
+  setWordStackerSpriteScale: React.Dispatch<React.SetStateAction<number>>;
+  setWordStackerSprites: React.Dispatch<
+    React.SetStateAction<WordStackerSpriteSelections>
+  >;
   settings: DashboardSceneSettings;
   setLayer: (
     layer: DashboardSceneLayerKey,
@@ -82,6 +101,14 @@ export const DashboardSceneProvider = ({
   const { resolvedTheme } = useTheme();
   const theme: DashboardSceneTheme =
     resolvedTheme === "dark" ? "dark" : "light";
+  const [wordStackerSprites, setWordStackerSprites] =
+    useState<WordStackerSpriteSelections>({});
+  const [wordStackerSpriteScale, setWordStackerSpriteScale] = useState<number>(
+    WORD_STACKER_SPRITE_SCALE.default,
+  );
+  const [wordStackerSpriteAdjustments, setWordStackerSpriteAdjustments] =
+    useState<WordStackerSpriteAdjustments>({});
+  const [wordStackerUnlockAll, setWordStackerUnlockAll] = useState(false);
   const artworkThemeRef = useRef<DashboardSceneTheme>(theme);
   const [settings, setSettings] = useState<DashboardSceneSettings>(() =>
     createDashboardSceneDefaults(theme),
@@ -97,6 +124,15 @@ export const DashboardSceneProvider = ({
 
   const value = useMemo<DashboardSceneContextValue>(
     () => ({
+      theme,
+      wordStackerSprites,
+      setWordStackerSprites,
+      wordStackerSpriteScale,
+      setWordStackerSpriteScale,
+      wordStackerSpriteAdjustments,
+      setWordStackerSpriteAdjustments,
+      wordStackerUnlockAll,
+      setWordStackerUnlockAll,
       settings,
       setSettings,
       setLayer(layer, patch) {
@@ -112,7 +148,14 @@ export const DashboardSceneProvider = ({
         setSettings(createDashboardSceneDefaults(theme));
       },
     }),
-    [settings, theme],
+    [
+      settings,
+      theme,
+      wordStackerSprites,
+      wordStackerSpriteScale,
+      wordStackerSpriteAdjustments,
+      wordStackerUnlockAll,
+    ],
   );
 
   return (

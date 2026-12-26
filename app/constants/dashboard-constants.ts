@@ -124,6 +124,30 @@ export const DASHBOARD_CLOUD_DURATION = {
   default: 90,
 };
 
+/** Island sprite size multiplier, where 1 is the fitted slot size. */
+export const DASHBOARD_SPRITE_SCALE = {
+  min: 0.05,
+  max: 2,
+  step: 0.01,
+  default: 0.85,
+} as const;
+
+/** Island sprite motion range multiplier; 1 is baseline and 2 doubles the travel. */
+export const DASHBOARD_SPRITE_MOTION = {
+  min: 0,
+  max: 2,
+  step: 0.01,
+  default: 1,
+} as const;
+
+/** Island sprite motion speed; 0.5 is half speed and 3 is three times as fast. */
+export const DASHBOARD_SPRITE_SPEED = {
+  min: 0.5,
+  max: 3,
+  step: 0.01,
+  default: 1,
+} as const;
+
 /** Terrain JPG studies exported with their own file name, keyed by version. */
 export const DASHBOARD_TERRAIN_FILES: Record<string, string> = {
   "3.2": "v4.2-001_v3.2.jpg",
@@ -135,17 +159,28 @@ export const DASHBOARD_TERRAIN_FILES: Record<string, string> = {
   "3.9": "v4.2-001_v3.9.jpg",
 };
 
+/** Resolve scene artwork, including the active palette for background clouds. */
 export function dashboardArtworkPath(
   layer: keyof typeof DASHBOARD_ARTWORK,
   version: string,
+  theme: DashboardSceneTheme = "light",
 ) {
+  if (layer === "backgroundClouds") {
+    const source = version
+      ? `${root}/02_Background_Clouds/v4.2-002_v${version}.png`
+      : DASHBOARD_SCENE_ASSETS.backgroundClouds;
+    const hasDarkVariant = DASHBOARD_ARTWORK.backgroundClouds.some(
+      ([value]) => value === version,
+    );
+    return theme === "dark" && hasDarkVariant
+      ? source.replace(/\.png$/, "-dark-v1.png")
+      : source;
+  }
   if (!version) return DASHBOARD_SCENE_ASSETS[layer];
   if (layer === "terrain") {
     const terrainFile = DASHBOARD_TERRAIN_FILES[version];
     return `${root}/01_Distant_Terrain/${terrainFile ?? `v4.2-001_v${version}.png`}`;
   }
-  if (layer === "backgroundClouds")
-    return `${root}/02_Background_Clouds/v4.2-002_v${version}.png`;
   return dashboardCloudLoopPath(version);
 }
 
@@ -266,7 +301,9 @@ export function createDashboardSceneDefaults(
     ),
     animateClouds: true,
     cloudDuration: DASHBOARD_CLOUD_DURATION.default,
-    spriteScale: 0.85,
+    spriteScale: DASHBOARD_SPRITE_SCALE.default,
+    spriteMotion: DASHBOARD_SPRITE_MOTION.default,
+    spriteSpeed: DASHBOARD_SPRITE_SPEED.default,
     pageBackground: {
       version: artwork.pageBackground,
       overlayOpacity: 0.75,

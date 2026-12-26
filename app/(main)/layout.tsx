@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   MasterUserGate,
   useMasterUser,
@@ -8,6 +9,7 @@ import {
 import {
   DEV_CONTROL_AMOUNTS,
   DEV_WINDOW_OPACITY,
+  DEV_WINDOW_POPUP,
 } from "@/app/constants/modes-constants";
 import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import { getLocalWordBank } from "@/app/constants/game-constants";
@@ -19,9 +21,19 @@ import {
   GameSystemProvider,
   useGameSystem,
 } from "@/app/providers/game-system-provider";
-import { DashboardSceneProvider } from "@/app/providers/dashboard-scene-provider";
+import {
+  DashboardSceneProvider,
+  useDashboardScene,
+} from "@/app/providers/dashboard-scene-provider";
+import {
+  WORD_STACKER_ISLAND_DEFAULTS,
+  WORD_STACKER_SKYLINE_LEVELS,
+  WORD_STACKER_SPRITE_ADJUSTMENTS,
+  WORD_STACKER_SPRITE_SCALE,
+} from "@/app/constants/languages-constants";
 import { DashboardSceneControls } from "@/components/dashboard/dashboard-scene-controls";
 import { DashboardPageBackgroundControls } from "@/components/dashboard/dashboard-page-background-controls";
+import { DevAccordion } from "@/components/dev/dev-accordion";
 import { LearningStatus } from "@/components/feed-wrapper";
 import { MobileHeader } from "@/components/navigation/mobile-header";
 import { Sidebar } from "@/components/navigation/sidebar";
@@ -64,6 +76,234 @@ function getDevStackRows(stack: WordStack) {
   return rows;
 }
 
+/** Preview each skyline sprite without changing course progress. */
+function WordStackerSpriteControls() {
+  const {
+    wordStackerSprites,
+    setWordStackerSprites,
+    wordStackerSpriteScale,
+    setWordStackerSpriteScale,
+    wordStackerSpriteAdjustments,
+    setWordStackerSpriteAdjustments,
+    wordStackerUnlockAll,
+    setWordStackerUnlockAll,
+  } = useDashboardScene();
+
+  return (
+    <DevAccordion title="Word Stacker sprites">
+      <Button
+        type="button"
+        size="sm"
+        variant={wordStackerUnlockAll ? "learningAction" : "ghost"}
+        aria-pressed={wordStackerUnlockAll}
+        onClick={() => setWordStackerUnlockAll((current) => !current)}
+        className="w-fit border border-border aria-[pressed=false]:text-foreground"
+      >
+        Unlock all
+      </Button>
+      <label className="grid gap-1 text-sm font-bold text-muted-foreground">
+        <span className="flex items-center justify-between gap-2">
+          Sprite scale
+          <span className="tabular-nums">
+            {wordStackerSpriteScale.toFixed(2)}
+          </span>
+        </span>
+        <input
+          type="range"
+          min={WORD_STACKER_SPRITE_SCALE.min}
+          max={WORD_STACKER_SPRITE_SCALE.max}
+          step={WORD_STACKER_SPRITE_SCALE.step}
+          value={wordStackerSpriteScale}
+          onChange={(event) =>
+            setWordStackerSpriteScale(event.currentTarget.valueAsNumber)
+          }
+          className="w-full cursor-pointer accent-[var(--mode-action)]"
+        />
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {WORD_STACKER_SKYLINE_LEVELS.map(({ name, sprites }) => (
+          <fieldset
+            key={name}
+            className="grid min-w-0 gap-3 rounded-lg border border-border p-3 text-sm font-bold"
+          >
+            <legend className="px-1">{name}</legend>
+            <select
+              aria-label={`${name} sprite`}
+              value={
+                wordStackerSprites[name] ??
+                WORD_STACKER_ISLAND_DEFAULTS[name].spriteIndex
+              }
+              onChange={(event) => {
+                const index = Number(event.currentTarget.value);
+                setWordStackerSprites((current) => ({
+                  ...current,
+                  [name]: index,
+                }));
+              }}
+              className="rounded-lg border border-border bg-background px-3 py-2 text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {sprites.map(({ label, src }, index) => (
+                <option key={src} value={index}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            {WORD_STACKER_SPRITE_ADJUSTMENTS.map(
+              ({ key, label, min, max, step, default: initial }) => {
+                const value =
+                  wordStackerSpriteAdjustments[name]?.[key] ??
+                  (key === "scale"
+                    ? initial
+                    : WORD_STACKER_ISLAND_DEFAULTS[name][key]);
+                return (
+                  <label key={key} className="grid gap-1 text-muted-foreground">
+                    <span className="flex items-center justify-between gap-2">
+                      {label}
+                      <span className="tabular-nums">
+                        {key === "scale" ? value.toFixed(2) : `${value} px`}
+                      </span>
+                    </span>
+                    <input
+                      type="range"
+                      min={min}
+                      max={max}
+                      step={step}
+                      value={value}
+                      onChange={(event) => {
+                        const updated = event.currentTarget.valueAsNumber;
+                        setWordStackerSpriteAdjustments((current) => ({
+                          ...current,
+                          [name]: { ...current[name], [key]: updated },
+                        }));
+                      }}
+                      className="w-full cursor-pointer accent-[var(--mode-action)]"
+                    />
+                  </label>
+                );
+              },
+            )}
+          </fieldset>
+        ))}
+      </div>
+    </DevAccordion>
+  );
+}
+
+type DetachedDevWindow = {
+  popup: Window;
+  document: Document;
+};
+
+/** Keep the popup styling in sync and restore the docked panel when it closes. */
+function useDetachedDevWindow() {
+  const [detached, setDetached] = useState<DetachedDevWindow | null>(null);
+  const [popupBlocked, setPopupBlocked] = useState(false);
+
+  useLayoutEffect(() => {
+    if (!detached) return;
+    const { popup, document: popupDocument } = detached;
+
+    const title = popupDocument.createElement("title");
+    title.textContent = DEV_WINDOW_POPUP.title;
+    const base = popupDocument.createElement("base");
+    base.href = document.baseURI;
+    const selector = "style, link[rel='stylesheet']";
+    let stylesMarkup: string | undefined;
+
+    function syncStyles() {
+      const styles = [...document.head.querySelectorAll(selector)];
+      const markup = styles.map((style) => style.outerHTML).join("");
+      if (markup === stylesMarkup) return;
+      stylesMarkup = markup;
+      popupDocument.head.replaceChildren(
+        title,
+        base,
+        ...styles.map((style) => popupDocument.importNode(style, true)),
+      );
+    }
+
+    function syncTheme() {
+      popupDocument.documentElement.setAttribute(
+        "class",
+        document.documentElement.className,
+      );
+      popupDocument.documentElement.setAttribute(
+        "lang",
+        document.documentElement.lang,
+      );
+      popupDocument.documentElement.style.setProperty(
+        "color-scheme",
+        document.documentElement.style.colorScheme,
+      );
+      popupDocument.body.setAttribute("class", document.body.className);
+    }
+
+    function restoreDockedPanel() {
+      setDetached((current) => (current === detached ? null : current));
+    }
+
+    function closePopup() {
+      if (!popup.closed) popup.close();
+    }
+
+    syncStyles();
+    syncTheme();
+
+    const stylesObserver = new MutationObserver(syncStyles);
+    stylesObserver.observe(document.head, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      characterData: true,
+    });
+
+    const themeObserver = new MutationObserver(syncTheme);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "style", "lang"],
+    });
+    themeObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
+    popup.addEventListener("pagehide", restoreDockedPanel);
+    window.addEventListener("pagehide", closePopup);
+    const closeCheck = window.setInterval(() => {
+      if (popup.closed) restoreDockedPanel();
+    }, DEV_WINDOW_POPUP.closeCheckInterval);
+
+    return () => {
+      stylesObserver.disconnect();
+      themeObserver.disconnect();
+      popup.removeEventListener("pagehide", restoreDockedPanel);
+      window.removeEventListener("pagehide", closePopup);
+      window.clearInterval(closeCheck);
+      closePopup();
+    };
+  }, [detached]);
+
+  function toggleDock() {
+    if (detached) {
+      setDetached(null);
+      window.focus();
+      return;
+    }
+
+    const popup = window.open("", "_blank", DEV_WINDOW_POPUP.features);
+    if (!popup) {
+      setPopupBlocked(true);
+      return;
+    }
+
+    setPopupBlocked(false);
+    setDetached({ popup, document: popup.document });
+    popup.focus();
+  }
+
+  return { detached, popupBlocked, toggleDock };
+}
+
 /** Development flyout: balance actions and a viewer for the loaded stack. */
 function DevControlWindow({
   devControls,
@@ -83,6 +323,7 @@ function DevControlWindow({
   const { masterUser } = useMasterUser();
   const { active } = useLearningLanguages();
   const [stackId, setStackId] = useState("");
+  const { detached, popupBlocked, toggleDock } = useDetachedDevWindow();
   const panelRef = useRef<HTMLElement>(null);
   const course = masterUser.courses.find(
     ({ courseId }) => courseId === active.code,
@@ -91,46 +332,61 @@ function DevControlWindow({
   const stack = stacks.find(({ id }) => id === stackId) ?? stacks[0];
   const rows = stack ? getDevStackRows(stack) : [];
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     panelRef.current?.style.setProperty(
       "--dev-window-opacity",
       `${devWindowOpacity}%`,
     );
-  }, [devWindowOpacity]);
+  }, [detached, devWindowOpacity]);
 
-  return (
+  const panel = (
     <section
       id="dev-control-window"
       ref={panelRef}
       aria-label="Development controls"
-      className={`fixed inset-y-0 right-0 left-0 z-40 overflow-y-auto border-l border-border p-4 shadow-lg sm:p-6 ${STYLING_CLASSES.devWindowSurface} ${STYLING_CLASSES.devWindowTheme} ${immersive ? "lg:left-0" : "lg:left-[var(--app-sidebar-width)]"}`}
+      className={`fixed inset-y-0 right-0 left-0 z-40 overflow-y-auto border-l border-border p-4 shadow-lg sm:p-6 ${STYLING_CLASSES.devWindowSurface} ${STYLING_CLASSES.devWindowTheme} ${detached ? "learning-app" : immersive ? "lg:left-0" : "lg:left-[var(--app-sidebar-width)]"}`}
     >
-      <div className="mx-auto grid max-w-6xl gap-6 lg:h-full lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
-        <div className="grid content-start gap-3">
-          <section
-            aria-label="Dev window opacity"
-            className="grid gap-1 rounded-xl border border-[color:var(--mode-border)] bg-card p-3"
-          >
-            <label
-              htmlFor="dev-window-opacity"
-              className="flex items-center justify-between gap-2 text-sm font-bold"
+      <div className="mx-auto grid max-w-6xl content-start gap-3">
+        <DevAccordion
+          title="Dev window"
+          actions={
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="whitespace-nowrap border border-border py-0 text-foreground"
+              onClick={toggleDock}
             >
-              Dev window opacity
-              <span className="tabular-nums">{devWindowOpacity}%</span>
-            </label>
-            <input
-              id="dev-window-opacity"
-              type="range"
-              min={DEV_WINDOW_OPACITY.min}
-              max={DEV_WINDOW_OPACITY.max}
-              step={DEV_WINDOW_OPACITY.step}
-              value={devWindowOpacity}
-              onChange={(event) =>
-                onDevWindowOpacityChange(Number(event.target.value))
-              }
-              className="w-full cursor-pointer accent-[var(--mode-action)]"
-            />
-          </section>
+              {detached ? "Dock" : "Undock"}
+            </Button>
+          }
+        >
+          <label
+            htmlFor="dev-window-opacity"
+            className="flex items-center justify-between gap-2 text-sm font-bold"
+          >
+            Dev window opacity
+            <span className="tabular-nums">{devWindowOpacity}%</span>
+          </label>
+          <input
+            id="dev-window-opacity"
+            type="range"
+            min={DEV_WINDOW_OPACITY.min}
+            max={DEV_WINDOW_OPACITY.max}
+            step={DEV_WINDOW_OPACITY.step}
+            value={devWindowOpacity}
+            onChange={(event) =>
+              onDevWindowOpacityChange(Number(event.target.value))
+            }
+            className="w-full cursor-pointer accent-[var(--mode-action)]"
+          />
+        </DevAccordion>
+        {popupBlocked && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Allow pop-ups for this site to undock the Dev window.
+          </p>
+        )}
+        <DevAccordion title="Player actions">
           <Button
             variant="learningAction"
             type="button"
@@ -163,9 +419,9 @@ function DevControlWindow({
           >
             Reset State of App
           </Button>
-        </div>
+        </DevAccordion>
 
-        <div className="flex min-h-0 flex-col items-center gap-4 border-t border-[color:var(--mode-border)] pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+        <DevAccordion title="Stack viewer">
           <label htmlFor="dev-stack-select" className="sr-only">
             Stack
           </label>
@@ -173,7 +429,7 @@ function DevControlWindow({
             id="dev-stack-select"
             value={stack?.id ?? ""}
             onChange={(event) => setStackId(event.target.value)}
-            className="h-14 w-full max-w-xl rounded-2xl border-2 border-[color:var(--mode-action)] bg-card px-4 text-center text-lg font-extrabold text-[color:var(--mode-action)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="mx-auto h-14 w-full max-w-xl rounded-2xl border-2 border-[color:var(--mode-action)] bg-card px-4 text-center text-lg font-extrabold text-[color:var(--mode-action)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {stacks.length === 0 && <option value="">No stacks</option>}
             {stacks.map(({ id, name }) => (
@@ -183,7 +439,7 @@ function DevControlWindow({
             ))}
           </select>
 
-          <div className="flex min-h-0 w-full max-w-xl flex-1 flex-col rounded-2xl border-2 border-[color:var(--mode-action)] bg-card p-4">
+          <div className="mx-auto flex max-h-[60vh] min-h-64 w-full max-w-xl flex-col rounded-2xl border-2 border-[color:var(--mode-action)] bg-card p-4">
             <div className="grid grid-cols-2 gap-4 border-b-2 border-[color:var(--mode-action)] pb-2 text-base font-extrabold">
               <span>{capitalize(ENGLISH_ABBREVIATION)}</span>
               <span>{capitalize(active.abbreviation)}</span>
@@ -203,18 +459,19 @@ function DevControlWindow({
               ))}
             </ul>
           </div>
-        </div>
+        </DevAccordion>
 
-        <div className="grid gap-4 border-t border-[color:var(--mode-border)] pt-4 lg:col-span-2">
-          <DashboardSceneControls
-            topNavHidden={topNavHidden}
-            onTopNavHiddenChange={onTopNavHiddenChange}
-          />
-          <DashboardPageBackgroundControls />
-        </div>
+        <DashboardSceneControls
+          topNavHidden={topNavHidden}
+          onTopNavHiddenChange={onTopNavHiddenChange}
+        />
+        <DashboardPageBackgroundControls />
+        <WordStackerSpriteControls />
       </div>
     </section>
   );
+
+  return detached ? createPortal(panel, detached.document.body) : panel;
 }
 
 const MainLayoutContent = ({ children }: Props) => {

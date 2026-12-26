@@ -133,30 +133,62 @@
     --sprite-orbit-y: 1.125%;
     translate: calc(
         cos(var(--dashboard-sprite-orbit-angle)) * 2.25% *
-          var(--sprite-scale, 1)
+          var(--sprite-motion, 1) * var(--sprite-scale, 1)
       )
       calc(
         sin(var(--dashboard-sprite-orbit-angle)) * var(--sprite-orbit-y) *
-          var(--sprite-scale, 1)
+          var(--sprite-motion, 1) * var(--sprite-scale, 1)
       );
-    animation: sprite-orbit 72s linear infinite;
+    animation: sprite-orbit calc(72s / var(--sprite-speed, 1)) linear infinite;
   }
 
   [data-island="005"] .sprite {
-    animation-delay: -36s;
+    animation-delay: calc(-36s / var(--sprite-speed, 1));
   }
 
   :is([data-island="002"], [data-island="004"]) .sprite {
-    animation: sprite-slide 48s ease-in-out infinite;
+    animation: sprite-slide calc(48s / var(--sprite-speed, 1)) ease-in-out
+      infinite;
   }
 
   [data-island="004"] .sprite {
-    animation-delay: -24s;
+    animation-delay: calc(-24s / var(--sprite-speed, 1));
   }
 
   [data-island="003"] .sprite {
     --sprite-peak-scale: 1.025;
-    animation: sprite-pulse 40s ease-in-out infinite;
+    animation: sprite-pulse calc(40s / var(--sprite-speed, 1)) ease-in-out
+      infinite;
+  }
+}
+
+/* Keep Word Stacker artwork motion independent of the trail and level cards. */
+.skylinePositionedSlot {
+  transform: translate(
+    var(--word-stacker-slot-x, 0px),
+    var(--word-stacker-slot-y, 0px)
+  );
+}
+
+.skylineSprite {
+  scale: calc(
+    var(--word-stacker-sprite-scale, 1) * var(--word-stacker-local-scale, 1)
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skylineSprite[data-unlocked="true"] {
+    animation: skyline-bob 5s ease-in-out infinite;
+  }
+
+  .skylineSprite[data-unlocked="true"][data-staggered="true"] {
+    animation-delay: -2s;
+  }
+}
+
+@keyframes skyline-bob {
+  50% {
+    translate: 0 -8px;
   }
 }
 
@@ -168,19 +200,19 @@
 
 @keyframes sprite-slide {
   25% {
-    translate: calc(2.5% * var(--sprite-scale, 1)) 0;
+    translate: calc(2.5% * var(--sprite-motion, 1) * var(--sprite-scale, 1)) 0;
   }
   75% {
-    translate: calc(-2.5% * var(--sprite-scale, 1)) 0;
+    translate: calc(-2.5% * var(--sprite-motion, 1) * var(--sprite-scale, 1)) 0;
   }
 }
 
 @keyframes sprite-pulse {
   25% {
-    scale: var(--sprite-peak-scale);
+    scale: calc(1 + (var(--sprite-peak-scale) - 1) * var(--sprite-motion, 1));
   }
   75% {
-    scale: 0.975;
+    scale: calc(1 - (var(--sprite-peak-scale) - 1) * var(--sprite-motion, 1));
   }
 }
 
@@ -257,6 +289,13 @@
 .foregroundClouds {
   z-index: 20;
   pointer-events: none;
+}
+
+/* Grade the foreground artwork without changing its transparency or loop edges. */
+:global(.dark) .foregroundClouds img,
+:global(.dark) .foregroundCloudPreview {
+  filter: grayscale(1) brightness(0.25) sepia(1) hue-rotate(225deg)
+    saturate(1.45);
 }
 
 .cloudTrack {

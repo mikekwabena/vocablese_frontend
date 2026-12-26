@@ -1,15 +1,37 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import {
+  Suspense,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { ChevronRight, Crown, ImageIcon, Trash2 } from "lucide-react";
+import {
+  ChevronRight,
+  Crown,
+  ImageIcon,
+  LockKeyhole,
+  Star,
+  Trash2,
+} from "lucide-react";
 
 import { getLocalWordBank } from "@/app/constants/game-constants";
 import {
   WORD_STACKER_GROUPS,
-  WORD_STACKER_LEVELS,
+  WORD_STACKER_DEFAULT_ISLAND_MULTIPLIER,
+  WORD_STACKER_ISLAND_DEFAULTS,
+  WORD_STACKER_SKYLINE_ART,
+  WORD_STACKER_SKYLINE_LEVELS,
+  WORD_STACKER_SKYLINE_STAR_COUNT,
+  WORD_STACKER_SKYLINE_WORD_STEP,
+  type WordStackerSkylineLevel,
   type WordStackerGroup,
 } from "@/app/constants/languages-constants";
+import { WORD_STACKER_PATH } from "@/app/constants/modes-constants";
 import type { MapCourse } from "@/app/constants/languages-map";
 import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import type {
@@ -17,18 +39,20 @@ import type {
   WordStack,
   WordStackEntry,
 } from "@/app/types/global.types";
+import { useDashboardScene } from "@/app/providers/dashboard-scene-provider";
 import { useMasterUser } from "@/app/providers/master-user-provider";
 import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
-import { DashboardPageBackground } from "@/components/dashboard/dashboard-page-background";
 import { FeedWrapper } from "@/components/feed-wrapper";
+import { SectionLink } from "@/components/navigation/sidebarItem";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 import { cn } from "@/lib/utils";
+import sceneStyles from "@/components/dashboard/dashboard-scene.module.css";
 
 /** Views, vocabulary paths, and stack entries used by the preliminary builder. */
 type View = "builder" | "stacks" | "viewer";
-type Level = (typeof WORD_STACKER_LEVELS)[number]["name"];
+type Level = WordStackerSkylineLevel["name"];
 type Bank = ReturnType<typeof getLocalWordBank>;
 type StackWord = {
   entry: WordStackEntry;
@@ -37,7 +61,7 @@ type StackWord = {
   Groups: Bank[number]["Groups"];
 };
 type VocabularyPath = {
-  level?: Level;
+  level: Level;
   group?: WordStackerGroup;
   subgroup?: WordStackerGroup;
 };
@@ -47,6 +71,403 @@ const panelClass =
 const scrollPanelClass = "scrollbar-hide xl:min-h-0 xl:overflow-y-auto";
 const tileClass =
   "relative flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-[color:var(--mode-border)] bg-card p-3 text-center font-extrabold hover:bg-accent enabled:hover:shadow-dashboard-card-hover motion-safe:transition-shadow motion-safe:duration-150 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:bg-muted disabled:text-muted-foreground disabled:opacity-65";
+
+const displayLevels = [...WORD_STACKER_SKYLINE_LEVELS].reverse();
+const slotPositions = {
+  left: { className: "left-[22%]", x: 220 },
+  centre: { className: "left-1/2", x: 500 },
+  right: { className: "left-[78%]", x: 780 },
+} as const;
+const slotClass = "absolute w-[36%] -translate-x-1/2";
+const layerGrid = "absolute inset-0 grid grid-rows-5";
+const skylineImageSizes = "(min-width: 1280px) 65vw, 100vw";
+const wordNumberFormat = new Intl.NumberFormat("en-GB");
+
+const levels = displayLevels.map((level, row) => ({
+  ...level,
+  threshold: (displayLevels.length - row - 1) * WORD_STACKER_SKYLINE_WORD_STEP,
+}));
+
+function wordStackerLevelHref(level: Level) {
+  return `${WORD_STACKER_PATH}?level=${level.toLowerCase()}`;
+}
+
+/** Trace a curve between the island positions in consecutive skyline rows. */
+function SkylineTrail() {
+  const gradientId = useId();
+  const rowHeight = 300;
+  const trailHeight = levels.length * rowHeight;
+  const islandAnchorY = 178;
+
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox={`0 0 1000 ${trailHeight}`}
+      preserveAspectRatio="none"
+      className="pointer-events-none absolute inset-0 z-[8] h-full w-full"
+    >
+      <defs>
+        <linearGradient
+          id={gradientId}
+          gradientUnits="userSpaceOnUse"
+          x1="0"
+          y1="0"
+          x2="0"
+          y2={trailHeight}
+        >
+          {levels.map(({ name, trailColor }, row) => (
+            <stop
+              key={name}
+              offset={(row * rowHeight + islandAnchorY) / trailHeight}
+              stopColor={trailColor}
+            />
+          ))}
+        </linearGradient>
+      </defs>
+      {levels.slice(0, -1).map((level, row) => {
+        const next = levels[row + 1];
+        const x = slotPositions[level.slot].x;
+        const nextX = slotPositions[next.slot].x;
+        const y = row * rowHeight + islandAnchorY;
+        const nextY = y + rowHeight;
+        const middle = (y + nextY) / 2;
+        return (
+          <path
+            key={level.name}
+            d={`M ${x} ${y} C ${x} ${middle}, ${nextX} ${middle}, ${nextX} ${nextY}`}
+            fill="none"
+            stroke={`url(#${gradientId})`}
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeDasharray="1 9"
+            vectorEffect="non-scaling-stroke"
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+function SkylineDetails({
+  level,
+  learnedCount,
+  unlocked,
+}: {
+  level: (typeof levels)[number];
+  learnedCount: number;
+  unlocked: boolean;
+}) {
+  const words = Math.min(
+    WORD_STACKER_SKYLINE_WORD_STEP,
+    Math.max(0, learnedCount - level.threshold),
+  );
+
+  return (
+    <Card
+      id="skyline-level-details"
+      aria-labelledby="skyline-level-title"
+      className={cn(
+        "gap-3 rounded-2xl border-2 p-4 shadow-sm ring-0",
+        unlocked ? level.accent : "border-neutral-400 dark:border-neutral-600",
+      )}
+    >
+      <div aria-live="polite" className="grid gap-3">
+        <h2 id="skyline-level-title" className="text-xl font-black">
+          {level.name}
+        </h2>
+        <p className="text-sm text-muted-foreground">{level.description}</p>
+        <div className="grid gap-2 text-sm font-bold">
+          <div className="flex flex-wrap justify-between gap-x-2">
+            <label htmlFor="skyline-word-progress">Words learned</label>
+            <span className="tabular-nums">
+              {wordNumberFormat.format(words)} /{" "}
+              {wordNumberFormat.format(WORD_STACKER_SKYLINE_WORD_STEP)}
+            </span>
+          </div>
+          <progress
+            id="skyline-word-progress"
+            max={WORD_STACKER_SKYLINE_WORD_STEP}
+            value={words}
+            className="h-2 w-full overflow-hidden rounded-full bg-muted accent-emerald-600 [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-emerald-600"
+          />
+        </div>
+      </div>
+      {unlocked ? (
+        <Button variant="learningAction" asChild>
+          <SectionLink href={wordStackerLevelHref(level.name)}>
+            Continue
+          </SectionLink>
+        </Button>
+      ) : (
+        <Button type="button" variant="learningAction" disabled>
+          Locked until {wordNumberFormat.format(level.threshold)} words
+        </Button>
+      )}
+    </Card>
+  );
+}
+
+/** Apply the same position offsets to an island and its interaction card. */
+function setSkylineSlotPosition(slot: HTMLDivElement | null, x = 0, y = 0) {
+  slot?.style.setProperty("--word-stacker-slot-x", `${x}px`);
+  slot?.style.setProperty("--word-stacker-slot-y", `${y}px`);
+}
+
+/** Display theme-specific art beneath the independent interaction layer. */
+function Skyline({
+  unlockedLevels,
+  selected,
+  onSelect,
+}: {
+  unlockedLevels: ReadonlySet<Level>;
+  selected: WordStackerSkylineLevel["name"];
+  onSelect: (level: WordStackerSkylineLevel["name"]) => void;
+}) {
+  const {
+    theme,
+    wordStackerSprites,
+    wordStackerSpriteScale,
+    wordStackerSpriteAdjustments,
+  } = useDashboardScene();
+  const artwork = WORD_STACKER_SKYLINE_ART[theme];
+  const sceneRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const scene = sceneRef.current;
+    if (scene) scene.scrollTop = scene.scrollHeight;
+  }, []);
+
+  useLayoutEffect(() => {
+    sceneRef.current?.style.setProperty(
+      "--word-stacker-sprite-scale",
+      String(wordStackerSpriteScale),
+    );
+  }, [wordStackerSpriteScale]);
+
+  return (
+    <div
+      ref={sceneRef}
+      role="region"
+      aria-label="Word Stacker skyline map"
+      tabIndex={0}
+      data-learning-scroll
+      className="scrollbar-hide h-[calc(100dvh-var(--app-header-height)-2rem)] min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-y-contain rounded-2xl bg-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring xl:h-full"
+    >
+      <div className="relative isolate min-h-[max(100%,80rem)] sm:min-h-[max(100%,100rem)]">
+        <div aria-hidden="true" className="absolute inset-0 z-0">
+          <Image
+            src={artwork.terrain}
+            alt=""
+            fill
+            sizes={skylineImageSizes}
+            className="object-cover"
+          />
+        </div>
+        <div aria-hidden="true" className="absolute inset-0 z-[5]">
+          <Image
+            src={artwork.backgroundClouds}
+            alt=""
+            fill
+            sizes={skylineImageSizes}
+            className="object-cover"
+          />
+        </div>
+        <SkylineTrail />
+        <div
+          aria-hidden="true"
+          className={cn(layerGrid, "pointer-events-none z-10")}
+        >
+          {levels.map((level, row) => {
+            const unlocked = unlockedLevels.has(level.name);
+            const defaults = WORD_STACKER_ISLAND_DEFAULTS[level.name];
+            const sprite =
+              level.sprites[
+                wordStackerSprites[level.name] ?? defaults.spriteIndex
+              ] ?? level.sprites[defaults.spriteIndex];
+            const adjustment = wordStackerSpriteAdjustments[level.name];
+            return (
+              <div key={level.name} className="relative min-h-0">
+                <div
+                  ref={(slot) => {
+                    if (!slot) return;
+                    slot.style.setProperty(
+                      "--word-stacker-local-scale",
+                      String(
+                        adjustment?.scale ??
+                          WORD_STACKER_DEFAULT_ISLAND_MULTIPLIER,
+                      ),
+                    );
+                    setSkylineSlotPosition(
+                      slot,
+                      adjustment?.x ?? defaults.x,
+                      adjustment?.y ?? defaults.y,
+                    );
+                  }}
+                  className={cn(
+                    sceneStyles.skylinePositionedSlot,
+                    slotClass,
+                    slotPositions[level.slot].className,
+                    "top-2 bottom-[34%] max-w-68",
+                  )}
+                >
+                  <Image
+                    src={sprite.src}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1280px) 17rem, 36vw"
+                    data-unlocked={unlocked}
+                    data-staggered={row % 2 === 1}
+                    className={cn(
+                      sceneStyles.skylineSprite,
+                      "object-contain object-bottom",
+                      !unlocked && "grayscale brightness-75 opacity-80",
+                    )}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 opacity-60 dark:opacity-40"
+        >
+          <Image
+            src={artwork.foregroundClouds}
+            alt=""
+            fill
+            sizes={skylineImageSizes}
+            className="object-cover"
+          />
+        </div>
+        <div className={cn(layerGrid, "z-50")}>
+          <h1
+            className={cn(
+              STYLING_CLASSES.h1,
+              "pointer-events-none absolute top-4 left-4 z-10 max-w-[42%] text-slate-950 dark:text-white",
+            )}
+          >
+            Climb the Skyline
+          </h1>
+          {levels.map((level) => {
+            const unlocked = unlockedLevels.has(level.name);
+            const active = selected === level.name;
+            const defaults = WORD_STACKER_ISLAND_DEFAULTS[level.name];
+            const adjustment = wordStackerSpriteAdjustments[level.name];
+            return (
+              <div
+                key={level.name}
+                className="pointer-events-none relative min-h-0"
+              >
+                <div
+                  ref={(slot) =>
+                    setSkylineSlotPosition(
+                      slot,
+                      adjustment?.x ?? defaults.x,
+                      adjustment?.y ?? defaults.y,
+                    )
+                  }
+                  className={cn(
+                    sceneStyles.skylinePositionedSlot,
+                    slotClass,
+                    slotPositions[level.slot].className,
+                    "pointer-events-auto top-[66%] grid max-w-[182px] justify-items-center gap-1 rounded-xl border-2 px-1 py-1.5 text-center shadow-sm sm:py-2.5",
+                    unlocked
+                      ? cn("bg-card text-foreground", level.accent)
+                      : "border-neutral-500 bg-neutral-200 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200",
+                    active &&
+                      "ring-2 ring-ring ring-offset-2 ring-offset-background",
+                  )}
+                >
+                  <button
+                    type="button"
+                    aria-controls="skyline-level-details"
+                    aria-pressed={active}
+                    aria-label={`${level.name}${unlocked ? "" : ", locked"} details`}
+                    onClick={() => onSelect(level.name)}
+                    className="absolute inset-0 cursor-pointer rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  />
+                  <span className="pointer-events-none text-xs font-black sm:text-base">
+                    {level.name}
+                  </span>
+                  <span
+                    className={cn(
+                      "pointer-events-none flex gap-0.5",
+                      unlocked
+                        ? "text-amber-700 dark:text-amber-300"
+                        : "text-neutral-600 dark:text-neutral-400",
+                    )}
+                    aria-hidden="true"
+                  >
+                    {Array.from(
+                      { length: WORD_STACKER_SKYLINE_STAR_COUNT },
+                      (_, index) => (
+                        <Star key={index} className="size-3 sm:size-4" />
+                      ),
+                    )}
+                  </span>
+                  {unlocked ? (
+                    <SectionLink
+                      href={wordStackerLevelHref(level.name)}
+                      aria-label={`Continue to ${level.name}`}
+                      className="relative rounded-full bg-emerald-100 px-2 py-0.5 text-[0.65rem] font-extrabold text-emerald-900 hover:bg-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-xs dark:bg-emerald-900 dark:text-emerald-100 dark:hover:bg-emerald-800"
+                    >
+                      Continue
+                    </SectionLink>
+                  ) : (
+                    <span className="pointer-events-none inline-flex items-center gap-1 rounded-full bg-neutral-300 px-2 py-0.5 text-[0.65rem] font-extrabold text-neutral-800 sm:text-xs dark:bg-neutral-700 dark:text-neutral-200">
+                      <LockKeyhole aria-hidden="true" className="size-3" />
+                      Locked
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WordStackerSkylineSession({
+  learnedCount,
+  unlockedLevels,
+}: {
+  learnedCount: number;
+  unlockedLevels: ReadonlySet<Level>;
+}) {
+  const [selected, setSelected] =
+    useState<WordStackerSkylineLevel["name"]>("Basic");
+  const detail =
+    levels.find(({ name }) => name === selected) ?? levels[levels.length - 1];
+
+  return (
+    <>
+      <SetPageTitle title="Word Stacker" />
+      <div className="relative mx-auto grid min-h-full w-full max-w-6xl grid-cols-1 gap-4 px-3 py-4 sm:px-6 lg:px-8 xl:h-full xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)] xl:grid-rows-[minmax(0,1fr)]">
+        <Skyline
+          unlockedLevels={unlockedLevels}
+          selected={selected}
+          onSelect={setSelected}
+        />
+        <aside
+          aria-label="Word Stacker feedback"
+          data-learning-scroll
+          className="scrollbar-hide min-w-0 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain"
+        >
+          <FeedWrapper showStatus showPremiumPromo>
+            <SkylineDetails
+              level={detail}
+              learnedCount={learnedCount}
+              unlocked={unlockedLevels.has(detail.name)}
+            />
+          </FeedWrapper>
+        </aside>
+      </div>
+    </>
+  );
+}
 
 /** Resolve display words in stack order without duplicating word-bank text. */
 function getStackWords(stack: WordStack | undefined, bank: Bank): StackWord[] {
@@ -177,8 +598,7 @@ function VocabularyGrid({
   const { level, group, subgroup } = path;
   const showTiles = !subgroup && (!group || Boolean(group.subgroups?.length));
   const trail = [
-    { label: "Levels", path: {} },
-    ...(level ? [{ label: level, path: { level } }] : []),
+    { label: level, path: { level } },
     ...(group ? [{ label: group.name, path: { level, group } }] : []),
     ...(subgroup ? [{ label: subgroup.name, path }] : []),
   ];
@@ -187,11 +607,14 @@ function VocabularyGrid({
     <Card className={cn(panelClass, "xl:min-h-0 xl:flex-1")}>
       <nav aria-label="Vocabulary path">
         <ol className="flex flex-wrap items-center gap-2 text-sm font-extrabold">
+          <li>
+            <SectionLink href={WORD_STACKER_PATH} className="hover:underline">
+              Levels
+            </SectionLink>
+          </li>
           {trail.map(({ label, path: destination }, index) => (
             <li key={label} className="flex items-center gap-2">
-              {index > 0 && (
-                <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
-              )}
+              <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
               {index === trail.length - 1 ? (
                 <h1 aria-current="location" className={STYLING_CLASSES.h1}>
                   {label}
@@ -212,121 +635,121 @@ function VocabularyGrid({
       <div
         className={cn(
           "grid min-w-0 gap-3 xl:min-h-0 xl:flex-1",
-          level && showTiles && "lg:grid-cols-2",
+          showTiles && "lg:grid-cols-2",
         )}
       >
         {showTiles && (
           <div data-learning-scroll className={cn("min-w-0", scrollPanelClass)}>
-            {level ? (
-              <ul className="grid grid-cols-2 gap-2 sm:gap-3">
-                {(group?.subgroups ?? groups).map((item) => {
-                  const wordCount = getGroupWords(
-                    item,
-                    words,
-                    hasPremium,
-                  ).length;
-                  const label = [
-                    item.name,
-                    item.premium && "Premium",
-                    wordCount > 0 &&
-                      `${wordCount} ${wordCount === 1 ? "word" : "words"}`,
-                  ]
-                    .filter(Boolean)
-                    .join(", ");
+            <ul className="grid grid-cols-2 gap-2 sm:gap-3">
+              {(group?.subgroups ?? groups).map((item) => {
+                const wordCount = getGroupWords(item, words, hasPremium).length;
+                const label = [
+                  item.name,
+                  item.premium && "Premium",
+                  wordCount > 0 &&
+                    `${wordCount} ${wordCount === 1 ? "word" : "words"}`,
+                ]
+                  .filter(Boolean)
+                  .join(", ");
 
-                  return (
-                    <li key={item.id} className="min-w-0">
-                      <button
-                        type="button"
-                        className={cn(
-                          tileClass,
-                          "min-h-24 w-full pb-8 wrap-anywhere",
-                        )}
-                        disabled={
-                          wordCount === 0 || (item.premium && !hasPremium)
-                        }
-                        aria-label={label}
-                        onClick={() =>
-                          onNavigate(
-                            group
-                              ? { level, group, subgroup: item }
-                              : { level, group: item },
-                          )
-                        }
-                      >
-                        {item.premium && (
-                          <Crown
-                            aria-hidden="true"
-                            className="absolute top-2 right-2 size-4"
-                          />
-                        )}
-                        <ImageIcon
-                          aria-hidden="true"
-                          className="size-8 text-muted-foreground"
-                        />
-                        {item.name}
-                        {wordCount > 0 && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute right-2 bottom-2 min-w-5 rounded-md bg-accent px-1.5 py-0.5 text-xs font-bold text-foreground tabular-nums"
-                          >
-                            {wordCount}
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <ul className="grid grid-cols-2 gap-2 sm:gap-3">
-                {WORD_STACKER_LEVELS.map(({ name, image }) => (
-                  <li key={name} className="min-w-0">
+                return (
+                  <li key={item.id} className="min-w-0">
                     <button
                       type="button"
-                      className={cn(tileClass, "w-full")}
-                      onClick={() => onNavigate({ level: name })}
+                      className={cn(
+                        tileClass,
+                        "min-h-24 w-full pb-8 wrap-anywhere",
+                      )}
+                      disabled={
+                        wordCount === 0 || (item.premium && !hasPremium)
+                      }
+                      aria-label={label}
+                      onClick={() =>
+                        onNavigate(
+                          group
+                            ? { level, group, subgroup: item }
+                            : { level, group: item },
+                        )
+                      }
                     >
-                      <Image
-                        src={`${image}-light.png`}
-                        alt=""
-                        width={128}
-                        height={128}
-                        sizes="(min-width: 640px) 96px, 80px"
-                        className="w-20 sm:w-24 dark:hidden"
+                      {item.premium && (
+                        <Crown
+                          aria-hidden="true"
+                          className="absolute top-2 right-2 size-4"
+                        />
+                      )}
+                      <ImageIcon
+                        aria-hidden="true"
+                        className="size-8 text-muted-foreground"
                       />
-                      <Image
-                        src={`${image}-dark.png`}
-                        alt=""
-                        width={128}
-                        height={128}
-                        sizes="(min-width: 640px) 96px, 80px"
-                        className="hidden w-20 sm:w-24 dark:block"
-                      />
-                      {name}
+                      {item.name}
+                      {wordCount > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute right-2 bottom-2 min-w-5 rounded-md bg-accent px-1.5 py-0.5 text-xs font-bold text-foreground tabular-nums"
+                        >
+                          {wordCount}
+                        </span>
+                      )}
                     </button>
                   </li>
-                ))}
-              </ul>
-            )}
+                );
+              })}
+            </ul>
           </div>
         )}
-        {level && wordsPanel}
+        {wordsPanel}
       </div>
     </Card>
   );
 }
 
 export default function WordStackerPage() {
+  return (
+    <Suspense>
+      <WordStackerContent />
+    </Suspense>
+  );
+}
+
+function WordStackerContent() {
+  const searchParams = useSearchParams();
   const { active } = useLearningLanguages();
-  const { masterUser } = useMasterUser();
+  const { masterUser, devControls } = useMasterUser();
+  const { wordStackerUnlockAll } = useDashboardScene();
   const courseData = masterUser.courses.find(
     ({ courseId }) => courseId === active.code,
   );
   if (!courseData) return null;
+  const requestedLevel = searchParams.get("level");
+  const learnedCount = new Set(
+    courseData.mainStack.entries.map(({ wordId }) => wordId),
+  ).size;
+  const unlockAll = Boolean(devControls && wordStackerUnlockAll);
+  const unlockedLevels = new Set(
+    levels
+      .filter(({ threshold }) => unlockAll || learnedCount >= threshold)
+      .map(({ name }) => name),
+  );
+  const level = levels.find(
+    ({ name }) =>
+      name.toLowerCase() === requestedLevel && unlockedLevels.has(name),
+  );
+
+  if (!level) {
+    return (
+      <WordStackerSkylineSession
+        key={active.code}
+        learnedCount={learnedCount}
+        unlockedLevels={unlockedLevels}
+      />
+    );
+  }
+
   return (
     <WordStackerSession
-      key={active.code}
+      key={`${active.code}-${level.name}`}
+      level={level.name}
       course={active}
       courseData={courseData}
     />
@@ -334,15 +757,17 @@ export default function WordStackerPage() {
 }
 
 function WordStackerSession({
+  level,
   course,
   courseData,
 }: {
+  level: Level;
   course: MapCourse;
   courseData: MasterUserCourse;
 }) {
   const { masterUser, createStack, updateStack, deleteStack } = useMasterUser();
   const [view, setView] = useState<View>("builder");
-  const [path, setPath] = useState<VocabularyPath>({});
+  const [path, setPath] = useState<VocabularyPath>({ level });
   const [stackId, setStackId] = useState<string>();
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
 
@@ -407,7 +832,6 @@ function WordStackerSession({
   return (
     <>
       <SetPageTitle title="Word Stacker" />
-      <DashboardPageBackground page="wordStacker" />
       <div className="relative mx-auto grid min-h-full w-full max-w-6xl min-w-0 items-start gap-4 px-3 py-4 sm:px-6 lg:px-8 xl:h-full xl:max-w-[105rem] xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)] xl:grid-rows-[minmax(0,1fr)] xl:items-stretch">
         <aside
           data-learning-scroll

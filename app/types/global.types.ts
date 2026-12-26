@@ -64,6 +64,10 @@ export type DashboardSceneSettings = {
   cloudDuration: number;
   /** Island sprite size multiplier, where 1 is the fitted size. */
   spriteScale: number;
+  /** Island sprite motion range multiplier, where 1 is the baseline travel. */
+  spriteMotion: number;
+  /** Island sprite animation speed multiplier, where 1 is the baseline loop. */
+  spriteSpeed: number;
   /** Page backdrop artwork, overlay opacity and the sections that share it. */
   pageBackground: {
     version: string;
