@@ -60,7 +60,6 @@ export function formatCredits(amountMinor: number) {
 }
 
 /** Number of checkpoints shown on each training pathway. */
-export const JOURNEY_BATCH_SIZE = 10;
 
 /** Resolve local vocabulary independently of stack membership. */
 export function getLocalWordBank(language: WordStack["languages"][0]) {
@@ -213,100 +212,109 @@ export const CARD_MATCHER_SETUP = {
   previewXp: 20,
 } as const;
 
+/** Reframed Journey scenes in playback order, with a common baked-in focal point. */
+export const JOURNEY_V2_SCENES = [0, 1, 2, 4].map(
+  (scene) =>
+    `file:journey/weathered-stone-bridges scenes/weathered-stone-bridges-${scene}-v2.png`,
+);
+
 /** Training pathway artwork, available stars, and sample vocabulary. */
+export const JOURNEY_V2_ARTWORK = {
+  page: "file:Weathered Stone Bridges Across a Quiet Canyon - Wide.png",
+  viewport: JOURNEY_V2_SCENES[0],
+} as const;
+
+/** Projection and scroll settings for the Journey pathway preview. */
+export const JOURNEY_PATHWAY_PREVIEW = {
+  pathX: { min: 20, max: 80, default: 54 },
+  horizonY: { min: 35, max: 85, default: 63 },
+  pathWidth: { min: 50, max: 200, default: 111 },
+  zoomReset: { min: 100, max: 500, step: 5, default: 395 },
+  zoomDistance: { min: 100, max: 10000, step: 10, default: 4100 },
+  zoomFade: { min: 0, max: 20000, step: 100, default: 4200 },
+  artworkPosition: "object-[55%_65%] origin-[55%_65%]",
+  scrollWindowHeight: 16_384,
+  scrollBuffer: 160,
+  mouseDragThreshold: 5,
+  pixelsPerCheckpoint: 104,
+  initialPosition: 0.55,
+  perspective: 2.2,
+  bendLength: 2,
+  bendPhase: 1.6,
+  bendAmplitude: 0.22,
+  bendAmplitudeFalloff: 1.55,
+  foregroundDepth: -0.55,
+  distantDepth: 60,
+  markerDepth: 14,
+  checkpointSpacing: 2,
+  firstCheckpointPosition: 1.05,
+  pathSamples: 384,
+  guidingLights: {
+    radiusRatio: 0.0041,
+    spacingRatio: 0.031,
+    glowRadiusMultiplier: 3.5,
+    coreColour: "#fffdf0",
+    coreEdgeColour: "#fff3bc",
+    glowColour: "#ffc04ded",
+    fadeColour: "#ffab273d",
+  },
+} as const;
+
+/** Dev controls for the three visible thirds of the Journey pathway. */
+export const JOURNEY_PATH_BEND_SEGMENTS = [
+  "distance",
+  "middle",
+  "foreground",
+] as const;
+
+export const JOURNEY_PATH_BEND_DEFAULTS = {
+  blend: 45,
+  segments: {
+    distance: { frequency: 15.2, amplitude: 55, growth: 82 },
+    middle: { frequency: 6.5, amplitude: 90, growth: 163 },
+    foreground: { frequency: 3.5, amplitude: 100, growth: 343 },
+  },
+};
+
+export const JOURNEY_PATH_BEND_RANGES = {
+  frequency: { min: 0, max: 12, step: 0.1 },
+  distanceFrequency: { min: 0, max: 24, step: 0.1 },
+  amplitude: { min: 0, max: 200 },
+  growth: { min: 25, max: 500 },
+  blend: { min: 5, max: 100 },
+} as const;
+
+/** Checkpoint counts per zoom reset offered by the Journey Dev controls. */
+export const JOURNEY_CHECKPOINT_DENSITIES = [5, 10, 20, 40] as const;
+
+/** Scroll distance, in pixels, covered by a number of Journey checkpoints. */
+export function journeyCheckpointDistance(density: number) {
+  const { checkpointSpacing, pixelsPerCheckpoint } = JOURNEY_PATHWAY_PREVIEW;
+  return density * checkpointSpacing * pixelsPerCheckpoint;
+}
+
+/** Checkpoints ahead of the learner before the Journey return pin appears. */
+export const JOURNEY_RETURN_PIN_DISTANCE = 10;
+
+/** Checkpoint interval for numbered labels on the Journey rail. */
+export const JOURNEY_RAIL_LABEL_INTERVAL = 10;
+
+/** Number of upcoming scene resets loaded per Journey rail batch. */
+export const JOURNEY_RAIL_SCENE_LOOKAHEAD = 10;
+
+/** Sample lesson summary shown until the Journey lesson catalog is available. */
+export const JOURNEY_SAMPLE_LESSON = {
+  checkpoint: 1,
+  type: "Scenario",
+  description:
+    "Morning Routine. Learn what you say and do in your morning routine.",
+} as const;
+
 export const JOURNEY_LANDSCAPE_ARTWORK = "2";
 export const JOURNEY_LANDSCAPE = dashboardArtworkPath(
   "terrain",
   JOURNEY_LANDSCAPE_ARTWORK,
 );
-export const JOURNEY_STAR_SLOTS = [1, 2, 3] as const;
-export const JOURNEY_CHECKPOINTS = [
-  {
-    words: { es: "hola", fr: "bonjour" },
-    meaning: "hello",
-    options: ["hello", "please", "goodbye"],
-  },
-  {
-    words: { es: "gracias", fr: "merci" },
-    meaning: "thank you",
-    options: ["excuse me", "thank you", "please"],
-  },
-  {
-    words: { es: "agua", fr: "eau" },
-    meaning: "water",
-    options: ["coffee", "milk", "water"],
-  },
-  {
-    words: { es: "pan", fr: "pain" },
-    meaning: "bread",
-    options: ["bread", "rice", "fruit"],
-  },
-  {
-    words: { es: "casa", fr: "maison" },
-    meaning: "house",
-    options: ["street", "house", "shop"],
-  },
-  {
-    words: { es: "libro", fr: "livre" },
-    meaning: "book",
-    options: ["paper", "desk", "book"],
-  },
-  {
-    words: { es: "amigo", fr: "ami" },
-    meaning: "friend",
-    options: ["friend", "teacher", "sister"],
-  },
-  {
-    words: { es: "perro", fr: "chien" },
-    meaning: "dog",
-    options: ["cat", "dog", "bird"],
-  },
-  {
-    words: { es: "rojo", fr: "rouge" },
-    meaning: "red",
-    options: ["green", "blue", "red"],
-  },
-  {
-    words: { es: "mañana", fr: "demain" },
-    meaning: "tomorrow",
-    options: ["tomorrow", "today", "yesterday"],
-  },
-] as const;
 
-/** Language-independent competence levels and localized onboarding labels. */
+/** Competence levels shared by course progress and onboarding. */
 export const JOURNEY_COMPETENCE_LEVELS = ["new", "words", "phrases"] as const;
-export const JOURNEY_ONBOARDING = {
-  en: {
-    title: "Choose your starting level",
-    question: (language: string) => `How much ${language} do you know?`,
-    options: [
-      "I’m just starting",
-      "I know a few words",
-      "I can use familiar phrases",
-    ],
-    back: "Back to pathway",
-    confirm: "Confirm",
-  },
-  es: {
-    title: "Elige tu nivel inicial",
-    question: (language: string) => `¿Cuánto sabes de ${language}?`,
-    options: [
-      "Estoy empezando",
-      "Sé algunas palabras",
-      "Puedo usar frases sencillas",
-    ],
-    back: "Volver al recorrido",
-    confirm: "Confirmar",
-  },
-  fr: {
-    title: "Choisissez votre niveau de départ",
-    question: (language: string) => `Quel est votre niveau en ${language} ?`,
-    options: [
-      "Je débute",
-      "Je connais quelques mots",
-      "Je peux utiliser des phrases simples",
-    ],
-    back: "Retour au parcours",
-    confirm: "Confirmer",
-  },
-} as const;

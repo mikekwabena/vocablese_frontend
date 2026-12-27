@@ -1,5 +1,5 @@
 import { readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Nunito } from "next/font/google";
@@ -41,16 +41,16 @@ async function listBackgroundFiles(): Promise<string[]> {
   "use server";
 
   if (process.env.NODE_ENV !== "development") return [];
-  const entries = await readdir(
-    join(process.cwd(), "public", "images", "backgrounds"),
-    { withFileTypes: true },
-  );
+  const root = join(process.cwd(), "public", "images", "backgrounds");
+  const entries = await readdir(root, { withFileTypes: true, recursive: true });
   return entries
     .filter(
       (entry) =>
         entry.isFile() && /\.(?:png|jpe?g|webp|avif|gif)$/i.test(entry.name),
     )
-    .map((entry) => entry.name)
+    .map((entry) =>
+      relative(root, join(entry.parentPath, entry.name)).split(sep).join("/"),
+    )
     .sort((left, right) => left.localeCompare(right));
 }
 

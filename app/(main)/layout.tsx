@@ -14,7 +14,12 @@ import {
 import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import {
   getLocalWordBank,
-  JOURNEY_LANDSCAPE_ARTWORK,
+  JOURNEY_CHECKPOINT_DENSITIES,
+  journeyCheckpointDistance,
+  JOURNEY_PATHWAY_PREVIEW,
+  JOURNEY_PATH_BEND_RANGES,
+  JOURNEY_PATH_BEND_SEGMENTS,
+  JOURNEY_V2_ARTWORK,
 } from "@/app/constants/game-constants";
 import { ENGLISH_ABBREVIATION } from "@/app/constants/languages-map";
 import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
@@ -203,6 +208,7 @@ function SceneArtworkControls({
   defaultArtwork,
   selection,
   onSelect,
+  children,
 }: {
   title: string;
   label: string;
@@ -210,11 +216,13 @@ function SceneArtworkControls({
   defaultArtwork: string;
   selection: string | null;
   onSelect: (value: string | null) => void;
+  children?: React.ReactNode;
 }) {
   const { theme, terrainOptions } = useDashboardScene();
 
   return (
     <DevAccordion title={title}>
+      {children}
       <label className="grid gap-1 text-sm font-bold">
         {label}
         <select
@@ -264,18 +272,212 @@ function WordStackerBackgroundControls() {
   );
 }
 
+/** Render Journey's preview settings with their current values. */
+function JourneyRangeControl({
+  label,
+  ariaLabel,
+  value,
+  onChange,
+  range,
+  unit = "%",
+}: {
+  label: string;
+  ariaLabel?: string;
+  value: number;
+  onChange: (value: number) => void;
+  range: { min: number; max: number; step?: number };
+  unit?: string;
+}) {
+  return (
+    <label className="grid gap-1 text-sm font-bold">
+      <span className="flex justify-between gap-2">
+        {label}
+        <span className="tabular-nums">
+          {value}
+          {unit}
+        </span>
+      </span>
+      <input
+        type="range"
+        aria-label={ariaLabel ?? label}
+        min={range.min}
+        max={range.max}
+        step={range.step}
+        value={value}
+        onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
+        className="w-full cursor-pointer accent-[var(--mode-action)]"
+      />
+    </label>
+  );
+}
+
+/** Preset the zoom reset distance by the checkpoints covered between resets. */
+function JourneyCheckpointDensity({
+  distance,
+  onChange,
+}: {
+  distance: number;
+  onChange: (value: number) => void;
+}) {
+  const active = JOURNEY_CHECKPOINT_DENSITIES.reduce((closest, density) =>
+    Math.abs(journeyCheckpointDistance(density) - distance) <
+    Math.abs(journeyCheckpointDistance(closest) - distance)
+      ? density
+      : closest,
+  );
+
+  return (
+    <div className="grid gap-1 text-sm font-bold">
+      <span className="flex justify-between gap-2">
+        Checkpoint density
+        <span className="tabular-nums">{active} per reset</span>
+      </span>
+      <div
+        role="group"
+        aria-label="Checkpoint density"
+        className="flex flex-wrap gap-2"
+      >
+        {JOURNEY_CHECKPOINT_DENSITIES.map((density) => (
+          <Button
+            key={density}
+            type="button"
+            size="sm"
+            variant={density === active ? "learningAction" : "ghost"}
+            aria-pressed={density === active}
+            onClick={() => onChange(journeyCheckpointDistance(density))}
+            className="border border-border aria-[pressed=false]:text-foreground"
+          >
+            {density}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function JourneyArtworkControls() {
-  const { journeyBackground, setJourneyBackground } = useDashboardScene();
+  const {
+    journeyBackground,
+    setJourneyBackground,
+    journeyPathX,
+    setJourneyPathX,
+    journeyHorizonY,
+    setJourneyHorizonY,
+    journeyPathWidth,
+    setJourneyPathWidth,
+    journeyZoomReset,
+    setJourneyZoomReset,
+    journeyZoomDistance,
+    setJourneyZoomDistance,
+    journeyZoomFade,
+    setJourneyZoomFade,
+    journeyPathBends,
+    setJourneyPathBends,
+  } = useDashboardScene();
+  const controls = [
+    {
+      label: "Path X",
+      value: journeyPathX,
+      onChange: setJourneyPathX,
+      range: JOURNEY_PATHWAY_PREVIEW.pathX,
+    },
+    {
+      label: "Horizon Y",
+      value: journeyHorizonY,
+      onChange: setJourneyHorizonY,
+      range: JOURNEY_PATHWAY_PREVIEW.horizonY,
+    },
+    {
+      label: "Path width",
+      value: journeyPathWidth,
+      onChange: setJourneyPathWidth,
+      range: JOURNEY_PATHWAY_PREVIEW.pathWidth,
+    },
+  ];
 
   return (
     <SceneArtworkControls
       title="Journey"
       label="Pathway artwork"
-      defaultLabel="Default landscape"
-      defaultArtwork={JOURNEY_LANDSCAPE_ARTWORK}
+      defaultLabel="Default Journey artwork"
+      defaultArtwork={JOURNEY_V2_ARTWORK.viewport}
       selection={journeyBackground}
       onSelect={setJourneyBackground}
-    />
+    >
+      {controls.map((control) => (
+        <JourneyRangeControl key={control.label} {...control} />
+      ))}
+      <JourneyRangeControl
+        label="Zoom reset"
+        value={journeyZoomReset}
+        range={JOURNEY_PATHWAY_PREVIEW.zoomReset}
+        onChange={setJourneyZoomReset}
+      />
+      <JourneyRangeControl
+        label="Zoom distance"
+        unit="px"
+        value={journeyZoomDistance}
+        range={JOURNEY_PATHWAY_PREVIEW.zoomDistance}
+        onChange={setJourneyZoomDistance}
+      />
+      <JourneyCheckpointDensity
+        distance={journeyZoomDistance}
+        onChange={setJourneyZoomDistance}
+      />
+      <JourneyRangeControl
+        label="Zoom fade"
+        unit="ms"
+        value={journeyZoomFade}
+        range={JOURNEY_PATHWAY_PREVIEW.zoomFade}
+        onChange={setJourneyZoomFade}
+      />
+      <JourneyRangeControl
+        label="Blend"
+        value={journeyPathBends.blend}
+        range={JOURNEY_PATH_BEND_RANGES.blend}
+        onChange={(blend) =>
+          setJourneyPathBends((current) => ({ ...current, blend }))
+        }
+      />
+      <div className="grid gap-3 md:grid-cols-3">
+        {JOURNEY_PATH_BEND_SEGMENTS.map((segment) => (
+          <fieldset
+            key={segment}
+            className="grid min-w-0 gap-2 rounded-lg border border-border p-3"
+          >
+            <legend className="px-1 text-sm font-bold">
+              {capitalize(segment)}
+            </legend>
+            {(["frequency", "amplitude", "growth"] as const).map((setting) => (
+              <JourneyRangeControl
+                key={setting}
+                label={capitalize(setting)}
+                ariaLabel={capitalize(segment) + " " + setting}
+                unit={setting === "frequency" ? "" : "%"}
+                value={journeyPathBends.segments[segment][setting]}
+                range={
+                  segment === "distance" && setting === "frequency"
+                    ? JOURNEY_PATH_BEND_RANGES.distanceFrequency
+                    : JOURNEY_PATH_BEND_RANGES[setting]
+                }
+                onChange={(value) =>
+                  setJourneyPathBends((current) => ({
+                    ...current,
+                    segments: {
+                      ...current.segments,
+                      [segment]: {
+                        ...current.segments[segment],
+                        [setting]: value,
+                      },
+                    },
+                  }))
+                }
+              />
+            ))}
+          </fieldset>
+        ))}
+      </div>
+    </SceneArtworkControls>
   );
 }
 

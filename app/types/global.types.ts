@@ -98,6 +98,8 @@ export type MasterUserCourse = {
   progress: {
     completedLessons: number;
     nextLessonId: string | null;
+    /** The last checkpoint in the completed sequence on the Journey v2 map. */
+    highestJourneyCheckpoint?: number;
   };
 };
 

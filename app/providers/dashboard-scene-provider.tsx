@@ -11,6 +11,10 @@ import {
 } from "react";
 import { useMasterUser } from "@/app/providers/master-user-provider";
 import { useTheme } from "next-themes";
+import {
+  JOURNEY_PATH_BEND_DEFAULTS,
+  JOURNEY_PATHWAY_PREVIEW,
+} from "@/app/constants/game-constants";
 
 import {
   DASHBOARD_THEME_ARTWORK,
@@ -34,6 +38,22 @@ type DashboardSceneContextValue = {
   theme: DashboardSceneTheme;
   terrainOptions: ReturnType<typeof dashboardTerrainOptions>;
   journeyBackground: string | null;
+  journeyPathX: number;
+  setJourneyPathX: (value: number) => void;
+  journeyHorizonY: number;
+  setJourneyHorizonY: (value: number) => void;
+  journeyPathBends: typeof JOURNEY_PATH_BEND_DEFAULTS;
+  setJourneyPathBends: React.Dispatch<
+    React.SetStateAction<typeof JOURNEY_PATH_BEND_DEFAULTS>
+  >;
+  journeyPathWidth: number;
+  setJourneyPathWidth: (value: number) => void;
+  journeyZoomReset: number;
+  setJourneyZoomReset: (value: number) => void;
+  journeyZoomDistance: number;
+  setJourneyZoomDistance: (value: number) => void;
+  journeyZoomFade: number;
+  setJourneyZoomFade: (value: number) => void;
   setJourneyBackground: React.Dispatch<React.SetStateAction<string | null>>;
   wordStackerSprites: WordStackerSpriteSelections;
   wordStackerSpriteScale: number;
@@ -138,6 +158,27 @@ export const DashboardSceneProvider = ({
   const [journeyBackground, setJourneyBackground] = useState<string | null>(
     null,
   );
+  const [journeyPathX, setJourneyPathX] = useState<number>(
+    JOURNEY_PATHWAY_PREVIEW.pathX.default,
+  );
+  const [journeyHorizonY, setJourneyHorizonY] = useState<number>(
+    JOURNEY_PATHWAY_PREVIEW.horizonY.default,
+  );
+  const [journeyPathBends, setJourneyPathBends] = useState(
+    JOURNEY_PATH_BEND_DEFAULTS,
+  );
+  const [journeyPathWidth, setJourneyPathWidth] = useState<number>(
+    JOURNEY_PATHWAY_PREVIEW.pathWidth.default,
+  );
+  const [journeyZoomReset, setJourneyZoomReset] = useState<number>(
+    JOURNEY_PATHWAY_PREVIEW.zoomReset.default,
+  );
+  const [journeyZoomDistance, setJourneyZoomDistance] = useState<number>(
+    JOURNEY_PATHWAY_PREVIEW.zoomDistance.default,
+  );
+  const [journeyZoomFade, setJourneyZoomFade] = useState<number>(
+    JOURNEY_PATHWAY_PREVIEW.zoomFade.default,
+  );
   const artworkThemeRef = useRef<DashboardSceneTheme>(theme);
   const [settings, setSettings] = useState<DashboardSceneSettings>(() =>
     createDashboardSceneDefaults(theme),
@@ -167,6 +208,20 @@ export const DashboardSceneProvider = ({
       setWordStackerBackground,
       journeyBackground,
       setJourneyBackground,
+      journeyPathX,
+      setJourneyPathX,
+      journeyHorizonY,
+      setJourneyHorizonY,
+      journeyPathBends,
+      setJourneyPathBends,
+      journeyPathWidth,
+      setJourneyPathWidth,
+      journeyZoomReset,
+      setJourneyZoomReset,
+      journeyZoomDistance,
+      setJourneyZoomDistance,
+      journeyZoomFade,
+      setJourneyZoomFade,
       settings,
       setSettings,
       setLayer(layer, patch) {
@@ -192,6 +247,13 @@ export const DashboardSceneProvider = ({
       wordStackerUnlockAll,
       wordStackerBackground,
       journeyBackground,
+      journeyPathX,
+      journeyHorizonY,
+      journeyPathBends,
+      journeyPathWidth,
+      journeyZoomReset,
+      journeyZoomDistance,
+      journeyZoomFade,
     ],
   );
 

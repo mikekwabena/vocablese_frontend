@@ -14,14 +14,18 @@ import styles from "./dashboard-page-background.module.css";
 /** Artwork behind the Dashboard columns, tinted by the background colour. */
 export function DashboardPageBackground({
   page = "dashboard",
+  defaultArtwork,
 }: {
   page?: DashboardPageBackgroundPage;
+  defaultArtwork?: string;
 } = {}) {
   const { settings, theme } = useDashboardScene();
   const background = settings.pageBackground[page];
   const { overlayOpacity } = background;
   const version =
-    background.version ?? DASHBOARD_THEME_ARTWORK[theme].pageBackground;
+    background.version ??
+    defaultArtwork ??
+    DASHBOARD_THEME_ARTWORK[theme].pageBackground;
   const backdropRef = useRef<HTMLDivElement>(null);
   const visible = version !== DASHBOARD_NO_PAGE_BACKGROUND;
 

@@ -1,9 +1,12 @@
 import {
   BookOpen,
+  Calculator,
   Clock3,
   Heart,
+  Layers,
   Lightbulb,
   Map,
+  Mountain,
   Move,
   Shuffle,
   Snowflake,
@@ -17,6 +20,10 @@ import type { ModeItemProps } from "../types/global.types";
 export const DASHBOARD_PATH = "/dashboard";
 export const LEADERS_PATH = "/leaders";
 export const JOURNEY_PATH = "/journey";
+export const JOURNEY_V2_PATH = "/journey_v2";
+export const JOURNEY_VIEW_PARAM = "view";
+export const JOURNEY_PATHWAY_VIEW = "pathway";
+export const JOURNEY_PATHWAY_URL = `${JOURNEY_V2_PATH}?${JOURNEY_VIEW_PARAM}=${JOURNEY_PATHWAY_VIEW}`;
 export const WORD_STACKER_PATH = "/word-stacker";
 export const COMMUNITY_PATH = "/community";
 export const VOCA_PATH = "/voca";
@@ -26,6 +33,47 @@ export const STRIPE_PATH = "/stripe";
 export const PRO_CHECKOUT_PATH = `${STRIPE_PATH}?order=pro`;
 export const PATHWAYS_CHECKOUT_PATH = `${STRIPE_PATH}?order=pathways`;
 export const PROFILE_CREDITS_PATH = `${STRIPE_PATH}?returnTo=profile`;
+
+/** Map labels, pin positions, and available destinations for the Journey hub. */
+export const JOURNEY_HUB_DESTINATIONS = [
+  {
+    label: "Orthography",
+    description: "Alphabet, spelling and characters",
+    Icon: BookOpen,
+    position: "left-[31%] top-[29%] -translate-x-1/2",
+    pinPosition: "left-1/2",
+    href: null,
+  },
+  {
+    label: "Syntax & Grammar",
+    description: "Sentence structure and grammar",
+    Icon: Layers,
+    position: "left-[94%] top-[54%] -translate-x-[94%]",
+    pinPosition: "left-[94%]",
+    href: null,
+  },
+  {
+    label: "Numeracy",
+    description: "Numbers and arithmetic",
+    Icon: Calculator,
+    position:
+      "left-[43%] top-[60%] -translate-x-[90%] @min-[48rem]:-translate-x-1/2",
+    pinPosition: "left-[90%] @min-[48rem]:left-1/2",
+    href: null,
+  },
+  {
+    label: "Journey Mode",
+    description: "Follow the guided learning path",
+    Icon: Mountain,
+    position: "left-[30%] top-[87%] -translate-x-1/2",
+    pinPosition: "left-1/2",
+    href: JOURNEY_PATHWAY_URL,
+  },
+] as const;
+
+/** Dashed trail through the pin tips in normalized map coordinates. */
+export const JOURNEY_HUB_TRAIL =
+  "M 300 870 C 290 806 372 774 463 748 S 533 686 446 661 C 401 647 373 631 430 600 C 519 543 694 631 813 594 S 913 569 940 540 C 867 514 705 539 611 483 C 557 451 564 407 476 382 S 328 355 310 290";
 
 /** Primary navigation shared by the desktop sidebar and mobile drawer. */
 export const SIDEBAR_NAVIGATION_ITEMS = [
@@ -46,7 +94,7 @@ export const SIDEBAR_NAVIGATION_ITEMS = [
   },
   {
     label: "Journey",
-    href: JOURNEY_PATH,
+    href: JOURNEY_V2_PATH,
     iconSrc: "/images/side-bar/train-review.png",
   },
   {
@@ -323,7 +371,11 @@ export const MASTER_USER_DEFAULTS = {
   dailyGoal: 10,
   courseOnboarding: { assessedLevel: null },
   trainingProgress: { level: null, completed: [] },
-  courseProgress: { completedLessons: 0, nextLessonId: null },
+  courseProgress: {
+    completedLessons: 0,
+    nextLessonId: null,
+    highestJourneyCheckpoint: 0,
+  },
 };
 
 export const GAME_MODES = [
@@ -341,7 +393,7 @@ export const GAME_MODES = [
     description: "Strengthen your memory with focused practice.",
     imageSrc: "/images/train-review.png",
     buttonLabel: "Start practice",
-    href: JOURNEY_PATH,
+    href: JOURNEY_V2_PATH,
     tone: "teal",
   },
   {

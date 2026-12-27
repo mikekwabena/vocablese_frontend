@@ -69,6 +69,11 @@ type MasterUserState = {
   createStack: (language: WordStack["languages"][0]) => string;
   updateStack: (id: string, update: (stack: WordStack) => StackUpdate) => void;
   deleteStack: (id: string) => void;
+  completeJourneyCheckpoint: (
+    courseId: string,
+    checkpoint: number,
+    action?: "scene-shortcut",
+  ) => void;
   updateTraining: (
     language: string,
     update: (progress: TrainingProgress) => TrainingProgress,
@@ -594,6 +599,41 @@ function MasterUserSession({
     }));
   }
 
+  /** Record sequential Journey completion or an explicitly skipped scene prefix. */
+  function completeJourneyCheckpoint(
+    courseId: string,
+    checkpoint: number,
+    action?: "scene-shortcut",
+  ) {
+    setMasterUser((current) => {
+      const course = current.courses.find((item) => item.courseId === courseId);
+      if (!course || !Number.isSafeInteger(checkpoint)) return current;
+
+      const completed = course.progress.highestJourneyCheckpoint ?? 0;
+      if (
+        checkpoint <= completed ||
+        (action !== "scene-shortcut" && checkpoint !== completed + 1)
+      ) {
+        return current;
+      }
+
+      return {
+        ...current,
+        courses: current.courses.map((item) =>
+          item === course
+            ? {
+                ...item,
+                progress: {
+                  ...item.progress,
+                  highestJourneyCheckpoint: checkpoint,
+                },
+              }
+            : item,
+        ),
+      };
+    });
+  }
+
   /** Apply a training update and unlock its word once for this course. */
   function updateTraining(
     language: string,
@@ -668,6 +708,7 @@ function MasterUserSession({
         createStack,
         updateStack,
         deleteStack,
+        completeJourneyCheckpoint,
         updateTraining,
       }}
     >

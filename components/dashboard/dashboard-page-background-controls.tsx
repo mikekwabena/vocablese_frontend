@@ -57,7 +57,11 @@ export function DashboardPageBackgroundControls() {
                     });
                   }}
                 >
-                  <option value={followTheme}>Follow app theme</option>
+                  <option value={followTheme}>
+                    {key === "journey"
+                      ? "Default Journey artwork"
+                      : "Follow app theme"}
+                  </option>
                   <option value={DASHBOARD_NO_PAGE_BACKGROUND}>None</option>
                   {terrainOptions.map(([value, name]) => (
                     <option key={value} value={value}>

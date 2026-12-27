@@ -204,10 +204,15 @@ export function dashboardArtworkPath(
   if (layer === "terrain") {
     if (!version) return DASHBOARD_SCENE_ASSETS.terrain;
     if (version.startsWith("file:")) {
-      const filename = version.slice(5);
-      if (!filename || /[\\/]/.test(filename))
+      const parts = version.slice(5).split("/");
+      if (
+        parts.some(
+          (part) =>
+            !part || part === "." || part === ".." || part.includes("\\"),
+        )
+      )
         return DASHBOARD_SCENE_ASSETS.terrain;
-      return `${SHARED_BACKGROUND_ROOT}/${encodeURIComponent(filename)}`;
+      return `${SHARED_BACKGROUND_ROOT}/${parts.map(encodeURIComponent).join("/")}`;
     }
     const terrainFile = DASHBOARD_TERRAIN_FILES[version];
     return `${SHARED_BACKGROUND_ROOT}/${terrainFile ?? `v4.2-001_v${version}.png`}`;
@@ -238,7 +243,9 @@ export function dashboardTerrainOptions(files: readonly string[]) {
     ...files.flatMap((filename) => {
       const value = `file:${filename}`;
       if (known.has(dashboardArtworkPath("terrain", value))) return [];
-      const label = filename.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+      const label = (filename.split("/").pop() ?? filename)
+        .replace(/\.[^.]+$/, "")
+        .replace(/[-_]+/g, " ");
       return [[value, label.charAt(0).toUpperCase() + label.slice(1)]] as const;
     }),
   ] as const;
@@ -310,9 +317,9 @@ export const DASHBOARD_PAGE_BACKGROUND_PAGES: readonly {
   { key: "wordStacker", label: "Word Stacker" },
 ];
 
-/** Sections that share the Dashboard page background by default. */
+/** Sections that show their default page artwork instead of a plain colour. */
 export const DASHBOARD_PAGE_BACKGROUND_DEFAULTS: readonly DashboardPageBackgroundPage[] =
-  ["dashboard", "cardMatcher", "wordStacker"];
+  ["dashboard", "cardMatcher", "journey", "wordStacker"];
 
 /** Default terrain, page background and foreground opacity for each colour theme. */
 export const DASHBOARD_THEME_ARTWORK: Record<
