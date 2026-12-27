@@ -46,7 +46,7 @@ export type DashboardSceneTheme = "light" | "dark";
 
 /** Pages with configurable background artwork. */
 export type DashboardPageBackgroundPage =
-  "dashboard" | "cardMatcher" | "journey" | "wordStacker";
+  "dashboard" | "cardMatcher" | "journey" | "journeyCheckpoint" | "wordStacker";
 
 /** Visibility and opacity chosen for one Dashboard scene layer. */
 export type DashboardSceneLayerSettings = {

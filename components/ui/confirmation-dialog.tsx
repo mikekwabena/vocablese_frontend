@@ -15,6 +15,7 @@ type ConfirmationDialogProps = {
   confirmFocus?: RefObject<HTMLElement | null>;
   confirmDisabled?: boolean;
   children?: ReactNode;
+  container?: HTMLElement;
   preventEscape?: boolean;
   onResolve: (confirmed: boolean) => void;
 };
@@ -31,6 +32,7 @@ export function ConfirmationDialog({
   confirmFocus,
   confirmDisabled = false,
   children,
+  container,
   preventEscape = false,
   onResolve,
 }: ConfirmationDialogProps) {
@@ -43,7 +45,7 @@ export function ConfirmationDialog({
         if (!nextOpen) onResolve(false);
       }}
     >
-      <AlertDialog.Portal>
+      <AlertDialog.Portal container={container}>
         <AlertDialog.Overlay className="fixed inset-0 z-[110] bg-[#241145]/50" />
         <AlertDialog.Content
           aria-describedby={undefined}

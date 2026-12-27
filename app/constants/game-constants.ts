@@ -59,7 +59,13 @@ export function formatCredits(amountMinor: number) {
   }).format(amountMinor / 100)} credits`;
 }
 
-/** Number of checkpoints shown on each training pathway. */
+/** Journey checkpoint batch sizes and total new words. */
+export const JOURNEY_TRAINING_BATCH_SIZE = 4;
+export const JOURNEY_CHECKPOINT_WORD_COUNTS = [2, 4, 8, 12, 16, 20] as const;
+export type JourneyCheckpointWordCount =
+  (typeof JOURNEY_CHECKPOINT_WORD_COUNTS)[number];
+export const JOURNEY_DEFAULT_CHECKPOINT_WORD_COUNT: JourneyCheckpointWordCount = 12;
+export const JOURNEY_QUIZ_PAIRS_PER_BOARD = 4;
 
 /** Resolve local vocabulary independently of stack membership. */
 export function getLocalWordBank(language: WordStack["languages"][0]) {
@@ -236,6 +242,7 @@ export const JOURNEY_PATHWAY_PREVIEW = {
   scrollWindowHeight: 16_384,
   scrollBuffer: 160,
   mouseDragThreshold: 5,
+  skipTransition: { min: 0, max: 2000, default: 900 },
   pixelsPerCheckpoint: 104,
   initialPosition: 0.55,
   perspective: 2.2,
@@ -270,9 +277,9 @@ export const JOURNEY_PATH_BEND_SEGMENTS = [
 export const JOURNEY_PATH_BEND_DEFAULTS = {
   blend: 45,
   segments: {
-    distance: { frequency: 15.2, amplitude: 55, growth: 82 },
-    middle: { frequency: 6.5, amplitude: 90, growth: 163 },
-    foreground: { frequency: 3.5, amplitude: 100, growth: 343 },
+    distance: { frequency: 15.2, amplitude: 55, growth: 82, opacity: 0.65 },
+    middle: { frequency: 6.5, amplitude: 90, growth: 163, opacity: 1 },
+    foreground: { frequency: 3.5, amplitude: 100, growth: 343, opacity: 1 },
   },
 };
 
@@ -281,6 +288,7 @@ export const JOURNEY_PATH_BEND_RANGES = {
   distanceFrequency: { min: 0, max: 24, step: 0.1 },
   amplitude: { min: 0, max: 200 },
   growth: { min: 25, max: 500 },
+  opacity: { min: 0, max: 1, step: 0.01 },
   blend: { min: 5, max: 100 },
 } as const;
 

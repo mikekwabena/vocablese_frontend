@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, MapPin } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -31,19 +31,24 @@ import {
   JOURNEY_HUB_DESTINATIONS,
   JOURNEY_HUB_TRAIL,
   JOURNEY_PATHWAY_VIEW,
+  JOURNEY_V2_PATH,
   JOURNEY_VIEW_PARAM,
 } from "@/app/constants/modes-constants";
 import { useDashboardScene } from "@/app/providers/dashboard-scene-provider";
+import { useGameSystem } from "@/app/providers/game-system-provider";
 import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
 import { useMasterUser } from "@/app/providers/master-user-provider";
 import { DashboardPageBackground } from "@/components/dashboard/dashboard-page-background";
 import { DailyQuestsCard, FeedWrapper } from "@/components/feed-wrapper";
+import { JourneyCheckpointTraining } from "@/components/journey/checkpoint-training";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
 
 type PathHorizon = { x: number; y: number };
 
 type JourneyPathBends = typeof JOURNEY_PATH_BEND_DEFAULTS;
+type JourneyArea = (typeof JOURNEY_HUB_DESTINATIONS)[number]["id"];
 
 /** Evaluate a smooth transition and its integral at a point along the projected depth. */
 function sampleTransition(position: number, centre: number, span: number) {
@@ -78,21 +83,18 @@ function createBendProfile({ blend, segments }: JourneyPathBends) {
 
   return (position: number) => {
     const [first, second] = getTransitions(position);
-    const amplitude =
-      distance.amplitude +
-      (middle.amplitude - distance.amplitude) * first.weight +
-      (foreground.amplitude - middle.amplitude) * second.weight;
-    const growth =
-      distance.growth +
-      (middle.growth - distance.growth) * first.weight +
-      (foreground.growth - middle.growth) * second.weight;
+    const blendSetting = (setting: "amplitude" | "growth" | "opacity") =>
+      distance[setting] +
+      (middle[setting] - distance[setting]) * first.weight +
+      (foreground[setting] - middle[setting]) * second.weight;
     return {
-      amplitude: amplitude / 100,
+      amplitude: blendSetting("amplitude") / 100,
       phase:
         foregroundPhase -
         frequencyArea(position, first.integral, second.integral),
       /** Checkpoint size growth rate for the visible depth third. */
-      growth: growth / 100,
+      growth: blendSetting("growth") / 100,
+      opacity: blendSetting("opacity"),
     };
   };
 }
@@ -129,6 +131,7 @@ function createPathProjection(
       y: height * (horizon.y + (1 - horizon.y) * scale),
       scale,
       growth: bend.growth,
+      opacity: bend.opacity,
     };
   };
 }
@@ -176,12 +179,15 @@ function drawGuidingLights(
       const x = previous.x + dx * fraction;
       const y = previous.y + dy * fraction;
       const depthScale = previous.scale + (scale - previous.scale) * fraction;
+      const opacity =
+        previous.opacity + (point.opacity - previous.opacity) * fraction;
       const radius = Math.max(
         0.6,
         size * guidingLights.radiusRatio * depthScale * pathWidth,
       );
       const glowRadius = radius * guidingLights.glowRadiusMultiplier;
       if (
+        opacity > 0 &&
         y - glowRadius <= height &&
         x + glowRadius >= 0 &&
         x - glowRadius <= width
@@ -194,7 +200,7 @@ function drawGuidingLights(
         glow.addColorStop(0.64, guidingLights.fadeColour);
         glow.addColorStop(1, "transparent");
 
-        context.globalAlpha = Math.min(1, depthScale * 3.8);
+        context.globalAlpha = opacity;
         context.fillStyle = glow;
         context.fillRect(
           x - glowRadius,
@@ -242,7 +248,7 @@ function getVisibleCheckpoints(
     { length: Math.max(0, furthest - nearest + 1) },
     (_, offset) => {
       const index = nearest + offset;
-      const { x, y, scale, growth } = projectPoint(
+      const { x, y, scale, growth, opacity } = projectPoint(
         firstCheckpointPosition + index * checkpointSpacing,
       );
       const size = scale * growth;
@@ -251,7 +257,7 @@ function getVisibleCheckpoints(
         x,
         y: y - horizon,
         width: foregroundWidth * size,
-        opacity: Math.min(1, size * 3),
+        opacity,
         layer: furthest - index + 1,
       };
     },
@@ -279,6 +285,7 @@ function JourneyCheckpointButton({
   return (
     <span
       className="journey-checkpoint-base"
+      hidden={checkpoint.opacity === 0}
       data-locked={locked ? "" : undefined}
       ref={(element) => {
         if (!element) return;
@@ -322,10 +329,11 @@ function JourneyCheckpointButton({
   );
 }
 
-/** Scroll the map with a left-button drag while preserving checkpoint clicks. */
-function usePathwayMouseDrag() {
+/** Drag the pathway vertically or pan the mini-map while preserving clicks. */
+function useJourneyMouseDrag(axis: "pathway" | "map", enabled = true) {
   const drag = useRef<{
     pointerId: number;
+    x: number;
     y: number;
     started: boolean;
   } | null>(null);
@@ -341,10 +349,12 @@ function usePathwayMouseDrag() {
   return {
     onPointerDown(event: PointerEvent<HTMLDivElement>) {
       suppressClick.current = false;
-      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      if (!enabled || event.pointerType !== "mouse" || event.button !== 0)
+        return;
 
       drag.current = {
         pointerId: event.pointerId,
+        x: event.clientX,
         y: event.clientY,
         started: false,
       };
@@ -357,10 +367,11 @@ function usePathwayMouseDrag() {
         return;
       }
 
-      const offset = event.clientY - pending.y;
+      const dx = axis === "map" ? event.clientX - pending.x : 0;
+      const dy = event.clientY - pending.y;
       const scroller = event.currentTarget;
       if (!pending.started) {
-        if (Math.abs(offset) < JOURNEY_PATHWAY_PREVIEW.mouseDragThreshold)
+        if (Math.hypot(dx, dy) < JOURNEY_PATHWAY_PREVIEW.mouseDragThreshold)
           return;
 
         scroller.setPointerCapture(event.pointerId);
@@ -370,7 +381,9 @@ function usePathwayMouseDrag() {
       }
 
       // Use relative movement so rebasing the native scrollbar cannot interrupt a drag.
-      scroller.scrollTop += offset;
+      if (axis === "map") scroller.scrollLeft -= dx;
+      scroller.scrollTop += axis === "pathway" ? dy : -dy;
+      pending.x = event.clientX;
       pending.y = event.clientY;
     },
     onPointerUp: stopDrag,
@@ -408,6 +421,7 @@ function usePathwayScroll(
   );
   const scrollOrigin = useRef(startingScrollPosition);
   const requestDraw = useRef<(() => void) | null>(null);
+  const transitionFrame = useRef(0);
   const [checkpoints, setCheckpoints] = useState<JourneyCheckpoint[]>([]);
   const [sceneIndex, setSceneIndex] = useState(
     () =>
@@ -542,22 +556,53 @@ function usePathwayScroll(
       observer.disconnect();
       scroller.removeEventListener("scroll", requestRender);
       window.cancelAnimationFrame(frame);
+      stopCheckpointTransition();
     };
   }, [pathX, horizonY, pathWidth, bends, zoomReset, zoomDistance, zoomFade]);
 
-  function moveToCheckpoint(number: number) {
+  function stopCheckpointTransition() {
+    window.cancelAnimationFrame(transitionFrame.current);
+    transitionFrame.current = 0;
+  }
+
+  function moveToCheckpoint(number: number, duration = 0) {
     const scroller = scrollerRef.current;
     if (!scroller) return;
 
-    const position = journeyCheckpointDistance(number - 1);
+    stopCheckpointTransition();
+    const destination = journeyCheckpointDistance(number - 1);
     const midpoint = Math.max(
       0,
       Math.floor((scroller.scrollHeight - scroller.clientHeight) / 2),
     );
-    const localPosition = Math.min(position, midpoint);
-    scrollOrigin.current = position - localPosition;
-    scroller.scrollTop = localPosition;
-    requestDraw.current?.();
+    const setScrollPosition = (position: number) => {
+      const localPosition = Math.min(position, midpoint);
+      scrollOrigin.current = position - localPosition;
+      scroller.scrollTop = localPosition;
+      requestDraw.current?.();
+    };
+    const origin = scrollOrigin.current + Math.max(0, scroller.scrollTop);
+
+    if (
+      !duration ||
+      origin === destination ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setScrollPosition(destination);
+      return;
+    }
+
+    const startTime = window.performance.now();
+
+    function advance(timestamp: number) {
+      const progress = Math.min(1, (timestamp - startTime) / duration);
+      const eased = progress ** 2 * (3 - 2 * progress);
+      setScrollPosition(Math.round(origin + (destination - origin) * eased));
+      transitionFrame.current =
+        progress < 1 ? window.requestAnimationFrame(advance) : 0;
+    }
+
+    transitionFrame.current = window.requestAnimationFrame(advance);
   }
 
   function returnToStart(event: KeyboardEvent<HTMLDivElement>) {
@@ -574,6 +619,7 @@ function usePathwayScroll(
     sceneIndex,
     returnToStart,
     moveToCheckpoint,
+    stopCheckpointTransition,
   };
 }
 
@@ -670,6 +716,7 @@ function JourneyCheckpointRail({
           const sceneStart =
             number === 1 || startsNewScene(number, zoomDistance);
           const current = number === nextCheckpoint;
+          const completed = number < nextCheckpoint;
           const inForeground = number === foregroundCheckpoint;
           const showNumber =
             inForeground ||
@@ -687,7 +734,7 @@ function JourneyCheckpointRail({
                 aria-label={
                   sceneStart && number > nextCheckpoint
                     ? `Jump to checkpoint ${number} and show skip options`
-                    : `Jump to checkpoint ${number}`
+                    : `Jump to checkpoint ${number}${completed ? ", completed" : ""}`
                 }
                 onClick={() => onJump(number, sceneStart)}
                 className="group relative flex h-full w-full items-center justify-center text-[0.625rem] leading-none font-semibold tabular-nums hover:bg-white/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
@@ -709,13 +756,16 @@ function JourneyCheckpointRail({
                   >
                     {number}
                   </span>
+                ) : completed ? (
+                  <Check
+                    aria-hidden="true"
+                    className="size-2.5 text-violet-200"
+                    strokeWidth={3}
+                  />
                 ) : (
                   <span
                     aria-hidden="true"
-                    className={[
-                      "size-1 rounded-full",
-                      inForeground ? "bg-violet-200" : "bg-violet-300/75",
-                    ].join(" ")}
+                    className="size-1 rounded-full bg-violet-300/75"
                   />
                 )}
                 {inForeground && (
@@ -799,11 +849,15 @@ function JourneyReturnPin({
 /** Show the selected lesson and require a separate Skip action to change progress. */
 function JourneyLessonSummary({
   number,
+  canBegin,
   canSkip,
+  onBegin,
   onSkip,
 }: {
   number: number;
+  canBegin: boolean;
   canSkip: boolean;
+  onBegin: () => void;
   onSkip: () => void;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -835,7 +889,7 @@ function JourneyLessonSummary({
         </>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <Button type="button" disabled>
+        <Button type="button" disabled={!canBegin} onClick={onBegin}>
           Begin
         </Button>
         <Button
@@ -852,14 +906,33 @@ function JourneyLessonSummary({
 }
 
 /** Display the scene artwork with a scrollable route below its horizon. */
-function JourneyPathwayPreview({ courseId }: { courseId: string }) {
+function JourneyPathwayPreview({
+  active,
+}: {
+  active: ReturnType<typeof useLearningLanguages>["active"];
+}) {
+  const courseId = active.code;
   const [selectedCheckpoint, setSelectedCheckpoint] = useState<number | null>(
     null,
   );
-  const mouseDragHandlers = usePathwayMouseDrag();
-  const { masterUser, completeJourneyCheckpoint } = useMasterUser();
+  const [trainingCheckpoint, setTrainingCheckpoint] = useState<number | null>(
+    null,
+  );
+  const mouseDragHandlers = useJourneyMouseDrag("pathway");
+  const {
+    masterUser,
+    completeJourneyCheckpoint,
+    unlockJourneyWord,
+    loseHeart,
+  } = useMasterUser();
+  const { canPlay } = useGameSystem();
   const course = masterUser.courses.find(({ courseId: id }) => id === courseId);
   const nextCheckpoint = (course?.progress.highestJourneyCheckpoint ?? 0) + 1;
+  const canBegin =
+    canPlay &&
+    Boolean(course) &&
+    selectedCheckpoint !== null &&
+    selectedCheckpoint <= nextCheckpoint;
   const {
     journeyBackground,
     journeyPathX,
@@ -869,6 +942,7 @@ function JourneyPathwayPreview({ courseId }: { courseId: string }) {
     journeyZoomReset,
     journeyZoomDistance,
     journeyZoomFade,
+    journeySkipTransition,
   } = useDashboardScene();
   const {
     sectionRef,
@@ -878,6 +952,7 @@ function JourneyPathwayPreview({ courseId }: { courseId: string }) {
     sceneIndex,
     returnToStart,
     moveToCheckpoint,
+    stopCheckpointTransition,
   } = usePathwayScroll(
     nextCheckpoint,
     journeyPathX / 100,
@@ -909,12 +984,12 @@ function JourneyPathwayPreview({ courseId }: { courseId: string }) {
         selectedCheckpoint - 1,
         "scene-shortcut",
       );
-      moveToCheckpoint(selectedCheckpoint);
+      moveToCheckpoint(selectedCheckpoint, journeySkipTransition);
       return;
     }
 
     completeJourneyCheckpoint(courseId, selectedCheckpoint);
-    moveToCheckpoint(selectedCheckpoint + 1);
+    moveToCheckpoint(selectedCheckpoint + 1, journeySkipTransition);
     setSelectedCheckpoint(selectedCheckpoint + 1);
   }
 
@@ -937,6 +1012,11 @@ function JourneyPathwayPreview({ courseId }: { courseId: string }) {
         tabIndex={0}
         onKeyDown={returnToStart}
         {...mouseDragHandlers}
+        onPointerDown={(event) => {
+          stopCheckpointTransition();
+          mouseDragHandlers.onPointerDown(event);
+        }}
+        onWheel={stopCheckpointTransition}
         className={[
           "scrollbar-hide absolute inset-x-0 bottom-0 cursor-grab overflow-y-auto overscroll-y-contain select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring data-[dragging]:cursor-grabbing data-[dragging]:[&_button]:cursor-grabbing",
           "top-(--journey-horizon-y)",
@@ -984,6 +1064,10 @@ function JourneyPathwayPreview({ courseId }: { courseId: string }) {
       {selectedCheckpoint !== null && (
         <JourneyLessonSummary
           number={selectedCheckpoint}
+          canBegin={canBegin}
+          onBegin={() => {
+            if (canBegin) setTrainingCheckpoint(selectedCheckpoint);
+          }}
           canSkip={
             selectedCheckpoint === nextCheckpoint ||
             (selectedCheckpoint > nextCheckpoint &&
@@ -992,25 +1076,34 @@ function JourneyPathwayPreview({ courseId }: { courseId: string }) {
           onSkip={skipSelectedCheckpoint}
         />
       )}
+      {trainingCheckpoint !== null && course && (
+        <JourneyCheckpointTraining
+          checkpoint={trainingCheckpoint}
+          course={active}
+          knownWords={course.mainStack.entries}
+          lives={masterUser.lives}
+          onMistake={loseHeart}
+          onKnown={(entry) => unlockJourneyWord(courseId, entry)}
+          onComplete={(entries) => {
+            for (const entry of entries) unlockJourneyWord(courseId, entry);
+            completeJourneyCheckpoint(courseId, trainingCheckpoint);
+          }}
+          onClose={() => setTrainingCheckpoint(null)}
+        />
+      )}
     </section>
   );
 }
 
-/** Layer the mode cards and dashed route over the Ancient Civilisation artwork. */
-function JourneyHub() {
-  const cardClass =
-    "flex w-full items-center gap-1.5 rounded-xl border-2 border-violet-300 bg-[#291936]/95 p-2 text-left text-white shadow-lg @sm:gap-3 @sm:p-3";
-
+/** Use the same artwork and connecting trail in both maps. */
+function JourneyHubMapLayers({ compact = false }: { compact?: boolean }) {
   return (
-    <section
-      aria-label="Journey Dashboard"
-      className="@container relative isolate h-[calc(100dvh-var(--app-header-height)-2rem)] min-h-[27rem] min-w-0 overflow-hidden rounded-2xl border border-border bg-card"
-    >
+    <>
       <Image
         src={JOURNEY_LANDSCAPE}
         alt=""
         fill
-        sizes="(min-width: 1280px) 55vw, 100vw"
+        sizes={compact ? "25vw" : "(min-width: 1280px) 55vw, 100vw"}
         className="pointer-events-none object-cover"
       />
       <svg
@@ -1023,15 +1116,39 @@ function JourneyHub() {
           d={JOURNEY_HUB_TRAIL}
           fill="none"
           stroke="#fff8e6"
-          strokeWidth={4}
-          strokeDasharray="10 8"
+          strokeWidth={compact ? 2 : 4}
+          strokeDasharray={compact ? "4 4" : "10 8"}
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
         />
       </svg>
+    </>
+  );
+}
+
+/** Layer the mode cards and dashed route over the Ancient Civilisation artwork. */
+function JourneyHub({ activeArea }: { activeArea: JourneyArea | null }) {
+  const cardClass =
+    "flex w-full items-center gap-1.5 rounded-xl border-2 border-violet-300 bg-[#291936]/95 p-2 text-left text-white shadow-lg @sm:gap-3 @sm:p-3";
+
+  return (
+    <section
+      aria-label="Journey Dashboard"
+      className="@container relative isolate h-[calc(100dvh-var(--app-header-height)-2rem)] min-h-[27rem] min-w-0 overflow-hidden rounded-2xl border border-border bg-card"
+    >
+      <JourneyHubMapLayers />
 
       {JOURNEY_HUB_DESTINATIONS.map(
-        ({ label, description, Icon, position, pinPosition, href }) => {
+        ({
+          id,
+          label,
+          description,
+          Icon,
+          anchor,
+          position,
+          pinPosition,
+          href,
+        }) => {
           const content = (
             <>
               <span className="hidden shrink-0 rounded-lg bg-violet-400/20 p-1.5 text-violet-200 @sm:block">
@@ -1053,26 +1170,23 @@ function JourneyHub() {
           );
 
           return (
-            <div
-              key={label}
-              className={`absolute w-[min(18rem,44cqw)] -translate-y-full pb-5 ${position}`}
+            <Link
+              key={id}
+              href={href}
+              scroll={false}
+              aria-current={activeArea === id ? "location" : undefined}
+              className={`group absolute w-[min(18rem,44cqw)] -translate-y-full rounded-xl pb-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${anchor} ${position}`}
             >
-              {href ? (
-                <Link
-                  href={href}
-                  scroll={false}
-                  className={`${cardClass} transition-colors hover:bg-violet-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white`}
-                >
-                  {content}
-                </Link>
-              ) : (
-                <div className={cardClass}>{content}</div>
-              )}
+              <div
+                className={`${cardClass} transition-colors group-hover:bg-violet-950 ${activeArea === id ? "ring-2 ring-white" : ""}`}
+              >
+                {content}
+              </div>
               <MapPin
                 aria-hidden="true"
-                className={`pointer-events-none absolute -bottom-0.5 size-7 -translate-x-1/2 fill-[#542975] text-white ${pinPosition}`}
+                className={`absolute -bottom-0.5 size-7 -translate-x-1/2 fill-[#542975] text-white ${pinPosition}`}
               />
-            </div>
+            </Link>
           );
         },
       )}
@@ -1080,26 +1194,167 @@ function JourneyHub() {
   );
 }
 
-/** Match the displayed view to the URL so Back returns to the hub. */
-function JourneyV2Content() {
-  const { active } = useLearningLanguages();
-  const searchParams = useSearchParams();
-  const showPathway =
-    searchParams.get(JOURNEY_VIEW_PARAM) === JOURNEY_PATHWAY_VIEW;
+/** Show the training destinations and the active mode in the Journey feed. */
+function JourneyMiniMap({ activeArea }: { activeArea: JourneyArea | null }) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const activePinRef = useRef<HTMLAnchorElement>(null);
+  const zoomed = activeArea !== null;
+  const panHandlers = useJourneyMouseDrag("map", zoomed);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    const centreOnArea = () => {
+      const pin = activePinRef.current;
+      viewport.scrollLeft = pin ? pin.offsetLeft - viewport.clientWidth / 2 : 0;
+      viewport.scrollTop = pin ? pin.offsetTop - viewport.clientHeight / 2 : 0;
+    };
+
+    centreOnArea();
+    const observer = new ResizeObserver(centreOnArea);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [activeArea]);
+
+  const destinationClass =
+    "flex min-w-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold";
 
   return (
-    <>
-      <SetPageTitle title={showPathway ? "Journey" : "Journey Dashboard"} />
-      {showPathway ? (
-        <JourneyPathwayPreview key={active.code} courseId={active.code} />
-      ) : (
-        <JourneyHub />
-      )}
-    </>
+    <Card className="gap-3 rounded-2xl border border-border p-4 shadow-sm ring-0 sm:p-5">
+      <h2 className="text-xl font-extrabold">Journey map</h2>
+      <nav aria-label="Journey destinations" className="grid gap-2">
+        <div
+          ref={viewportRef}
+          {...panHandlers}
+          className={`relative aspect-[2/1] overflow-hidden rounded-xl border border-border select-none ${zoomed ? "cursor-grab data-[dragging]:cursor-grabbing data-[dragging]:[&_a]:cursor-grabbing" : ""}`}
+        >
+          <div
+            className={`relative isolate ${zoomed ? "h-[180%] w-[180%]" : "size-full"}`}
+          >
+            <JourneyHubMapLayers compact />
+            {JOURNEY_HUB_DESTINATIONS.map(
+              ({ id, label, Icon, anchor, href }) => (
+                <Link
+                  key={id}
+                  ref={activeArea === id ? activePinRef : undefined}
+                  href={href}
+                  scroll={false}
+                  tabIndex={-1}
+                  draggable={false}
+                  aria-label={label}
+                  aria-current={activeArea === id ? "location" : undefined}
+                  className={`absolute grid size-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white text-white shadow-sm hover:bg-violet-600 ${anchor} ${
+                    activeArea === id
+                      ? "bg-violet-600 ring-2 ring-violet-200"
+                      : "bg-[#291936]"
+                  }`}
+                >
+                  <Icon aria-hidden="true" className="size-3" />
+                </Link>
+              ),
+            )}
+          </div>
+        </div>
+
+        <ul className="grid grid-cols-2 gap-1">
+          {JOURNEY_HUB_DESTINATIONS.map(({ id, label, Icon, href }) => {
+            const current = activeArea === id;
+            const content = (
+              <>
+                <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+                {label}
+              </>
+            );
+
+            return (
+              <li key={label}>
+                {!current ? (
+                  <Link
+                    href={href}
+                    scroll={false}
+                    className={`${destinationClass} hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring`}
+                  >
+                    {content}
+                  </Link>
+                ) : (
+                  <span
+                    aria-current={current ? "location" : undefined}
+                    className={`${destinationClass} ${current ? "bg-accent text-accent-foreground" : "text-muted-foreground"}`}
+                  >
+                    {content}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <Button
+        variant="learningAction"
+        asChild={zoomed}
+        disabled={!zoomed}
+        className="w-full gap-2"
+      >
+        {zoomed ? (
+          <Link href={JOURNEY_V2_PATH} scroll={false}>
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Go back
+          </Link>
+        ) : (
+          <>
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Go back
+          </>
+        )}
+      </Button>
+    </Card>
   );
 }
 
-/** Keep the same feedback wrapper alongside both Journey views. */
+/** Keep the feed alongside the hub and first-person pathway. */
+function JourneyV2Layout({
+  activeArea = null,
+}: {
+  activeArea?: JourneyArea | null;
+}) {
+  const { active } = useLearningLanguages();
+  const showPathway = activeArea === JOURNEY_PATHWAY_VIEW;
+
+  return (
+    <div className="relative mx-auto grid w-full max-w-[105rem] items-start gap-4 px-3 py-4 sm:px-6 lg:px-8 xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]">
+      <SetPageTitle title={showPathway ? "Journey" : "Journey Dashboard"} />
+      {showPathway ? (
+        <JourneyPathwayPreview key={active.code} active={active} />
+      ) : (
+        <JourneyHub activeArea={activeArea} />
+      )}
+      <aside
+        data-learning-scroll
+        aria-label="Training feedback"
+        className="scrollbar-hide hidden max-h-[calc(100dvh-var(--app-header-height)-2rem)] min-w-0 overflow-y-auto xl:block"
+      >
+        <FeedWrapper showStatus showPremiumPromo>
+          <div className="grid gap-4">
+            <JourneyMiniMap activeArea={activeArea} />
+            <DailyQuestsCard />
+          </div>
+        </FeedWrapper>
+      </aside>
+    </div>
+  );
+}
+
+/** Match the displayed view to the URL so Back returns to the hub. */
+function JourneyV2Content() {
+  const searchParams = useSearchParams();
+  const view = searchParams.get(JOURNEY_VIEW_PARAM);
+  const activeArea = JOURNEY_HUB_DESTINATIONS.find(({ id }) => id === view)?.id;
+
+  return <JourneyV2Layout activeArea={activeArea} />;
+}
+
 export default function JourneyV2Page() {
   return (
     <div className="relative isolate min-h-[calc(100dvh-var(--app-header-height))]">
@@ -1107,22 +1362,9 @@ export default function JourneyV2Page() {
         page="journey"
         defaultArtwork={JOURNEY_V2_ARTWORK.page}
       />
-
-      <div className="relative mx-auto grid w-full max-w-[105rem] items-start gap-4 px-3 py-4 sm:px-6 lg:px-8 xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]">
-        <Suspense fallback={<JourneyHub />}>
-          <JourneyV2Content />
-        </Suspense>
-
-        <aside
-          data-learning-scroll
-          aria-label="Training feedback"
-          className="scrollbar-hide hidden max-h-[calc(100dvh-var(--app-header-height)-2rem)] min-w-0 overflow-y-auto xl:block"
-        >
-          <FeedWrapper showStatus showPremiumPromo>
-            <DailyQuestsCard />
-          </FeedWrapper>
-        </aside>
-      </div>
+      <Suspense fallback={<JourneyV2Layout />}>
+        <JourneyV2Content />
+      </Suspense>
     </div>
   );
 }

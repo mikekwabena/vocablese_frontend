@@ -314,6 +314,7 @@ export const DASHBOARD_PAGE_BACKGROUND_PAGES: readonly {
   { key: "dashboard", label: "Dashboard" },
   { key: "cardMatcher", label: "Card Matcher" },
   { key: "journey", label: "Journey" },
+  { key: "journeyCheckpoint", label: "Journey checkpoint" },
   { key: "wordStacker", label: "Word Stacker" },
 ];
 

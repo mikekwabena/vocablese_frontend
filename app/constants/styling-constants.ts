@@ -1,9 +1,17 @@
+/** Public entry screens always use the light palette. */
+export const LIGHT_ONLY_PUBLIC_PATHS = [
+  "/coming-soon",
+  "/sign-in",
+  "/sign-up",
+] as const;
+
 export const STYLING_CLASSES = {
   DEFAULT_BUTTON_STYLES: `text-black font-bold py-3 px-6 md:py-4 md:px-8 border-2 border-b-4 border-gray-400 rounded-lg btn-style flex justify-center items-center`,
   h1: "text-3xl font-black sm:text-4xl",
   h2: ``,
   h3: ``,
   h4: ``,
+  gameViewport: "relative mx-auto h-dvh w-full max-w-[70rem] px-4",
   sidebarRow:
     "flex h-[52px] w-full shrink-0 items-center justify-start gap-3 border-2 border-transparent px-3 py-0",
   sidebarIcon: "size-[38.5px] shrink-0",

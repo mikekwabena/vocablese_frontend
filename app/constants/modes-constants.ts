@@ -37,35 +37,42 @@ export const PROFILE_CREDITS_PATH = `${STRIPE_PATH}?returnTo=profile`;
 /** Map labels, pin positions, and available destinations for the Journey hub. */
 export const JOURNEY_HUB_DESTINATIONS = [
   {
+    id: "orthography",
     label: "Orthography",
     description: "Alphabet, spelling and characters",
     Icon: BookOpen,
-    position: "left-[31%] top-[29%] -translate-x-1/2",
+    anchor: "left-[31%] top-[29%]",
+    position: "-translate-x-1/2",
     pinPosition: "left-1/2",
-    href: null,
+    href: `${JOURNEY_V2_PATH}?${JOURNEY_VIEW_PARAM}=orthography`,
   },
   {
+    id: "syntax-grammar",
     label: "Syntax & Grammar",
     description: "Sentence structure and grammar",
     Icon: Layers,
-    position: "left-[94%] top-[54%] -translate-x-[94%]",
+    anchor: "left-[94%] top-[54%]",
+    position: "-translate-x-[94%]",
     pinPosition: "left-[94%]",
-    href: null,
+    href: `${JOURNEY_V2_PATH}?${JOURNEY_VIEW_PARAM}=syntax-grammar`,
   },
   {
+    id: "numeracy",
     label: "Numeracy",
     description: "Numbers and arithmetic",
     Icon: Calculator,
-    position:
-      "left-[43%] top-[60%] -translate-x-[90%] @min-[48rem]:-translate-x-1/2",
+    anchor: "left-[43%] top-[60%]",
+    position: "-translate-x-[90%] @min-[48rem]:-translate-x-1/2",
     pinPosition: "left-[90%] @min-[48rem]:left-1/2",
-    href: null,
+    href: `${JOURNEY_V2_PATH}?${JOURNEY_VIEW_PARAM}=numeracy`,
   },
   {
+    id: JOURNEY_PATHWAY_VIEW,
     label: "Journey Mode",
     description: "Follow the guided learning path",
     Icon: Mountain,
-    position: "left-[30%] top-[87%] -translate-x-1/2",
+    anchor: "left-[30%] top-[87%]",
+    position: "-translate-x-1/2",
     pinPosition: "left-1/2",
     href: JOURNEY_PATHWAY_URL,
   },
@@ -264,10 +271,11 @@ export const HEART_ECONOMY_STORAGE_KEY = "vocablese:heart-economy";
 export const SHOP_CREDIT_BUNDLES = [5, 10, 25, 100] as const;
 /** Discount on Pro and Pathways plans paid from the credit balance. */
 export const SHOP_SUBSCRIPTION_CREDIT_DISCOUNT_PENCE = 99;
-/** Amounts granted by the development-only balance controls. */
+/** Amounts granted by development-only player actions. */
 export const DEV_CONTROL_AMOUNTS = {
   gems: 1000,
   credits: 100,
+  seedWords: 100,
 } as const;
 export const DEV_CONTROL_ACCOUNT = {
   username: "m2e_mic-e",

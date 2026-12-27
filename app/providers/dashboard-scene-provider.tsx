@@ -12,8 +12,10 @@ import {
 import { useMasterUser } from "@/app/providers/master-user-provider";
 import { useTheme } from "next-themes";
 import {
+  JOURNEY_DEFAULT_CHECKPOINT_WORD_COUNT,
   JOURNEY_PATH_BEND_DEFAULTS,
   JOURNEY_PATHWAY_PREVIEW,
+  type JourneyCheckpointWordCount,
 } from "@/app/constants/game-constants";
 
 import {
@@ -38,6 +40,8 @@ type DashboardSceneContextValue = {
   theme: DashboardSceneTheme;
   terrainOptions: ReturnType<typeof dashboardTerrainOptions>;
   journeyBackground: string | null;
+  journeyCheckpointWords: JourneyCheckpointWordCount;
+  setJourneyCheckpointWords: (count: JourneyCheckpointWordCount) => void;
   journeyPathX: number;
   setJourneyPathX: (value: number) => void;
   journeyHorizonY: number;
@@ -54,6 +58,8 @@ type DashboardSceneContextValue = {
   setJourneyZoomDistance: (value: number) => void;
   journeyZoomFade: number;
   setJourneyZoomFade: (value: number) => void;
+  journeySkipTransition: number;
+  setJourneySkipTransition: (value: number) => void;
   setJourneyBackground: React.Dispatch<React.SetStateAction<string | null>>;
   wordStackerSprites: WordStackerSpriteSelections;
   wordStackerSpriteScale: number;
@@ -158,6 +164,8 @@ export const DashboardSceneProvider = ({
   const [journeyBackground, setJourneyBackground] = useState<string | null>(
     null,
   );
+  const [journeyCheckpointWords, setJourneyCheckpointWords] =
+    useState<JourneyCheckpointWordCount>(JOURNEY_DEFAULT_CHECKPOINT_WORD_COUNT);
   const [journeyPathX, setJourneyPathX] = useState<number>(
     JOURNEY_PATHWAY_PREVIEW.pathX.default,
   );
@@ -178,6 +186,9 @@ export const DashboardSceneProvider = ({
   );
   const [journeyZoomFade, setJourneyZoomFade] = useState<number>(
     JOURNEY_PATHWAY_PREVIEW.zoomFade.default,
+  );
+  const [journeySkipTransition, setJourneySkipTransition] = useState<number>(
+    JOURNEY_PATHWAY_PREVIEW.skipTransition.default,
   );
   const artworkThemeRef = useRef<DashboardSceneTheme>(theme);
   const [settings, setSettings] = useState<DashboardSceneSettings>(() =>
@@ -208,6 +219,8 @@ export const DashboardSceneProvider = ({
       setWordStackerBackground,
       journeyBackground,
       setJourneyBackground,
+      journeyCheckpointWords,
+      setJourneyCheckpointWords,
       journeyPathX,
       setJourneyPathX,
       journeyHorizonY,
@@ -222,6 +235,8 @@ export const DashboardSceneProvider = ({
       setJourneyZoomDistance,
       journeyZoomFade,
       setJourneyZoomFade,
+      journeySkipTransition,
+      setJourneySkipTransition,
       settings,
       setSettings,
       setLayer(layer, patch) {
@@ -247,6 +262,7 @@ export const DashboardSceneProvider = ({
       wordStackerUnlockAll,
       wordStackerBackground,
       journeyBackground,
+      journeyCheckpointWords,
       journeyPathX,
       journeyHorizonY,
       journeyPathBends,
@@ -254,6 +270,7 @@ export const DashboardSceneProvider = ({
       journeyZoomReset,
       journeyZoomDistance,
       journeyZoomFade,
+      journeySkipTransition,
     ],
   );
 

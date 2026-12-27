@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTheme } from "next-themes";
 import {
   MasterUserGate,
   useMasterUser,
@@ -15,6 +16,7 @@ import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import {
   getLocalWordBank,
   JOURNEY_CHECKPOINT_DENSITIES,
+  JOURNEY_CHECKPOINT_WORD_COUNTS,
   journeyCheckpointDistance,
   JOURNEY_PATHWAY_PREVIEW,
   JOURNEY_PATH_BEND_RANGES,
@@ -371,6 +373,8 @@ function JourneyArtworkControls() {
     setJourneyZoomDistance,
     journeyZoomFade,
     setJourneyZoomFade,
+    journeySkipTransition,
+    setJourneySkipTransition,
     journeyPathBends,
     setJourneyPathBends,
   } = useDashboardScene();
@@ -432,6 +436,13 @@ function JourneyArtworkControls() {
         onChange={setJourneyZoomFade}
       />
       <JourneyRangeControl
+        label="Skip transition"
+        unit=" ms"
+        value={journeySkipTransition}
+        range={JOURNEY_PATHWAY_PREVIEW.skipTransition}
+        onChange={setJourneySkipTransition}
+      />
+      <JourneyRangeControl
         label="Blend"
         value={journeyPathBends.blend}
         range={JOURNEY_PATH_BEND_RANGES.blend}
@@ -448,32 +459,36 @@ function JourneyArtworkControls() {
             <legend className="px-1 text-sm font-bold">
               {capitalize(segment)}
             </legend>
-            {(["frequency", "amplitude", "growth"] as const).map((setting) => (
-              <JourneyRangeControl
-                key={setting}
-                label={capitalize(setting)}
-                ariaLabel={capitalize(segment) + " " + setting}
-                unit={setting === "frequency" ? "" : "%"}
-                value={journeyPathBends.segments[segment][setting]}
-                range={
-                  segment === "distance" && setting === "frequency"
-                    ? JOURNEY_PATH_BEND_RANGES.distanceFrequency
-                    : JOURNEY_PATH_BEND_RANGES[setting]
-                }
-                onChange={(value) =>
-                  setJourneyPathBends((current) => ({
-                    ...current,
-                    segments: {
-                      ...current.segments,
-                      [segment]: {
-                        ...current.segments[segment],
-                        [setting]: value,
+            {(["frequency", "amplitude", "growth", "opacity"] as const).map(
+              (setting) => (
+                <JourneyRangeControl
+                  key={setting}
+                  label={capitalize(setting)}
+                  ariaLabel={capitalize(segment) + " " + setting}
+                  unit={
+                    setting === "amplitude" || setting === "growth" ? "%" : ""
+                  }
+                  value={journeyPathBends.segments[segment][setting]}
+                  range={
+                    segment === "distance" && setting === "frequency"
+                      ? JOURNEY_PATH_BEND_RANGES.distanceFrequency
+                      : JOURNEY_PATH_BEND_RANGES[setting]
+                  }
+                  onChange={(value) =>
+                    setJourneyPathBends((current) => ({
+                      ...current,
+                      segments: {
+                        ...current.segments,
+                        [segment]: {
+                          ...current.segments[segment],
+                          [setting]: value,
+                        },
                       },
-                    },
-                  }))
-                }
-              />
-            ))}
+                    }))
+                  }
+                />
+              ),
+            )}
           </fieldset>
         ))}
       </div>
@@ -623,6 +638,9 @@ function DevControlWindow({
 }) {
   const { masterUser } = useMasterUser();
   const { active } = useLearningLanguages();
+  const { theme, journeyCheckpointWords, setJourneyCheckpointWords } =
+    useDashboardScene();
+  const { setTheme } = useTheme();
   const [stackId, setStackId] = useState("");
   const { detached, popupBlocked, toggleDock } = docking;
   const panelRef = useRef<HTMLElement>(null);
@@ -662,6 +680,18 @@ function DevControlWindow({
             </Button>
           }
         >
+          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-bold">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={theme === "dark"}
+              onChange={(event) =>
+                setTheme(event.currentTarget.checked ? "dark" : "light")
+              }
+              className="accent-[var(--mode-action)]"
+            />
+            Dark mode
+          </label>
           <label
             htmlFor="dev-window-opacity"
             className="flex items-center justify-between gap-2 text-sm font-bold"
@@ -692,6 +722,14 @@ function DevControlWindow({
             variant="learningAction"
             type="button"
             className="h-auto min-h-14 justify-start text-left"
+            onClick={() => devControls.loadWords(active.code)}
+          >
+            Load {DEV_CONTROL_AMOUNTS.seedWords} words
+          </Button>
+          <Button
+            variant="learningAction"
+            type="button"
+            className="h-auto min-h-14 justify-start text-left"
             onClick={devControls.addCredits}
           >
             £{DEV_CONTROL_AMOUNTS.credits} credit
@@ -716,10 +754,49 @@ function DevControlWindow({
             variant="learningAction"
             type="button"
             className="h-auto min-h-14 justify-start text-left"
+            onClick={devControls.clearHearts}
+          >
+            Clear hearts
+          </Button>
+          <Button
+            variant="learningAction"
+            type="button"
+            className="h-auto min-h-14 justify-start text-left"
+            onClick={devControls.clearGems}
+          >
+            Clear gems
+          </Button>
+          <Button
+            variant="learningAction"
+            type="button"
+            className="h-auto min-h-14 justify-start text-left"
             onClick={devControls.reset}
           >
             Reset State of App
           </Button>
+        </DevAccordion>
+
+        <DevAccordion title="Checkpoint">
+          <label className="grid w-full max-w-xs gap-1 text-sm font-bold">
+            Words per checkpoint
+            <select
+              value={journeyCheckpointWords}
+              onChange={(event) => {
+                const value = Number(event.currentTarget.value);
+                const count = JOURNEY_CHECKPOINT_WORD_COUNTS.find(
+                  (option) => option === value,
+                );
+                if (count !== undefined) setJourneyCheckpointWords(count);
+              }}
+              className="rounded-lg border border-border bg-card p-2 text-foreground"
+            >
+              {JOURNEY_CHECKPOINT_WORD_COUNTS.map((count) => (
+                <option key={count} value={count}>
+                  {count}
+                </option>
+              ))}
+            </select>
+          </label>
         </DevAccordion>
 
         <DevAccordion title="Stack viewer">

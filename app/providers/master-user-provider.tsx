@@ -47,10 +47,12 @@ type ShopTransactionResult = { id: number; success: boolean };
 type DevControls = {
   resetVersion: number;
   reset: () => void;
-  clearBalances: () => void;
+  clearHearts: () => void;
+  clearGems: () => void;
   maxHearts: () => void;
   addGems: () => void;
   addCredits: () => void;
+  loadWords: (courseId: string) => void;
 };
 type ListBackgroundFiles = () => Promise<string[]>;
 
@@ -74,6 +76,7 @@ type MasterUserState = {
     checkpoint: number,
     action?: "scene-shortcut",
   ) => void;
+  unlockJourneyWord: (courseId: string, entry: WordStackEntry) => void;
   updateTraining: (
     language: string,
     update: (progress: TrainingProgress) => TrainingProgress,
@@ -188,26 +191,27 @@ function getInitialUser(clerk: ClerkProfile): MasterUser {
   }
 }
 
-/** Seed the Main stack with the entire local bank only in development and tests. */
+/** Start each course with an empty Main stack. */
 function createMainStack(
   language: WordStack["languages"][0],
   learnerId: string,
 ): WordStack {
-  const entries =
-    process.env.NODE_ENV === "production"
-      ? []
-      : getLocalWordBank(language).map(({ wordId, meanings }) => ({
-          wordId,
-          meaningIds: meanings.map(({ id }) => id),
-        }));
   return {
     id: `stack-ID-001-${language}`,
     learnerId,
     name: "Main",
-    stackSize: entries.length,
+    stackSize: 0,
     languages: [language, "en"],
-    entries,
+    entries: [],
   };
+}
+
+/** Add a word once to a learner's Main stack. */
+function appendLearnedWord(stack: WordStack, entry: WordStackEntry) {
+  if (stack.entries.some(({ wordId }) => wordId === entry.wordId)) return stack;
+
+  const entries = [...stack.entries, entry];
+  return { ...stack, entries, stackSize: entries.length };
 }
 
 /** Mount one snapshot per authenticated identity. */
@@ -451,11 +455,49 @@ function MasterUserSession({
     });
   }
 
+  /** Add the course's starter words to its Main stack without changing lesson progress. */
+  function loadDevWords(courseId: string) {
+    setMasterUser((current) => {
+      const course = current.courses.find((item) => item.courseId === courseId);
+      if (!course) return current;
+
+      const existing = new Set(
+        course.mainStack.entries.map(({ wordId }) => wordId),
+      );
+      const words = getLocalWordBank(course.language)
+        .slice(0, DEV_CONTROL_AMOUNTS.seedWords)
+        .filter(({ wordId }) => !existing.has(wordId))
+        .map(({ wordId, meanings }) => ({
+          wordId,
+          meaningIds: meanings.map(({ id }) => id),
+        }));
+      if (words.length === 0) return current;
+
+      const entries = [...course.mainStack.entries, ...words];
+      return {
+        ...current,
+        courses: current.courses.map((item) =>
+          item === course
+            ? {
+                ...item,
+                mainStack: {
+                  ...item.mainStack,
+                  entries,
+                  stackSize: entries.length,
+                },
+              }
+            : item,
+        ),
+      };
+    });
+  }
+
   /** Reset or grant development data without recording real purchases. */
   const devControls: DevControls | null =
     canUseDevControls && process.env.NODE_ENV === "development"
       ? {
           resetVersion,
+          loadWords: loadDevWords,
           reset: () => {
             setSession({
               masterUser: createMasterUser(clerk),
@@ -463,16 +505,20 @@ function MasterUserSession({
             });
             setResetVersion((version) => version + 1);
           },
-          clearBalances: () => {
+          clearHearts: () => {
             const now = Date.now();
             setMasterUser((current) => {
               const user = refreshHearts(current, now);
               return refreshHearts(
-                { ...user, lives: 0, gems: 0, credits: { balanceMinor: 0 } },
+                { ...user, lives: 0, nextHeartAt: null },
                 now,
               );
             });
           },
+          clearGems: () =>
+            setMasterUser((current) =>
+              current.gems === 0 ? current : { ...current, gems: 0 },
+            ),
           maxHearts: () =>
             setMasterUser((current) => ({
               ...current,
@@ -634,6 +680,28 @@ function MasterUserSession({
     });
   }
 
+  /** Unlock a word already known by the learner without completing a checkpoint. */
+  function unlockJourneyWord(courseId: string, entry: WordStackEntry) {
+    setMasterUser((current) => {
+      const course = current.courses.find((item) => item.courseId === courseId);
+      if (!course) return current;
+
+      const mainStack = appendLearnedWord(course.mainStack, entry);
+      if (mainStack === course.mainStack) return current;
+
+      return {
+        ...current,
+        courses: current.courses.map((item) =>
+          item === course ? { ...item, mainStack } : item,
+        ),
+        progress: {
+          ...current.progress,
+          wordsLearned: current.progress.wordsLearned + 1,
+        },
+      };
+    });
+  }
+
   /** Apply a training update and unlock its word once for this course. */
   function updateTraining(
     language: string,
@@ -652,22 +720,18 @@ function MasterUserSession({
       const training = update(previous);
       if (training === previous) return current;
 
-      const newlyLearned =
-        learnedEntry &&
-        course &&
-        !course.mainStack.entries.some(
-          ({ wordId }) => wordId === learnedEntry.wordId,
-        );
+      const mainStack =
+        course && learnedEntry
+          ? appendLearnedWord(course.mainStack, learnedEntry)
+          : course?.mainStack;
+      const newlyLearned = mainStack !== course?.mainStack;
       const courses = current.courses.map((item) => {
-        if (item !== course) return item;
-        const entries = newlyLearned
-          ? [...item.mainStack.entries, learnedEntry]
-          : item.mainStack.entries;
+        if (item !== course || !mainStack) return item;
         return {
           ...item,
           enrolled: true,
           onboarding: { assessedLevel: training.level },
-          mainStack: { ...item.mainStack, entries, stackSize: entries.length },
+          mainStack,
           progress: {
             ...item.progress,
             completedLessons: training.completed.length,
@@ -709,6 +773,7 @@ function MasterUserSession({
         updateStack,
         deleteStack,
         completeJourneyCheckpoint,
+        unlockJourneyWord,
         updateTraining,
       }}
     >
