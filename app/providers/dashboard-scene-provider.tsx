@@ -9,12 +9,17 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { SYNTAX_LIGHT_SWEEP } from "@/app/constants/modes-constants";
 import { useMasterUser } from "@/app/providers/master-user-provider";
 import { useTheme } from "next-themes";
 import {
+  JOURNEY_CHECKPOINT_JIGGLE_TIMING,
+  JOURNEY_DEFAULT_CHECKPOINT_DENSITY,
+  journeyCheckpointDistance,
   JOURNEY_DEFAULT_CHECKPOINT_WORD_COUNT,
   JOURNEY_PATH_BEND_DEFAULTS,
   JOURNEY_PATHWAY_PREVIEW,
+  JOURNEY_ZOOM_STREAK_DEFAULTS,
   type JourneyCheckpointWordCount,
 } from "@/app/constants/game-constants";
 
@@ -42,6 +47,12 @@ type DashboardSceneContextValue = {
   journeyBackground: string | null;
   journeyCheckpointWords: JourneyCheckpointWordCount;
   setJourneyCheckpointWords: (count: JourneyCheckpointWordCount) => void;
+  journeyJiggleWait: number;
+  setJourneyJiggleWait: (value: number) => void;
+  journeyJiggleInterval: number;
+  setJourneyJiggleInterval: (value: number) => void;
+  journeyJiggleStagger: number;
+  setJourneyJiggleStagger: (value: number) => void;
   journeyPathX: number;
   setJourneyPathX: (value: number) => void;
   journeyHorizonY: number;
@@ -52,6 +63,18 @@ type DashboardSceneContextValue = {
   >;
   journeyPathWidth: number;
   setJourneyPathWidth: (value: number) => void;
+  syntaxSweepDelay: number;
+  setSyntaxSweepDelay: (value: number) => void;
+  syntaxSweepSpeed: number;
+  setSyntaxSweepSpeed: (value: number) => void;
+  syntaxSweepOpacity: number;
+  setSyntaxSweepOpacity: (value: number) => void;
+  syntaxSweepInterval: number;
+  setSyntaxSweepInterval: (value: number) => void;
+  journeyZoomStreaks: typeof JOURNEY_ZOOM_STREAK_DEFAULTS;
+  setJourneyZoomStreaks: React.Dispatch<
+    React.SetStateAction<typeof JOURNEY_ZOOM_STREAK_DEFAULTS>
+  >;
   journeyZoomReset: number;
   setJourneyZoomReset: (value: number) => void;
   journeyZoomDistance: number;
@@ -166,6 +189,15 @@ export const DashboardSceneProvider = ({
   );
   const [journeyCheckpointWords, setJourneyCheckpointWords] =
     useState<JourneyCheckpointWordCount>(JOURNEY_DEFAULT_CHECKPOINT_WORD_COUNT);
+  const [journeyJiggleWait, setJourneyJiggleWait] = useState<number>(
+    JOURNEY_CHECKPOINT_JIGGLE_TIMING.wait.default,
+  );
+  const [journeyJiggleInterval, setJourneyJiggleInterval] = useState<number>(
+    JOURNEY_CHECKPOINT_JIGGLE_TIMING.interval.default,
+  );
+  const [journeyJiggleStagger, setJourneyJiggleStagger] = useState<number>(
+    JOURNEY_CHECKPOINT_JIGGLE_TIMING.stagger.default,
+  );
   const [journeyPathX, setJourneyPathX] = useState<number>(
     JOURNEY_PATHWAY_PREVIEW.pathX.default,
   );
@@ -178,11 +210,26 @@ export const DashboardSceneProvider = ({
   const [journeyPathWidth, setJourneyPathWidth] = useState<number>(
     JOURNEY_PATHWAY_PREVIEW.pathWidth.default,
   );
+  const [syntaxSweepSpeed, setSyntaxSweepSpeed] = useState<number>(
+    SYNTAX_LIGHT_SWEEP.speed.default,
+  );
+  const [syntaxSweepOpacity, setSyntaxSweepOpacity] = useState<number>(
+    SYNTAX_LIGHT_SWEEP.opacity.default,
+  );
+  const [syntaxSweepDelay, setSyntaxSweepDelay] = useState<number>(
+    SYNTAX_LIGHT_SWEEP.initialDelay.default,
+  );
+  const [syntaxSweepInterval, setSyntaxSweepInterval] = useState<number>(
+    SYNTAX_LIGHT_SWEEP.repeatInterval.default,
+  );
+  const [journeyZoomStreaks, setJourneyZoomStreaks] = useState(
+    JOURNEY_ZOOM_STREAK_DEFAULTS,
+  );
   const [journeyZoomReset, setJourneyZoomReset] = useState<number>(
     JOURNEY_PATHWAY_PREVIEW.zoomReset.default,
   );
   const [journeyZoomDistance, setJourneyZoomDistance] = useState<number>(
-    JOURNEY_PATHWAY_PREVIEW.zoomDistance.default,
+    journeyCheckpointDistance(JOURNEY_DEFAULT_CHECKPOINT_DENSITY),
   );
   const [journeyZoomFade, setJourneyZoomFade] = useState<number>(
     JOURNEY_PATHWAY_PREVIEW.zoomFade.default,
@@ -221,6 +268,12 @@ export const DashboardSceneProvider = ({
       setJourneyBackground,
       journeyCheckpointWords,
       setJourneyCheckpointWords,
+      journeyJiggleWait,
+      setJourneyJiggleWait,
+      journeyJiggleInterval,
+      setJourneyJiggleInterval,
+      journeyJiggleStagger,
+      setJourneyJiggleStagger,
       journeyPathX,
       setJourneyPathX,
       journeyHorizonY,
@@ -235,6 +288,16 @@ export const DashboardSceneProvider = ({
       setJourneyZoomDistance,
       journeyZoomFade,
       setJourneyZoomFade,
+      journeyZoomStreaks,
+      setJourneyZoomStreaks,
+      syntaxSweepDelay,
+      setSyntaxSweepDelay,
+      syntaxSweepInterval,
+      setSyntaxSweepInterval,
+      syntaxSweepSpeed,
+      setSyntaxSweepSpeed,
+      syntaxSweepOpacity,
+      setSyntaxSweepOpacity,
       journeySkipTransition,
       setJourneySkipTransition,
       settings,
@@ -263,6 +326,9 @@ export const DashboardSceneProvider = ({
       wordStackerBackground,
       journeyBackground,
       journeyCheckpointWords,
+      journeyJiggleWait,
+      journeyJiggleInterval,
+      journeyJiggleStagger,
       journeyPathX,
       journeyHorizonY,
       journeyPathBends,
@@ -270,6 +336,11 @@ export const DashboardSceneProvider = ({
       journeyZoomReset,
       journeyZoomDistance,
       journeyZoomFade,
+      journeyZoomStreaks,
+      syntaxSweepDelay,
+      syntaxSweepInterval,
+      syntaxSweepSpeed,
+      syntaxSweepOpacity,
       journeySkipTransition,
     ],
   );

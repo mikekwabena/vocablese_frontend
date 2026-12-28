@@ -16,9 +16,11 @@ import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import {
   getLocalWordBank,
   JOURNEY_CHECKPOINT_DENSITIES,
+  JOURNEY_CHECKPOINT_JIGGLE_TIMING,
   JOURNEY_CHECKPOINT_WORD_COUNTS,
   journeyCheckpointDistance,
   JOURNEY_PATHWAY_PREVIEW,
+  JOURNEY_ZOOM_STREAK_CONTROLS,
   JOURNEY_PATH_BEND_RANGES,
   JOURNEY_PATH_BEND_SEGMENTS,
   JOURNEY_V2_ARTWORK,
@@ -46,6 +48,7 @@ import {
   DashboardSceneControls,
 } from "@/components/dashboard/dashboard-scene-controls";
 import { DashboardPageBackgroundControls } from "@/components/dashboard/dashboard-page-background-controls";
+import { SYNTAX_LIGHT_SWEEP } from "@/app/constants/modes-constants";
 import { DevAccordion } from "@/components/dev/dev-accordion";
 import { LearningStatus } from "@/components/feed-wrapper";
 import { MobileHeader } from "@/components/navigation/mobile-header";
@@ -373,6 +376,8 @@ function JourneyArtworkControls() {
     setJourneyZoomDistance,
     journeyZoomFade,
     setJourneyZoomFade,
+    journeyZoomStreaks,
+    setJourneyZoomStreaks,
     journeySkipTransition,
     setJourneySkipTransition,
     journeyPathBends,
@@ -401,7 +406,7 @@ function JourneyArtworkControls() {
 
   return (
     <SceneArtworkControls
-      title="Journey"
+      title="Train & Review"
       label="Pathway artwork"
       defaultLabel="Default Journey artwork"
       defaultArtwork={JOURNEY_V2_ARTWORK.viewport}
@@ -442,6 +447,32 @@ function JourneyArtworkControls() {
         range={JOURNEY_PATHWAY_PREVIEW.skipTransition}
         onChange={setJourneySkipTransition}
       />
+      <fieldset className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2">
+        <legend className="px-1 text-sm font-bold">Zoom Streaks</legend>
+        {(
+          Object.keys(
+            JOURNEY_ZOOM_STREAK_CONTROLS,
+          ) as (keyof typeof JOURNEY_ZOOM_STREAK_CONTROLS)[]
+        ).map((key) => {
+          const range = JOURNEY_ZOOM_STREAK_CONTROLS[key];
+          return (
+            <JourneyRangeControl
+              key={key}
+              label={range.label}
+              unit={range.unit}
+              range={range}
+              value={journeyZoomStreaks[key]}
+              onChange={(value) =>
+                setJourneyZoomStreaks((current) => ({
+                  ...current,
+                  [key]: value,
+                }))
+              }
+            />
+          );
+        })}
+      </fieldset>
+      <ColosseumSweepControls />
       <JourneyRangeControl
         label="Blend"
         value={journeyPathBends.blend}
@@ -493,6 +524,57 @@ function JourneyArtworkControls() {
         ))}
       </div>
     </SceneArtworkControls>
+  );
+}
+
+/** Tune the timing of the repeating Colosseum floor highlight. */
+function ColosseumSweepControls() {
+  const {
+    syntaxSweepDelay,
+    setSyntaxSweepDelay,
+    syntaxSweepInterval,
+    setSyntaxSweepInterval,
+    syntaxSweepSpeed,
+    setSyntaxSweepSpeed,
+    syntaxSweepOpacity,
+    setSyntaxSweepOpacity,
+  } = useDashboardScene();
+  return (
+    <fieldset className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2">
+      <legend className="px-1 text-sm font-bold">Colosseum light sweep</legend>
+      <JourneyRangeControl
+        label="Initial delay"
+        unit=" ms"
+        value={syntaxSweepDelay}
+        range={SYNTAX_LIGHT_SWEEP.initialDelay}
+        onChange={setSyntaxSweepDelay}
+      />
+      <JourneyRangeControl
+        label="Repeat interval"
+        unit=" ms"
+        value={syntaxSweepInterval}
+        range={SYNTAX_LIGHT_SWEEP.repeatInterval}
+        onChange={setSyntaxSweepInterval}
+      />
+      <JourneyRangeControl
+        label="Sweep speed"
+        unit="×"
+        value={syntaxSweepSpeed}
+        range={SYNTAX_LIGHT_SWEEP.speed}
+        onChange={setSyntaxSweepSpeed}
+      />
+      <JourneyRangeControl
+        label="Sweep opacity"
+        unit="%"
+        value={Math.round(syntaxSweepOpacity * 100)}
+        range={{
+          min: 0,
+          max: 100,
+          step: SYNTAX_LIGHT_SWEEP.opacity.step * 100,
+        }}
+        onChange={(value) => setSyntaxSweepOpacity(value / 100)}
+      />
+    </fieldset>
   );
 }
 
@@ -638,8 +720,17 @@ function DevControlWindow({
 }) {
   const { masterUser } = useMasterUser();
   const { active } = useLearningLanguages();
-  const { theme, journeyCheckpointWords, setJourneyCheckpointWords } =
-    useDashboardScene();
+  const {
+    theme,
+    journeyCheckpointWords,
+    setJourneyCheckpointWords,
+    journeyJiggleWait,
+    setJourneyJiggleWait,
+    journeyJiggleInterval,
+    setJourneyJiggleInterval,
+    journeyJiggleStagger,
+    setJourneyJiggleStagger,
+  } = useDashboardScene();
   const { setTheme } = useTheme();
   const [stackId, setStackId] = useState("");
   const { detached, popupBlocked, toggleDock } = docking;
@@ -797,6 +888,27 @@ function DevControlWindow({
               ))}
             </select>
           </label>
+          <JourneyRangeControl
+            label="Jiggle wait"
+            unit="ms"
+            value={journeyJiggleWait}
+            range={JOURNEY_CHECKPOINT_JIGGLE_TIMING.wait}
+            onChange={setJourneyJiggleWait}
+          />
+          <JourneyRangeControl
+            label="Jiggle interval"
+            unit="ms"
+            value={journeyJiggleInterval}
+            range={JOURNEY_CHECKPOINT_JIGGLE_TIMING.interval}
+            onChange={setJourneyJiggleInterval}
+          />
+          <JourneyRangeControl
+            label="Jiggle stagger"
+            unit="ms"
+            value={journeyJiggleStagger}
+            range={JOURNEY_CHECKPOINT_JIGGLE_TIMING.stagger}
+            onChange={setJourneyJiggleStagger}
+          />
         </DevAccordion>
 
         <DevAccordion title="Stack viewer">

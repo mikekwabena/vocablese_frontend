@@ -228,6 +228,48 @@
 }
 
 /* Journey v2 emerald checkpoint face and fixed gold setting. */
+/* Scale the Numeracy artwork and its pins together at the native image ratio. */
+.journey-numeracy-map {
+  container: numeracy-map / size;
+}
+
+.journey-numeracy-art {
+  --numeracy-image-ratio: calc(1024 / 1536);
+  position: relative;
+  left: 50%;
+  width: max(100%, calc(100cqh * var(--numeracy-image-ratio)));
+  aspect-ratio: var(--numeracy-image-ratio);
+  transform: translateX(-50%);
+}
+
+.journey-numeracy-art__wide {
+  display: none;
+}
+
+.journey-numeracy-pin {
+  left: var(--portrait-pin-x);
+  top: var(--portrait-pin-y);
+}
+
+@container numeracy-map (min-aspect-ratio: 5/6) {
+  .journey-numeracy-art {
+    --numeracy-image-ratio: calc(1448 / 1086);
+  }
+
+  .journey-numeracy-art__portrait {
+    display: none;
+  }
+
+  .journey-numeracy-art__wide {
+    display: block;
+  }
+
+  .journey-numeracy-pin {
+    left: var(--wide-pin-x);
+    top: var(--wide-pin-y);
+  }
+}
+
 @keyframes journey-return-pin-bounce {
   0%,
   100% {

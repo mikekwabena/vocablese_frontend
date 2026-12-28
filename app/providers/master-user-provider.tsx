@@ -20,10 +20,15 @@ import {
 } from "@/app/constants/languages-map";
 import {
   APP_LOADING_SCREEN,
+  COURSE_SWITCH_LOADING,
   getShopOrderDetails,
   DEV_CONTROL_AMOUNTS,
   DEV_CONTROL_ACCOUNT,
   LEARNING_STATUS_PLACEHOLDERS,
+  NUMERACY_SUBCATEGORIES,
+  type NumeracyCategory,
+  SYNTAX_CATEGORIES,
+  type SyntaxCategory,
   MASTER_USER_DEFAULTS,
   HEART_ECONOMY_STORAGE_KEY,
   SHOP_HEART_REFILL,
@@ -77,6 +82,18 @@ type MasterUserState = {
     action?: "scene-shortcut",
   ) => void;
   unlockJourneyWord: (courseId: string, entry: WordStackEntry) => void;
+  completeNumeracyLesson: (
+    courseId: string,
+    category: NumeracyCategory["id"],
+    lesson: number,
+    entries: readonly WordStackEntry[],
+  ) => void;
+  completeSyntaxLesson: (
+    courseId: string,
+    category: SyntaxCategory["id"],
+    lesson: number,
+    entries: readonly WordStackEntry[],
+  ) => void;
   updateTraining: (
     language: string,
     update: (progress: TrainingProgress) => TrainingProgress,
@@ -214,6 +231,25 @@ function appendLearnedWord(stack: WordStack, entry: WordStackEntry) {
   return { ...stack, entries, stackSize: entries.length };
 }
 
+/** Point the session at another enrolled course and mark it as recently used. */
+function applyCourseSelection(user: MasterUser, courseId: string) {
+  const course = user.courses.find(
+    (item) => item.enrolled && item.courseId === courseId,
+  );
+  if (!course || course.language === user.preferences.selectedLanguage) {
+    return user;
+  }
+
+  const accessedAt = Date.now();
+  return {
+    ...user,
+    preferences: { ...user.preferences, selectedLanguage: course.language },
+    courses: user.courses.map((item) =>
+      item === course ? { ...item, lastAccessedAt: accessedAt } : item,
+    ),
+  };
+}
+
 /** Mount one snapshot per authenticated identity. */
 export function MasterUserProvider({
   children,
@@ -310,8 +346,10 @@ function MasterUserSession({
   /** Clerk identity details follow the latest account snapshot on every render. */
   const masterUser = { ...savedUser, clerk };
   const [resetVersion, setResetVersion] = useState(0);
+  const [courseLoading, setCourseLoading] = useState(false);
   const nextStackNumber = useRef(1);
   const nextTransactionNumber = useRef(1);
+  const courseLoadTimer = useRef(0);
 
   /** Save only the approved development balance and entitlement fields. */
   useEffect(() => {
@@ -346,6 +384,14 @@ function MasterUserSession({
       window.removeEventListener("focus", refresh);
     };
   }, []);
+
+  /** Cancel a pending course switch when the session unmounts. */
+  useEffect(
+    () => () => {
+      window.clearTimeout(courseLoadTimer.current);
+    },
+    [],
+  );
 
   /** Preserve existing updates while keeping transaction receipts atomic. */
   function setMasterUser(update: (current: MasterUser) => MasterUser) {
@@ -578,25 +624,21 @@ function MasterUserSession({
     });
   }
 
+  /** Show the shared loading screen, then apply the pending course switch. */
   function selectCourse(courseId: string) {
-    setMasterUser((current) => {
-      const course = current.courses.find(
-        (item) => item.enrolled && item.courseId === courseId,
-      );
-      if (!course || course.language === current.preferences.selectedLanguage)
-        return current;
-      const accessedAt = Date.now();
-      return {
-        ...current,
-        preferences: {
-          ...current.preferences,
-          selectedLanguage: course.language,
-        },
-        courses: current.courses.map((item) =>
-          item === course ? { ...item, lastAccessedAt: accessedAt } : item,
-        ),
-      };
-    });
+    if (
+      courseLoadTimer.current ||
+      applyCourseSelection(masterUser, courseId) === masterUser
+    ) {
+      return;
+    }
+
+    setCourseLoading(true);
+    courseLoadTimer.current = window.setTimeout(() => {
+      courseLoadTimer.current = 0;
+      setMasterUser((current) => applyCourseSelection(current, courseId));
+      setCourseLoading(false);
+    }, COURSE_SWITCH_LOADING.delayMs);
   }
 
   function createStack(language: WordStack["languages"][0]) {
@@ -676,6 +718,86 @@ function MasterUserSession({
               }
             : item,
         ),
+      };
+    });
+  }
+
+  /** Release the next lesson and add clean quiz results in one course update. */
+  function completeNumeracyLesson(
+    courseId: string,
+    categoryId: NumeracyCategory["id"],
+    lesson: number,
+    entries: readonly WordStackEntry[],
+  ) {
+    completeClassroomLesson("numeracy", courseId, categoryId, lesson, entries);
+  }
+
+  function completeSyntaxLesson(
+    courseId: string,
+    categoryId: SyntaxCategory["id"],
+    lesson: number,
+    entries: readonly WordStackEntry[],
+  ) {
+    completeClassroomLesson("syntax", courseId, categoryId, lesson, entries);
+  }
+
+  /** Enforce lesson order and record clean quiz results for the active course. */
+  function completeClassroomLesson(
+    track: "numeracy" | "syntax",
+    courseId: string,
+    categoryId: NumeracyCategory["id"] | SyntaxCategory["id"],
+    lesson: number,
+    entries: readonly WordStackEntry[],
+  ) {
+    const categories =
+      track === "numeracy" ? NUMERACY_SUBCATEGORIES : SYNTAX_CATEGORIES;
+    const category = categories.find(({ id }) => id === categoryId);
+    if (
+      !category ||
+      !Number.isSafeInteger(lesson) ||
+      lesson < 0 ||
+      lesson >= category.lessons.length
+    )
+      return;
+
+    setMasterUser((current) => {
+      const course = current.courses.find((item) => item.courseId === courseId);
+      if (!course) return current;
+
+      const trackProgress:
+        Partial<Record<typeof categoryId, number>> | undefined =
+        course.progress[track];
+      const completed = trackProgress?.[categoryId] ?? 0;
+      if (lesson > completed) return current;
+
+      const mainStack = entries.reduce(appendLearnedWord, course.mainStack);
+      const nextCompleted = Math.max(completed, lesson + 1);
+      if (nextCompleted === completed && mainStack === course.mainStack)
+        return current;
+
+      const updatedCourse = {
+        ...course,
+        mainStack,
+        progress: {
+          ...course.progress,
+          [track]: {
+            ...trackProgress,
+            [categoryId]: nextCompleted,
+          },
+        },
+      };
+      return {
+        ...current,
+        courses: current.courses.map((item) =>
+          item === course ? updatedCourse : item,
+        ),
+        progress: {
+          ...current.progress,
+          wordsLearned:
+            current.progress.wordsLearned +
+            mainStack.stackSize -
+            course.mainStack.stackSize,
+        },
       };
     });
   }
@@ -774,10 +896,17 @@ function MasterUserSession({
         deleteStack,
         completeJourneyCheckpoint,
         unlockJourneyWord,
+        completeNumeracyLesson,
+        completeSyntaxLesson,
         updateTraining,
       }}
     >
       {children}
+      {courseLoading && (
+        <div className="learning-app fixed inset-0 z-[150] bg-background text-foreground">
+          <LoadingScreen message={COURSE_SWITCH_LOADING.message} />
+        </div>
+      )}
     </MasterUserContext.Provider>
   );
 }

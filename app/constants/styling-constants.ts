@@ -12,6 +12,9 @@ export const STYLING_CLASSES = {
   h3: ``,
   h4: ``,
   gameViewport: "relative mx-auto h-dvh w-full max-w-[70rem] px-4",
+  /** Main frame for learning content inside the shared feedback grid. */
+  learningViewport:
+    "relative isolate h-[var(--learning-viewport-height)] w-full min-w-0 overflow-hidden rounded-2xl border border-border bg-card",
   sidebarRow:
     "flex h-[52px] w-full shrink-0 items-center justify-start gap-3 border-2 border-transparent px-3 py-0",
   sidebarIcon: "size-[38.5px] shrink-0",

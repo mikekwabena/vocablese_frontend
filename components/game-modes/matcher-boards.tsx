@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, LogOut, RotateCcw, Settings, X } from "lucide-react";
+import { ArrowLeft, Check, LogOut, RotateCcw, Settings, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import {
   useEffect,
@@ -314,6 +314,35 @@ function ReplayButton({
   );
 }
 
+/** Keep the back button and lives on either side of game progress. */
+export function GameProgressHeader({
+  children,
+  lives,
+  onBack,
+}: {
+  children: ReactNode;
+  lives: ReactNode;
+  onBack: () => void;
+}) {
+  return (
+    <div className="flex min-w-0 items-end gap-2 sm:gap-3">
+      <Button
+        type="button"
+        variant="ghost"
+        aria-label="Go back"
+        className="grid size-11 shrink-0 place-items-center p-0 text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        onClick={onBack}
+      >
+        <ArrowLeft aria-hidden="true" className="size-5" />
+      </Button>
+      <div className="grid min-h-11 min-w-0 flex-1 content-center">
+        {children}
+      </div>
+      <div className="flex min-h-11 shrink-0 items-center">{lives}</div>
+    </div>
+  );
+}
+
 /** Round controls shared by Classic, Cloud and Rapid inside the controls flyout. */
 export function GameActions({
   phase,
@@ -367,11 +396,13 @@ export function GameControls({
   onOpenChange,
   children,
   container,
+  label = "Game controls",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   children: ReactNode;
   container?: HTMLElement;
+  label?: string;
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -379,7 +410,7 @@ export function GameControls({
         <Button
           type="button"
           variant="ghost"
-          aria-label="Game controls"
+          aria-label={label}
           className="fixed right-4 bottom-4 z-30 grid size-14 place-items-center rounded-2xl border border-[color:var(--mode-border)] bg-[color:var(--mode-surface)] p-0 text-[color:var(--mode-action)] shadow-lg hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <Settings aria-hidden="true" className="size-7" />
@@ -391,7 +422,7 @@ export function GameControls({
           aria-describedby={undefined}
           className="learning-app fixed right-4 bottom-20 z-[110] grid max-h-[calc(100dvh-6rem)] w-[calc(100%-2rem)] max-w-sm gap-3 overflow-y-auto rounded-3xl border border-[color:var(--mode-border)] bg-[color:var(--mode-surface)] p-4 text-left text-foreground shadow-xl data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-2 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-2"
         >
-          <Dialog.Title className="sr-only">Game controls</Dialog.Title>
+          <Dialog.Title className="sr-only">{label}</Dialog.Title>
           {children}
         </Dialog.Content>
       </Dialog.Portal>

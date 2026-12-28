@@ -6,7 +6,7 @@
   pointer-events: none;
   background-color: var(--background);
   background-image: var(--page-background-image, none);
-  background-position: center top;
+  background-position: center var(--page-background-position, top);
   background-repeat: no-repeat;
   background-size: cover;
 }

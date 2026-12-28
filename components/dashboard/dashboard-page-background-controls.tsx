@@ -3,6 +3,7 @@
 import {
   DASHBOARD_NO_PAGE_BACKGROUND,
   DASHBOARD_PAGE_BACKGROUND_PAGES,
+  DASHBOARD_PAGE_BACKGROUND_POSITIONS,
 } from "@/app/constants/dashboard-constants";
 import { useDashboardScene } from "@/app/providers/dashboard-scene-provider";
 import type {
@@ -36,7 +37,8 @@ export function DashboardPageBackgroundControls() {
     <DevAccordion title="Page backgrounds">
       <div className="grid gap-3 sm:grid-cols-2">
         {DASHBOARD_PAGE_BACKGROUND_PAGES.map(({ key, label }) => {
-          const { version, overlayOpacity } = settings.pageBackground[key];
+          const { version, overlayOpacity, position } =
+            settings.pageBackground[key];
           const overlayPercent = Math.round(overlayOpacity * 100);
 
           return (
@@ -58,8 +60,11 @@ export function DashboardPageBackgroundControls() {
                   }}
                 >
                   <option value={followTheme}>
-                    {key === "journey"
-                      ? "Default Journey artwork"
+                    {key === "journey" ||
+                    key === "journeyPathway" ||
+                    key === "numeracyLesson" ||
+                    key === "syntaxGrammar"
+                      ? `Default ${label} artwork`
                       : "Follow app theme"}
                   </option>
                   <option value={DASHBOARD_NO_PAGE_BACKGROUND}>None</option>
@@ -68,6 +73,29 @@ export function DashboardPageBackgroundControls() {
                       {name}
                     </option>
                   ))}
+                </select>
+              </label>
+              <label className="grid gap-1 text-sm font-bold text-muted-foreground">
+                Vertical position
+                <select
+                  className="min-w-0 rounded-lg border border-border bg-card p-2 text-foreground"
+                  value={position}
+                  onChange={(event) => {
+                    const selected = DASHBOARD_PAGE_BACKGROUND_POSITIONS.find(
+                      (option) => option.value === event.currentTarget.value,
+                    );
+                    if (selected) {
+                      updateBackground(key, { position: selected.value });
+                    }
+                  }}
+                >
+                  {DASHBOARD_PAGE_BACKGROUND_POSITIONS.map(
+                    ({ value, label }) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ),
+                  )}
                 </select>
               </label>
               <label className="grid gap-1 text-sm font-bold text-muted-foreground">

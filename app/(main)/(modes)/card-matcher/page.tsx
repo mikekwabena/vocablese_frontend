@@ -23,7 +23,7 @@ import {
 import {
   DASHBOARD_PATH,
   SHOP_HEART_REFILL,
-  JOURNEY_PATH,
+  JOURNEY_PATHWAY_URL,
 } from "@/app/constants/modes-constants";
 import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import type { WordStack } from "@/app/types/global.types";
@@ -35,6 +35,7 @@ import {
   CloudBoard,
   GameActions,
   GameControls,
+  GameProgressHeader,
   KeyboardSettings,
   MatchBoard,
   RapidBoard,
@@ -249,7 +250,7 @@ function GameLives() {
   const lives = masterUser.isPremium ? "∞" : masterUser.lives;
 
   return (
-    <p className="mb-2 flex shrink-0 items-center gap-1.5 pr-1 text-lg font-extrabold tabular-nums sm:gap-2 sm:text-xl">
+    <p className="flex shrink-0 items-center gap-1.5 pr-1 text-lg font-extrabold tabular-nums sm:gap-2 sm:text-xl">
       <Heart
         aria-hidden="true"
         className="size-5 shrink-0 fill-destructive text-destructive sm:size-6"
@@ -513,10 +514,10 @@ function MatchSetup({
           <p className="text-sm text-muted-foreground">
             Learn more words in{" "}
             <Link
-              href={JOURNEY_PATH}
+              href={JOURNEY_PATHWAY_URL}
               className="font-semibold underline underline-offset-4"
             >
-              Journey
+              Journey Mode
             </Link>{" "}
             to play with this stack.
           </p>
@@ -691,12 +692,14 @@ function MatchGame({
   round,
   blocked,
   boardRef,
+  onBack,
   onPick,
   onContinue,
 }: {
   round: Round;
   blocked: boolean;
   boardRef: React.RefObject<HTMLDivElement | null>;
+  onBack: () => void;
   onPick: (selection: Selection) => void;
   onContinue: () => void;
 }) {
@@ -720,15 +723,12 @@ function MatchGame({
       className="isolate grid h-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-2 px-1 py-2 sm:px-2"
     >
       <div>
-        <div className="flex items-end gap-3">
-          <div className="min-w-0 flex-1">
-            <MatchProgress
-              matched={round.matched}
-              matchTargets={round.difficulty.matchTargets}
-            />
-          </div>
-          <GameLives />
-        </div>
+        <GameProgressHeader onBack={onBack} lives={<GameLives />}>
+          <MatchProgress
+            matched={round.matched}
+            matchTargets={round.difficulty.matchTargets}
+          />
+        </GameProgressHeader>
         <div className="grid min-h-8 grid-cols-2 items-center gap-2 px-1 sm:min-h-10">
           <div className="min-w-0 text-left">
             <p role="status" className="sr-only">
@@ -769,12 +769,14 @@ function CloudMatchGame({
   cloud,
   blocked,
   boardRef,
+  onBack,
   onPick,
   resolve,
 }: {
   cloud: CloudState;
   blocked: boolean;
   boardRef: React.RefObject<HTMLDivElement | null>;
+  onBack: () => void;
   onPick: (option: string) => void;
   resolve: () => void;
 }) {
@@ -827,15 +829,12 @@ function CloudMatchGame({
       className="isolate grid h-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-2 px-1 py-2 sm:px-2"
     >
       <div>
-        <div className="flex items-end gap-3">
-          <div className="min-w-0 flex-1">
-            <MatchProgress
-              matched={cloud.matched}
-              matchTargets={cloud.difficulty.matchTargets}
-            />
-          </div>
-          <GameLives />
-        </div>
+        <GameProgressHeader onBack={onBack} lives={<GameLives />}>
+          <MatchProgress
+            matched={cloud.matched}
+            matchTargets={cloud.difficulty.matchTargets}
+          />
+        </GameProgressHeader>
         <div className="grid min-h-8 grid-cols-2 items-center gap-2 px-1 sm:min-h-10">
           <div className="min-w-0 text-left">
             <p role="status" className="sr-only">
@@ -871,12 +870,14 @@ function RapidMatchGame({
   rapid,
   blocked,
   boardRef,
+  onBack,
   onAnswer,
   resolve,
 }: {
   rapid: RapidState;
   blocked: boolean;
   boardRef: React.RefObject<HTMLDivElement | null>;
+  onBack: () => void;
   onAnswer: (answer: "yes" | "no") => void;
   resolve: () => void;
 }) {
@@ -924,20 +925,17 @@ function RapidMatchGame({
       className="isolate grid h-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-2 px-1 py-2 sm:px-2"
     >
       <div>
-        <div className="flex items-end gap-3">
-          <div className="min-w-0 flex-1">
-            <MatchProgress
-              matched={rapid.matched}
-              matchTargets={[rapid.pairs.length]}
-              label="Pairs identified"
-              summary={(matched, target) =>
-                `${matched} of ${target} pairs identified.`
-              }
-              marker
-            />
-          </div>
-          <GameLives />
-        </div>
+        <GameProgressHeader onBack={onBack} lives={<GameLives />}>
+          <MatchProgress
+            matched={rapid.matched}
+            matchTargets={[rapid.pairs.length]}
+            label="Pairs identified"
+            summary={(matched, target) =>
+              `${matched} of ${target} pairs identified.`
+            }
+            marker
+          />
+        </GameProgressHeader>
         <div className="grid min-h-8 grid-cols-2 items-center gap-2 px-1 sm:min-h-10">
           <div className="min-w-0 text-left">
             <p role="status" className="sr-only">
@@ -1400,6 +1398,10 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
     } else action();
   }
 
+  function requestExitRound() {
+    requestQuit(exitRound);
+  }
+
   function resolveQuit(confirmed: boolean) {
     setPendingQuit(null);
     if (confirmed) pendingQuit?.action();
@@ -1413,14 +1415,14 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
       settingsOpen={settingsOpen}
       onToggleSettings={() => setSettingsOpen((open) => !open)}
       onRestart={() => requestQuit(restart, true, true)}
-      onExit={() => requestQuit(exitRound)}
+      onExit={requestExitRound}
     />
   ) : cloud ? (
     <GameActions
       phase={cloud.phase}
       canPlay={canPlay}
       onRestart={() => requestQuit(restartCloud, true, true)}
-      onExit={() => requestQuit(exitRound)}
+      onExit={requestExitRound}
     />
   ) : rapid ? (
     <GameActions
@@ -1430,7 +1432,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
       settingsOpen={settingsOpen}
       onToggleSettings={() => setSettingsOpen((open) => !open)}
       onRestart={() => requestQuit(restartRapid, true, true)}
-      onExit={() => requestQuit(exitRound)}
+      onExit={requestExitRound}
     />
   ) : (
     <div className="grid gap-3">
@@ -1512,6 +1514,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
         >
           {round ? (
             <MatchGame
+              onBack={requestExitRound}
               round={round}
               blocked={depleted || controlsOpen}
               boardRef={boardRef}
@@ -1527,6 +1530,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
             />
           ) : cloud ? (
             <CloudMatchGame
+              onBack={requestExitRound}
               cloud={cloud}
               blocked={depleted || controlsOpen}
               boardRef={boardRef}
@@ -1535,6 +1539,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
             />
           ) : rapid ? (
             <RapidMatchGame
+              onBack={requestExitRound}
               rapid={rapid}
               blocked={depleted || controlsOpen}
               boardRef={boardRef}

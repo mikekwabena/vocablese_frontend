@@ -1,4 +1,8 @@
 import type { JOURNEY_COMPETENCE_LEVELS } from "../constants/game-constants";
+import type {
+  NumeracyCategory,
+  SyntaxCategory,
+} from "../constants/modes-constants";
 import type { ENGLISH_VOCABULARY_BY_LANGUAGE } from "../constants/languages-constants";
 import type { ReactNode } from "react";
 
@@ -46,7 +50,17 @@ export type DashboardSceneTheme = "light" | "dark";
 
 /** Pages with configurable background artwork. */
 export type DashboardPageBackgroundPage =
-  "dashboard" | "cardMatcher" | "journey" | "journeyCheckpoint" | "wordStacker";
+  | "dashboard"
+  | "cardMatcher"
+  | "journey"
+  | "journeyPathway"
+  | "journeyCheckpoint"
+  | "numeracyLesson"
+  | "syntaxGrammar"
+  | "wordStacker";
+
+/** Vertical anchor for page background artwork inside its backdrop. */
+export type DashboardPageBackgroundPosition = "top" | "center" | "bottom";
 
 /** Visibility and opacity chosen for one Dashboard scene layer. */
 export type DashboardSceneLayerSettings = {
@@ -71,7 +85,11 @@ export type DashboardSceneSettings = {
   /** Independent backdrop settings for each supported page. */
   pageBackground: Record<
     DashboardPageBackgroundPage,
-    { version: string | null; overlayOpacity: number }
+    {
+      version: string | null;
+      overlayOpacity: number;
+      position: DashboardPageBackgroundPosition;
+    }
   >;
 };
 
@@ -100,6 +118,8 @@ export type MasterUserCourse = {
     nextLessonId: string | null;
     /** The last checkpoint in the completed sequence on the Journey v2 map. */
     highestJourneyCheckpoint?: number;
+    numeracy?: Partial<Record<NumeracyCategory["id"], number>>;
+    syntax?: Partial<Record<SyntaxCategory["id"], number>>;
   };
 };
 

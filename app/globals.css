@@ -156,6 +156,7 @@ html.dark:has(.learning-app) {
 }
 
 .learning-app {
+  --learning-viewport-height: calc(100dvh - var(--app-header-height) - 2rem);
   --foreground: #28154d;
   --card: #ffffff;
   --card-foreground: var(--foreground);

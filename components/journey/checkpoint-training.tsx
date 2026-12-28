@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  ArrowRight,
   BookOpen,
+  Check,
   Bookmark,
   Heart,
   Pencil,
@@ -18,10 +20,11 @@ import {
   CARD_MATCHER_QUIT_CONFIRMATION,
   CARD_MATCHER_DIFFICULTIES,
   CARD_MATCHER_MISMATCH,
-  CARD_MATCHER_OPENING_ORDER,
   getLocalWordBank,
+  JOURNEY_CHECKPOINT_JIGGLE,
   JOURNEY_QUIZ_PAIRS_PER_BOARD,
   JOURNEY_TRAINING_BATCH_SIZE,
+  NUMERACY_LESSON_ARTWORK,
 } from "@/app/constants/game-constants";
 import type { MapCourse } from "@/app/constants/languages-map";
 import { STYLING_CLASSES } from "@/app/constants/styling-constants";
@@ -32,10 +35,12 @@ import {
   CloudBoard,
   GameActions,
   GameControls,
+  GameProgressHeader,
   KeyboardSettings,
   MatchBoard,
   useMatcherKeyboardPreferences,
 } from "@/components/game-modes/matcher-boards";
+import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import {
   dictionaryEntries,
@@ -45,9 +50,9 @@ import {
 import {
   createCloudPromptForPair,
   createRound,
+  getFadingSlots,
   isMatched,
   roundReducer,
-  shuffle,
   type CloudState,
   type Pair,
   type Round,
@@ -105,15 +110,52 @@ function useLessonPronunciation(word: string, language: LessonLanguage) {
   );
 }
 
+/** Start a fresh jiggle schedule for each displayed flashcard. */
+function useCheckpointJiggle(
+  container: HTMLDivElement | null,
+  flashcardKey: string | undefined,
+  wait: number,
+  interval: number,
+  stagger: number,
+) {
+  useEffect(() => {
+    if (!container || !flashcardKey) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const jiggle = () => {
+      container
+        .querySelectorAll<HTMLElement>("[data-jiggle]")
+        .forEach((button, index) => {
+          button.animate(JOURNEY_CHECKPOINT_JIGGLE.keyframes, {
+            duration: JOURNEY_CHECKPOINT_JIGGLE.duration,
+            delay: index * stagger,
+          });
+        });
+    };
+    let cadence = 0;
+    const waitTimer = window.setTimeout(() => {
+      jiggle();
+      cadence = window.setInterval(jiggle, interval);
+    }, wait);
+
+    return () => {
+      window.clearTimeout(waitTimer);
+      window.clearInterval(cadence);
+    };
+  }, [container, flashcardKey, interval, stagger, wait]);
+}
+
 /** Display the word and its available dictionary details. */
 function LessonFlashcard({
   word,
   language,
   onWord,
+  allowSkip = true,
 }: {
   word: LessonWord;
   language: LessonLanguage;
   onWord: (entry: WordStackEntry, known: boolean) => void;
+  allowSkip?: boolean;
 }) {
   const [heard, setHeard] = useState(false);
   const [read, setRead] = useState(false);
@@ -136,7 +178,7 @@ function LessonFlashcard({
     "grid size-11 place-items-center rounded-xl border-2 border-violet-900 text-violet-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-800";
 
   function choose(known: boolean) {
-    if (handled.current || (!known && !canSave)) return;
+    if (handled.current || (known ? !allowSkip : !canSave)) return;
     handled.current = true;
     onWord({ wordId: word.wordId, meaningIds: [meaning.id] }, known);
   }
@@ -157,6 +199,7 @@ function LessonFlashcard({
             {play && (
               <button
                 type="button"
+                data-jiggle={heard ? undefined : ""}
                 aria-label={`Play pronunciation of ${meaning.translation}`}
                 onClick={() => {
                   play();
@@ -194,6 +237,7 @@ function LessonFlashcard({
               <Dialog.Trigger asChild>
                 <button
                   type="button"
+                  data-jiggle={read ? undefined : ""}
                   aria-label="Read more"
                   className={`${iconControl} cursor-pointer hover:bg-violet-100`}
                 >
@@ -258,10 +302,12 @@ function LessonFlashcard({
       <div className="flex justify-center gap-8">
         <button
           type="button"
+          data-jiggle={allowSkip ? "" : undefined}
+          disabled={!allowSkip}
           onClick={() => choose(true)}
-          className="grid cursor-pointer justify-items-center gap-1 rounded-xl font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="group grid justify-items-center gap-1 rounded-xl font-bold not-disabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:text-muted-foreground"
         >
-          <span className="grid size-12 place-items-center rounded-full bg-violet-200 text-violet-950 hover:bg-violet-300">
+          <span className="grid size-12 place-items-center rounded-full bg-violet-200 text-violet-950 group-not-disabled:group-hover:bg-violet-300 group-disabled:bg-muted group-disabled:text-muted-foreground">
             <SkipBack aria-hidden="true" className="size-6" />
           </span>
           Skip
@@ -269,6 +315,7 @@ function LessonFlashcard({
         <button
           type="button"
           disabled={!canSave}
+          data-jiggle={canSave ? "" : undefined}
           onClick={() => choose(false)}
           className="group grid justify-items-center gap-1 rounded-xl font-bold not-disabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:text-muted-foreground"
         >
@@ -342,22 +389,14 @@ function LessonCloudPractice({
   );
 }
 
-/** Build quiz boards, including a partial final board when retrying mistakes. */
+/** Use one pool for the entire quiz, keeping at most four pairs visible. */
 function createLessonQuiz(course: MapCourse, pairs: Pair[]) {
-  const matchTargets = Array.from(
-    { length: Math.ceil(pairs.length / JOURNEY_QUIZ_PAIRS_PER_BOARD) },
-    (_, index) =>
-      Math.min(
-        JOURNEY_QUIZ_PAIRS_PER_BOARD,
-        pairs.length - index * JOURNEY_QUIZ_PAIRS_PER_BOARD,
-      ),
-  );
   return createRound(
-    CARD_MATCHER_DIFFICULTIES[0],
+    { ...CARD_MATCHER_DIFFICULTIES[0], rows: JOURNEY_QUIZ_PAIRS_PER_BOARD },
     course,
     pairs,
     true,
-    matchTargets,
+    [pairs.length],
   );
 }
 
@@ -397,24 +436,77 @@ function LessonWordList({
   );
 }
 
+/** Let learners start the quiz or revisit the same vocabulary. */
+function LessonQuizReady({
+  wordCount,
+  onStart,
+  onRevisit,
+}: {
+  wordCount: number;
+  onStart: () => void;
+  onRevisit: () => void;
+}) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <section className="grid w-full max-w-lg justify-items-center gap-4 px-3 py-2 text-center sm:gap-5">
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-3xl font-black sm:text-5xl"
+      >
+        {wordCount} {wordCount === 1 ? "word" : "words"} introduced
+      </h2>
+      <p className="text-lg font-bold">Ready for a quick quiz?</p>
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <span className="shrink-0 rounded-full bg-green-100 p-1.5 text-green-700 dark:bg-green-950 dark:text-green-300">
+          <Check aria-hidden="true" className="size-4" />
+        </span>
+        Words you match correctly on the first try are marked as learned.
+      </p>
+      <div className="grid w-full max-w-sm gap-2">
+        <Button type="button" variant="learningAction" onClick={onStart}>
+          Start quiz <ArrowRight aria-hidden="true" className="size-5" />
+        </Button>
+        <Button type="button" variant="primaryOutline" onClick={onRevisit}>
+          Revisit new words
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 /** Run the initial quiz, then replay the pairs missed on the first attempt. */
 function LessonMatchingQuiz({
   pairs,
   skipped,
+  knownWords,
   course,
   onProgress,
   onMistake,
   onComplete,
+  onRepeat,
+  onContinue,
 }: {
   pairs: Pair[];
   skipped: Pair[];
+  knownWords: readonly WordStackEntry[];
   course: MapCourse;
   onProgress: (matched: number) => void;
   onMistake: () => void;
   onComplete: (entries: WordStackEntry[]) => void;
+  onRepeat: () => void;
+  onContinue: () => void;
 }) {
   const preferences = useMatcherKeyboardPreferences();
   const [round, setRound] = useState(() => createLessonQuiz(course, pairs));
+  const [alreadyLearned] = useState(
+    () => new Set(knownWords.map(({ wordId }) => wordId)),
+  );
   const [missed, setMissed] = useState<ReadonlySet<string>>(() => new Set());
   const [replaying, setReplaying] = useState(false);
   const correctMatches = useRef(0);
@@ -426,17 +518,10 @@ function LessonMatchingQuiz({
       : null;
   const deferWrongPair = Boolean(wrongFeedback) && !replaying;
 
-  /** Replace a cleared board immediately, including the first retry board. */
+  /** Refill a resolved pair in place and replay misses after the first pass. */
   const advanceRound = useCallback(
     (next: Round) => {
-      if (next.phase === "roundComplete") {
-        setRound(
-          roundReducer(next, {
-            type: "continue",
-            rightOrder: shuffle(CARD_MATCHER_OPENING_ORDER),
-          }) ?? next,
-        );
-      } else if (next.phase === "complete" && !replaying && missed.size > 0) {
+      if (next.phase === "complete" && !replaying && missed.size > 0) {
         setRound(
           createLessonQuiz(
             course,
@@ -445,7 +530,12 @@ function LessonMatchingQuiz({
         );
         setReplaying(true);
       } else {
-        setRound(next);
+        const slots = getFadingSlots(next);
+        setRound(
+          slots
+            ? (roundReducer(next, { type: "fadeComplete", slots }) ?? next)
+            : next,
+        );
       }
     },
     [course, missed, pairs, replaying],
@@ -466,7 +556,7 @@ function LessonMatchingQuiz({
   useEffect(() => {
     if (round.phase === "playing")
       boardRef.current?.focus({ preventScroll: true });
-  }, [replaying, round.phase, round.roundIndex]);
+  }, [replaying, round.phase]);
 
   function pick(selection: Selection) {
     if (
@@ -557,7 +647,10 @@ function LessonMatchingQuiz({
               title="Added to Main"
               words={[
                 ...skipped,
-                ...pairs.filter(({ wordId }) => !missed.has(wordId)),
+                ...pairs.filter(
+                  ({ wordId }) =>
+                    !missed.has(wordId) && !alreadyLearned.has(wordId),
+                ),
               ]}
               language={course.language}
             />
@@ -567,9 +660,21 @@ function LessonMatchingQuiz({
               language={course.language}
             />
           </div>
-          <Dialog.Close className="mx-auto cursor-pointer rounded-xl bg-violet-200 px-4 py-2 font-bold text-violet-950 hover:bg-violet-300 focus-visible:outline-2">
-            Back to map
-          </Dialog.Close>
+          <div className="mx-auto flex flex-wrap justify-center gap-2">
+            <Dialog.Close
+              onClick={onContinue}
+              className="cursor-pointer rounded-xl bg-violet-200 px-4 py-2 font-bold text-violet-950 hover:bg-violet-300 focus-visible:outline-2"
+            >
+              Continue
+            </Dialog.Close>
+            <button
+              type="button"
+              onClick={onRepeat}
+              className="cursor-pointer rounded-xl border-2 border-violet-300 bg-white px-4 py-2 font-bold text-violet-950 hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-800"
+            >
+              Repeat
+            </button>
+          </div>
         </>
       )}
     </section>
@@ -597,28 +702,48 @@ export function JourneyCheckpointTraining({
   onMistake,
   onComplete,
   onClose,
+  onContinue,
+  fixedLesson,
 }: {
   checkpoint: number;
   course: MapCourse;
   knownWords: readonly WordStackEntry[];
   lives: number;
-  onKnown: (entry: WordStackEntry) => void;
+  onKnown?: (entry: WordStackEntry) => void;
   onMistake: () => void;
   onComplete: (entries: WordStackEntry[]) => void;
   onClose: () => void;
+  /** Called when the learner continues from the lesson complete screen. */
+  onContinue?: () => void;
+  fixedLesson?: {
+    title: string;
+    words: LessonWord[];
+    background?: Pick<
+      NonNullable<React.ComponentProps<typeof DashboardPageBackground>>,
+      "page" | "defaultArtwork"
+    >;
+  };
 }) {
   const { language } = course;
-  const { journeyCheckpointWords } = useDashboardScene();
+  const {
+    journeyCheckpointWords,
+    journeyJiggleWait,
+    journeyJiggleInterval,
+    journeyJiggleStagger,
+  } = useDashboardScene();
   const settingsId = useId();
-  const [wordCount, setWordCount] = useState(journeyCheckpointWords);
-  const [pool, setPool] = useState(() =>
-    getCheckpointWords(language, knownWords),
+  const [wordCount, setWordCount] = useState(
+    fixedLesson?.words.length ?? journeyCheckpointWords,
+  );
+  const [pool, setPool] = useState(
+    () => fixedLesson?.words ?? getCheckpointWords(language, knownWords),
   );
   const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState(0);
   const [saved, setSaved] = useState<Pair[]>([]);
   const [skipped, setSkipped] = useState<Pair[]>([]);
   const [cloudAnswers, setCloudAnswers] = useState(0);
+  const [quizStarted, setQuizStarted] = useState(false);
   const [quizMatches, setQuizMatches] = useState(0);
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [controlsOpen, setControlsOpen] = useState(false);
@@ -627,16 +752,28 @@ export function JourneyCheckpointTraining({
     null,
   );
   const triggerRef = useRef<HTMLElement | null>(null);
-  const finished = quizMatches === wordCount;
-  const quizReady = cloudAnswers === wordCount;
+  const finished = wordCount > 0 && quizMatches === wordCount;
+  const quizReady =
+    wordCount > 0 &&
+    (fixedLesson ? saved.length === wordCount : cloudAnswers === wordCount);
   const batchStart =
     cloudAnswers - (cloudAnswers % JOURNEY_TRAINING_BATCH_SIZE);
   const batchEnd = Math.min(
     batchStart + JOURNEY_TRAINING_BATCH_SIZE,
     wordCount,
   );
-  const batchReady = cloudAnswers < batchEnd && saved.length === batchEnd;
+  const batchReady =
+    !fixedLesson && cloudAnswers < batchEnd && saved.length === batchEnd;
   const word = !batchReady && !quizReady ? pool[index] : undefined;
+  const flashcardKey = word ? `${attempt}:${word.wordId}` : undefined;
+
+  useCheckpointJiggle(
+    container,
+    flashcardKey,
+    journeyJiggleWait,
+    journeyJiggleInterval,
+    journeyJiggleStagger,
+  );
 
   function chooseWord(entry: WordStackEntry, known: boolean) {
     const meaning = word?.meanings[0];
@@ -649,7 +786,7 @@ export function JourneyCheckpointTraining({
       clue: meaning.definition.en ?? meaning.en,
     };
     if (known) {
-      onKnown(entry);
+      onKnown?.(entry);
       setSkipped((current) => [...current, pair]);
     } else {
       setSaved((current) => [...current, pair]);
@@ -663,12 +800,25 @@ export function JourneyCheckpointTraining({
   }
 
   function restart() {
-    setWordCount(journeyCheckpointWords);
-    setPool(getCheckpointWords(language, knownWords));
+    setWordCount(fixedLesson?.words.length ?? journeyCheckpointWords);
+    setPool(fixedLesson?.words ?? getCheckpointWords(language, knownWords));
     setIndex(0);
     setSaved([]);
     setSkipped([]);
     setCloudAnswers(0);
+    setQuizStarted(false);
+    setQuizMatches(0);
+    setAttempt((current) => current + 1);
+    toggleControls(false);
+  }
+
+  /** Replay the same checkpoint words from the first flashcard. */
+  function repeatLesson() {
+    setIndex(0);
+    setSaved([]);
+    setSkipped([]);
+    setCloudAnswers(0);
+    setQuizStarted(false);
     setQuizMatches(0);
     setAttempt((current) => current + 1);
     toggleControls(false);
@@ -714,45 +864,70 @@ export function JourneyCheckpointTraining({
           }}
           className="learning-app fixed inset-0 z-[120] isolate overflow-hidden bg-background text-foreground"
         >
-          <DashboardPageBackground page="journeyCheckpoint" />
-          <Dialog.Title className="sr-only">Lesson {checkpoint}</Dialog.Title>
+          <DashboardPageBackground
+            page={
+              fixedLesson?.background?.page ??
+              (fixedLesson ? "numeracyLesson" : "journeyCheckpoint")
+            }
+            defaultArtwork={
+              fixedLesson?.background?.defaultArtwork ??
+              (fixedLesson ? NUMERACY_LESSON_ARTWORK : undefined)
+            }
+          />
+          <Dialog.Title className="sr-only">
+            {fixedLesson?.title ?? `Lesson ${checkpoint}`}
+          </Dialog.Title>
           <div className={STYLING_CLASSES.gameViewport}>
             <div className="grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-2 px-1 py-2 sm:px-2">
-              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
+              <GameProgressHeader
+                onBack={() => requestAction("exit")}
+                lives={
+                  <span
+                    className="flex shrink-0 items-center gap-1.5 font-bold"
+                    aria-label={`${lives} lives`}
+                  >
+                    <Heart
+                      aria-hidden="true"
+                      className="size-5 fill-rose-400 text-rose-400"
+                    />
+                    {lives}
+                  </span>
+                }
+              >
                 <progress
                   aria-label="Lesson progress"
                   value={saved.length + cloudAnswers + quizMatches}
-                  max={3 * wordCount}
+                  max={(fixedLesson ? 2 : 3) * wordCount || 1}
                   className="h-2 w-full appearance-none overflow-hidden rounded-full bg-violet-300/35 [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-violet-500 [&::-webkit-progress-bar]:bg-violet-300/35 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-violet-500"
                 />
-                <span
-                  className="flex shrink-0 items-center gap-1.5 font-bold"
-                  aria-label={`${lives} lives`}
-                >
-                  <Heart
-                    aria-hidden="true"
-                    className="size-5 fill-rose-400 text-rose-400"
-                  />
-                  {lives}
-                </span>
-              </div>
+              </GameProgressHeader>
               <div className="scrollbar-hide flex min-h-0 min-w-0 flex-col overflow-y-auto [overflow-anchor:none]">
                 <div className="my-auto grid w-full shrink-0 justify-items-center px-2 py-6">
                   {word ? (
                     <LessonFlashcard
-                      key={`${attempt}:${word.wordId}`}
+                      key={flashcardKey}
                       word={word}
                       language={language}
                       onWord={chooseWord}
+                      allowSkip={!fixedLesson}
+                    />
+                  ) : quizReady && !quizStarted ? (
+                    <LessonQuizReady
+                      wordCount={saved.length}
+                      onStart={() => setQuizStarted(true)}
+                      onRevisit={repeatLesson}
                     />
                   ) : quizReady ? (
                     <LessonMatchingQuiz
                       pairs={saved}
                       skipped={skipped}
+                      knownWords={knownWords}
                       course={course}
                       onProgress={setQuizMatches}
                       onMistake={onMistake}
                       onComplete={onComplete}
+                      onRepeat={repeatLesson}
+                      onContinue={() => onContinue?.()}
                     />
                   ) : batchReady ? (
                     <LessonCloudPractice
@@ -774,7 +949,7 @@ export function JourneyCheckpointTraining({
                         type="button"
                         className="rounded-xl bg-violet-200 px-4 py-2 font-bold text-violet-950 hover:bg-violet-300 focus-visible:outline-2"
                       >
-                        Back to map
+                        Continue
                       </Dialog.Close>
                     </div>
                   )}

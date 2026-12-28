@@ -17,7 +17,12 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/train-review",
-        destination: "/journey",
+        destination: "/train_review",
+        permanent: false,
+      },
+      {
+        source: "/journey_v2",
+        destination: "/train_review",
         permanent: false,
       },
     ];

@@ -1,5 +1,6 @@
 import type {
   DashboardPageBackgroundPage,
+  DashboardPageBackgroundPosition,
   DashboardSceneLayerKey,
   DashboardSceneSettings,
   DashboardSceneTheme,
@@ -83,10 +84,10 @@ export const DASHBOARD_ISLANDS = [
   },
   {
     id: "003",
-    label: "Journey",
+    label: "Train & Review",
     folder: "003_Train_and_Review",
     slug: "train-review",
-    versions: ["Castle academy", "Woodland range"],
+    versions: ["Castle academy", "Woodland range", "Ancient Civilisations"],
   },
   {
     id: "004",
@@ -152,8 +153,9 @@ export const DASHBOARD_SPRITE_SPEED = {
   default: 1,
 } as const;
 
-/** Terrain JPG studies exported with their own file name, keyed by version. */
+/** Terrain artwork with a custom filename, keyed by its selection ID. */
 export const DASHBOARD_TERRAIN_FILES: Record<string, string> = {
+  "2": "v4.2-001_v2.1.png",
   "3.2": "v4.2-001_v3.2.jpg",
   "3.3": "v4.2-001_v3.3.jpg",
   "3.5": "4v4.2-001_v3.5.jpg",
@@ -203,6 +205,9 @@ export function dashboardArtworkPath(
 ) {
   if (layer === "terrain") {
     if (!version) return DASHBOARD_SCENE_ASSETS.terrain;
+    if (version === "file:v4.2-001_v2.png") {
+      return dashboardArtworkPath("terrain", "2");
+    }
     if (version.startsWith("file:")) {
       const parts = version.slice(5).split("/");
       if (
@@ -303,6 +308,9 @@ export const DASHBOARD_LAYER_CONTROLS: readonly {
   { key: "interaction", label: "Interaction cards" },
 ];
 
+/** Standard strength of the theme-coloured tint over page artwork. */
+export const DASHBOARD_PAGE_BACKGROUND_OVERLAY_OPACITY = 0.75;
+
 /** Page background choice that paints only the page colour, with no artwork. */
 export const DASHBOARD_NO_PAGE_BACKGROUND = "none";
 
@@ -313,14 +321,35 @@ export const DASHBOARD_PAGE_BACKGROUND_PAGES: readonly {
 }[] = [
   { key: "dashboard", label: "Dashboard" },
   { key: "cardMatcher", label: "Card Matcher" },
-  { key: "journey", label: "Journey" },
+  { key: "journey", label: "Train & Review" },
+  { key: "journeyPathway", label: "Journey pathway" },
   { key: "journeyCheckpoint", label: "Journey checkpoint" },
+  { key: "numeracyLesson", label: "Numeracy lesson" },
+  { key: "syntaxGrammar", label: "Syntax & Grammar" },
   { key: "wordStacker", label: "Word Stacker" },
 ];
 
 /** Sections that show their default page artwork instead of a plain colour. */
 export const DASHBOARD_PAGE_BACKGROUND_DEFAULTS: readonly DashboardPageBackgroundPage[] =
-  ["dashboard", "cardMatcher", "journey", "wordStacker"];
+  [
+    "dashboard",
+    "cardMatcher",
+    "journey",
+    "journeyPathway",
+    "numeracyLesson",
+    "syntaxGrammar",
+    "wordStacker",
+  ];
+
+/** Vertical artwork anchors offered for every page background. */
+export const DASHBOARD_PAGE_BACKGROUND_POSITIONS: readonly {
+  value: DashboardPageBackgroundPosition;
+  label: string;
+}[] = [
+  { value: "top", label: "Top" },
+  { value: "center", label: "Center" },
+  { value: "bottom", label: "Bottom" },
+];
 
 /** Default terrain, page background and foreground opacity for each colour theme. */
 export const DASHBOARD_THEME_ARTWORK: Record<
@@ -334,6 +363,7 @@ export const DASHBOARD_THEME_ARTWORK: Record<
 /** Island versions chosen as defaults by island slug; the rest keep Original. */
 export const DASHBOARD_ISLAND_DEFAULT_VERSIONS: Record<string, string> = {
   "word-stacker": "5",
+  "train-review": "3",
   community: "5",
 };
 
@@ -377,7 +407,8 @@ export function createDashboardSceneDefaults(
           version: DASHBOARD_PAGE_BACKGROUND_DEFAULTS.includes(key)
             ? null
             : DASHBOARD_NO_PAGE_BACKGROUND,
-          overlayOpacity: 0.75,
+          overlayOpacity: DASHBOARD_PAGE_BACKGROUND_OVERLAY_OPACITY,
+          position: "top",
         },
       ]),
     ) as DashboardSceneSettings["pageBackground"],

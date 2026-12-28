@@ -67,6 +67,29 @@ export type JourneyCheckpointWordCount =
 export const JOURNEY_DEFAULT_CHECKPOINT_WORD_COUNT: JourneyCheckpointWordCount = 12;
 export const JOURNEY_QUIZ_PAIRS_PER_BOARD = 4;
 
+/** Temporary words drawn from the active bank for each Numeracy or Syntax & Grammar lesson. */
+export const CLASSROOM_PREVIEW_LESSON_WORDS = 12;
+
+/** Gentle periodic hint that jiggles the Journey checkpoint flashcard controls. */
+export const JOURNEY_CHECKPOINT_JIGGLE = {
+  duration: 700,
+  keyframes: [
+    { transform: "translate(0, 0) rotate(0deg)" },
+    { transform: "translate(-2px, 0) rotate(-1deg)" },
+    { transform: "translate(2px, 0) rotate(1deg)" },
+    { transform: "translate(-1.5px, 0) rotate(-0.75deg)" },
+    { transform: "translate(1.5px, 0) rotate(0.75deg)" },
+    { transform: "translate(0, 0) rotate(0deg)" },
+  ],
+};
+
+/** Dev timing ranges, in milliseconds, for the Journey checkpoint flashcard jiggle. */
+export const JOURNEY_CHECKPOINT_JIGGLE_TIMING = {
+  wait: { min: 0, max: 120000, step: 1000, default: 30000 },
+  interval: { min: 500, max: 60000, step: 500, default: 5000 },
+  stagger: { min: 0, max: 2000, step: 10, default: 130 },
+} as const;
+
 /** Resolve local vocabulary independently of stack membership. */
 export function getLocalWordBank(language: WordStack["languages"][0]) {
   const pairs: readonly VocabularyPair[] =
@@ -224,11 +247,119 @@ export const JOURNEY_V2_SCENES = [0, 1, 2, 4].map(
     `file:journey/weathered-stone-bridges scenes/weathered-stone-bridges-${scene}-v2.png`,
 );
 
-/** Training pathway artwork, available stars, and sample vocabulary. */
+/** Default Journey landscape from the shared terrain catalogue. */
+export const JOURNEY_LANDSCAPE_ARTWORK = "2";
+export const JOURNEY_LANDSCAPE = dashboardArtworkPath(
+  "terrain",
+  JOURNEY_LANDSCAPE_ARTWORK,
+);
+
+/** Journey page backdrop and first-person pathway artwork. */
 export const JOURNEY_V2_ARTWORK = {
-  page: "file:Weathered Stone Bridges Across a Quiet Canyon - Wide.png",
+  page: JOURNEY_LANDSCAPE_ARTWORK,
+  pathwayPage: "file:Weathered Stone Bridges Across a Quiet Canyon - Wide.png",
   viewport: JOURNEY_V2_SCENES[0],
 } as const;
+
+/** Numeracy campus artwork for different viewport proportions and the page backdrop. */
+export const NUMERACY_ARTWORK = {
+  portrait: "file:numeracy/campus-portrait-v2.png",
+  wide: "file:numeracy/campus-wide-v3.png",
+} as const;
+
+/** Page background behind a running numeracy lesson. */
+export const NUMERACY_LESSON_ARTWORK = "file:numeracy/black blackboard.jpg";
+
+/** Developer tuning for Journey?s speed-sensitive zoom streaks. */
+export const JOURNEY_ZOOM_STREAK_CONTROLS = {
+  maxCount: {
+    label: "Max streak count",
+    unit: "",
+    min: 3,
+    max: 30,
+    step: 1,
+    default: 14,
+  },
+  maxWidth: {
+    label: "Max streak width",
+    unit: " px",
+    min: 0.5,
+    max: 25,
+    step: 0.1,
+    default: 14.1,
+  },
+  length: {
+    label: "Streak length",
+    unit: "%",
+    min: 2.5,
+    max: 150,
+    step: 0.5,
+    default: 85.5,
+  },
+  maxOpacity: {
+    label: "Max opacity",
+    unit: "",
+    min: 0,
+    max: 0.45,
+    step: 0.01,
+    default: 0.08,
+  },
+  centreGapRate: {
+    label: "Centre gap rate",
+    unit: "",
+    min: 0.5,
+    max: 2,
+    step: 0.05,
+    default: 1,
+  },
+  radialSpacingRate: {
+    label: "Radial spacing at full speed",
+    unit: "",
+    min: 0.4,
+    max: 1,
+    step: 0.05,
+    default: 0.7,
+  },
+  upperAngle: {
+    label: "Upper zone boundary from horizon",
+    unit: "°",
+    min: 5,
+    max: 85,
+    step: 1,
+    default: 62,
+  },
+  lowerAngle: {
+    label: "Lower zone boundary from horizon",
+    unit: "°",
+    min: 5,
+    max: 85,
+    step: 1,
+    default: 59,
+  },
+  fullSpeed: {
+    label: "Full effect speed",
+    unit: " zoom/s",
+    min: 0.25,
+    max: 6,
+    step: 0.05,
+    default: 2.4,
+  },
+} as const;
+
+export const JOURNEY_ZOOM_STREAK_DEFAULTS: Record<
+  keyof typeof JOURNEY_ZOOM_STREAK_CONTROLS,
+  number
+> = {
+  maxCount: JOURNEY_ZOOM_STREAK_CONTROLS.maxCount.default,
+  maxWidth: JOURNEY_ZOOM_STREAK_CONTROLS.maxWidth.default,
+  length: JOURNEY_ZOOM_STREAK_CONTROLS.length.default,
+  maxOpacity: JOURNEY_ZOOM_STREAK_CONTROLS.maxOpacity.default,
+  centreGapRate: JOURNEY_ZOOM_STREAK_CONTROLS.centreGapRate.default,
+  radialSpacingRate: JOURNEY_ZOOM_STREAK_CONTROLS.radialSpacingRate.default,
+  upperAngle: JOURNEY_ZOOM_STREAK_CONTROLS.upperAngle.default,
+  lowerAngle: JOURNEY_ZOOM_STREAK_CONTROLS.lowerAngle.default,
+  fullSpeed: JOURNEY_ZOOM_STREAK_CONTROLS.fullSpeed.default,
+};
 
 /** Projection and scroll settings for the Journey pathway preview. */
 export const JOURNEY_PATHWAY_PREVIEW = {
@@ -236,7 +367,7 @@ export const JOURNEY_PATHWAY_PREVIEW = {
   horizonY: { min: 35, max: 85, default: 63 },
   pathWidth: { min: 50, max: 200, default: 111 },
   zoomReset: { min: 100, max: 500, step: 5, default: 395 },
-  zoomDistance: { min: 100, max: 10000, step: 10, default: 4100 },
+  zoomDistance: { min: 100, max: 10000, step: 10 },
   zoomFade: { min: 0, max: 20000, step: 100, default: 4200 },
   artworkPosition: "object-[55%_65%] origin-[55%_65%]",
   scrollWindowHeight: 16_384,
@@ -294,6 +425,8 @@ export const JOURNEY_PATH_BEND_RANGES = {
 
 /** Checkpoint counts per zoom reset offered by the Journey Dev controls. */
 export const JOURNEY_CHECKPOINT_DENSITIES = [5, 10, 20, 40] as const;
+/** Development density until it is supplied by the course. */
+export const JOURNEY_DEFAULT_CHECKPOINT_DENSITY = 10;
 
 /** Scroll distance, in pixels, covered by a number of Journey checkpoints. */
 export function journeyCheckpointDistance(density: number) {
@@ -317,12 +450,6 @@ export const JOURNEY_SAMPLE_LESSON = {
   description:
     "Morning Routine. Learn what you say and do in your morning routine.",
 } as const;
-
-export const JOURNEY_LANDSCAPE_ARTWORK = "2";
-export const JOURNEY_LANDSCAPE = dashboardArtworkPath(
-  "terrain",
-  JOURNEY_LANDSCAPE_ARTWORK,
-);
 
 /** Competence levels shared by course progress and onboarding. */
 export const JOURNEY_COMPETENCE_LEVELS = ["new", "words", "phrases"] as const;
