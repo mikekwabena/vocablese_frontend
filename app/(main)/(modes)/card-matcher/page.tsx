@@ -71,6 +71,7 @@ import {
 } from "@/lib/matcher-rounds";
 import { cn } from "@/lib/utils";
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   ChevronDown,
@@ -565,8 +566,18 @@ function MatchSetup({
   return (
     <section
       aria-labelledby="card-matcher-setup"
-      className="grid h-full min-h-0 min-w-0 auto-rows-max content-center-safe justify-items-center gap-6 overflow-y-auto rounded-3xl border border-[color:var(--mode-border)] bg-[color:var(--mode-surface)] px-4 py-6 text-center shadow-sm sm:gap-8 sm:px-8 sm:py-8"
+      className="relative grid h-full min-h-0 min-w-0 auto-rows-max content-center-safe justify-items-center gap-6 overflow-y-auto rounded-3xl border border-[color:var(--mode-border)] bg-[color:var(--mode-surface)] px-4 pt-16 pb-6 text-center shadow-sm sm:gap-8 sm:px-8 sm:pb-8 lg:pt-8"
     >
+      <Link
+        href={DASHBOARD_PATH}
+        aria-label="Back to Dashboard"
+        className={cn(
+          STYLING_CLASSES.viewportBackControl,
+          "absolute left-3 top-3 z-10 lg:hidden",
+        )}
+      >
+        <ArrowLeft aria-hidden="true" className="size-5" />
+      </Link>
       <div className="grid w-full max-w-2xl justify-items-center">
         <h1
           id="card-matcher-setup"
@@ -671,7 +682,7 @@ function MatchSetup({
         )}
         <Link
           href={DASHBOARD_PATH}
-          className="rounded px-2 py-1 font-bold text-[color:var(--mode-action)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring motion-safe:transition-colors hover:text-foreground"
+          className="hidden rounded px-2 py-1 font-bold text-[color:var(--mode-action)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring motion-safe:transition-colors hover:text-foreground lg:inline-flex"
         >
           Go Back
         </Link>

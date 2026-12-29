@@ -1038,7 +1038,7 @@ const MainLayoutContent = ({ children }: Props) => {
       {!immersive && (
         <>
           <MobileHeader status={learningStatus} />
-          <MobileNavigation />
+          <MobileNavigation devToggle={devToggle} />
           {!topNavHidden && (
             <Topbar
               title={title}
