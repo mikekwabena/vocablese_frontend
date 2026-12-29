@@ -91,16 +91,16 @@ function SceneLayer({
 
 /** Position the mode cards in the same layout slots as their islands. */
 function DashboardInteractionCards({
-  hasModeVocabulary,
+  vocabularyModesAvailable,
 }: {
-  hasModeVocabulary: boolean;
+  vocabularyModesAvailable: boolean;
 }) {
   const { settings } = useDashboardScene();
 
   return DASHBOARD_ISLANDS.map((island) => {
     const mode = GAME_MODES.find(({ label }) => label === island.label);
     const locked = Boolean(
-      mode && !hasModeVocabulary && requiresLearnedVocabulary(mode.href),
+      mode && !vocabularyModesAvailable && requiresLearnedVocabulary(mode.href),
     );
     const action = (
       <>
@@ -160,7 +160,7 @@ function DashboardInteractionCards({
 /** Layered floating-island scene, with navigation cards above the artwork. */
 export function DashboardScene() {
   const { settings, theme } = useDashboardScene();
-  const { hasModeVocabulary } = useLearningLanguages();
+  const { vocabularyModesAvailable } = useLearningLanguages();
   const backgroundCloud = resolveDashboardCloud(
     settings.layers.backgroundClouds.version,
     theme,
@@ -237,7 +237,7 @@ export function DashboardScene() {
       motionPreference.removeEventListener("change", extendArtwork);
     };
   }, [
-    hasModeVocabulary,
+    vocabularyModesAvailable,
     islandsVisible,
     interactionVisible,
     settings.islands,
@@ -315,7 +315,7 @@ export function DashboardScene() {
                   sizes="(min-width: 1280px) 30vw, 50vw"
                   className={styles.sprite}
                   data-locked={
-                    !hasModeVocabulary &&
+                    !vocabularyModesAvailable &&
                     requiresLearnedVocabulary(`/${island.slug}`)
                   }
                 />
@@ -358,7 +358,9 @@ export function DashboardScene() {
           layer="interaction"
           className={`${styles.interaction} ${styles.islandGrid}`}
         >
-          <DashboardInteractionCards hasModeVocabulary={hasModeVocabulary} />
+          <DashboardInteractionCards
+            vocabularyModesAvailable={vocabularyModesAvailable}
+          />
         </SceneLayer>
       </div>
     </div>

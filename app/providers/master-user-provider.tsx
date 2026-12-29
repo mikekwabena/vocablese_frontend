@@ -52,6 +52,8 @@ type StackUpdate = Pick<WordStack, "name" | "entries">;
 type JourneyCheckpointAction = "complete" | "skip" | "scene-shortcut";
 type ShopTransactionResult = { id: number; success: boolean };
 type DevControls = {
+  dashboardModesUnlocked: boolean;
+  toggleDashboardModesUnlocked: () => void;
   resetVersion: number;
   reset: () => void;
   clearHearts: () => void;
@@ -348,6 +350,7 @@ function MasterUserSession({
   /** Clerk identity details follow the latest account snapshot on every render. */
   const masterUser = { ...savedUser, clerk };
   const [resetVersion, setResetVersion] = useState(0);
+  const [dashboardModesUnlocked, setDashboardModesUnlocked] = useState(false);
   const [courseLoading, setCourseLoading] = useState(false);
   const nextStackNumber = useRef(1);
   const nextTransactionNumber = useRef(1);
@@ -545,12 +548,16 @@ function MasterUserSession({
     canUseDevControls && process.env.NODE_ENV === "development"
       ? {
           resetVersion,
+          dashboardModesUnlocked,
+          toggleDashboardModesUnlocked: () =>
+            setDashboardModesUnlocked((current) => !current),
           loadWords: loadDevWords,
           reset: () => {
             setSession({
               masterUser: createMasterUser(clerk),
               shopTransaction: null,
             });
+            setDashboardModesUnlocked(false);
             setResetVersion((version) => version + 1);
           },
           clearHearts: () => {

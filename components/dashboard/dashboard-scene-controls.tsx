@@ -24,6 +24,7 @@ import type {
   DashboardSceneTheme,
 } from "@/app/types/global.types";
 import { useDashboardScene } from "@/app/providers/dashboard-scene-provider";
+import { useMasterUser } from "@/app/providers/master-user-provider";
 import { DevAccordion } from "@/components/dev/dev-accordion";
 import { Button } from "@/components/ui/button";
 import styles from "./dashboard-scene.module.css";
@@ -95,6 +96,7 @@ export function DashboardSceneControls({
     resetLayers,
     setSettings,
   } = useDashboardScene();
+  const { devControls } = useMasterUser();
   const idPrefix = useId();
   const pathname = usePathname();
 
@@ -136,6 +138,18 @@ export function DashboardSceneControls({
           }}
         >
           Full screen
+        </Button>
+        <Button
+          type="button"
+          variant={
+            devControls?.dashboardModesUnlocked ? "learningAction" : "ghost"
+          }
+          size="sm"
+          aria-pressed={devControls?.dashboardModesUnlocked ?? false}
+          onClick={devControls?.toggleDashboardModesUnlocked}
+          className="border border-border aria-[pressed=false]:text-foreground"
+        >
+          Unlock all modes
         </Button>
         <label className="flex items-center gap-2 font-bold">
           Layout

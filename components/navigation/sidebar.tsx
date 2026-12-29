@@ -34,7 +34,7 @@ export const Sidebar = ({
   devToggle,
 }: Props) => {
   const { masterUser } = useMasterUser();
-  const { hasModeVocabulary } = useLearningLanguages();
+  const { vocabularyModesAvailable } = useLearningLanguages();
   const toggleLabel = collapsed ? "Expand menu" : "Collapse menu";
   const ToggleIcon = collapsed ? CircleArrowRight : CircleArrowLeft;
 
@@ -84,7 +84,8 @@ export const Sidebar = ({
             collapsed={collapsed}
             disabled={
               (item.href === VOCA_PATH && !masterUser.hasPathways) ||
-              (!hasModeVocabulary && requiresLearnedVocabulary(item.href))
+              (!vocabularyModesAvailable &&
+                requiresLearnedVocabulary(item.href))
             }
           />
         ))}

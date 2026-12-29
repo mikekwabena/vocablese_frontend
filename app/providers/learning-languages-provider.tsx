@@ -9,7 +9,8 @@ import { useMasterUser } from "@/app/providers/master-user-provider";
 
 /** Expose the existing language controls using the shared user snapshot. */
 export function useLearningLanguages() {
-  const { masterUser, addCourse, removeCourse, selectCourse } = useMasterUser();
+  const { masterUser, devControls, addCourse, removeCourse, selectCourse } =
+    useMasterUser();
   const active =
     MAP_COURSES.find(
       ({ language }) => language === masterUser.preferences.selectedLanguage,
@@ -32,7 +33,8 @@ export function useLearningLanguages() {
 
   return {
     active,
-    hasModeVocabulary,
+    vocabularyModesAvailable:
+      hasModeVocabulary || Boolean(devControls?.dashboardModesUnlocked),
     added,
     add: addCourse,
     remove: removeCourse,
