@@ -761,9 +761,7 @@ function JourneyCheckpointButton({
       {stars && (
         <span className="journey-checkpoint-stars" aria-hidden="true">
           {[1, 2, 3].map((slot) => (
-            <span key={slot} data-filled={slot <= stars}>
-              {slot <= stars ? "★" : "☆"}
-            </span>
+            <span key={slot} data-filled={slot <= stars} />
           ))}
         </span>
       )}

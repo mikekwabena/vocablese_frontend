@@ -426,39 +426,45 @@
   text-shadow: 0 1px 2px #39234f;
 }
 
+/* Reuse the original training map's lavender and earned gold star crops. */
 .journey-checkpoint-stars {
+  --journey-star-unit: calc(var(--journey-checkpoint-width) * 0.8 / 244);
   position: absolute;
   z-index: 2;
   inset: 0;
   pointer-events: none;
-  color: #e1caa0;
-  font:
-    800 0.88em/1 system-ui,
-    sans-serif;
-  text-shadow: 0 1px 2px #33200e;
 }
 
 .journey-checkpoint-stars > span {
   position: absolute;
-  top: -18%;
+  top: -27%;
+  inline-size: calc(53 * var(--journey-star-unit));
+  block-size: calc(51 * var(--journey-star-unit));
   transform: translate(-50%, -50%);
+  background-image: url("/images/sections/training/1f63b645-f3a0-4040-9d76-db4a9bcc18b6.png");
+  background-repeat: no-repeat;
+  background-size: calc(1536 * var(--journey-star-unit))
+    calc(1024 * var(--journey-star-unit));
+  background-position: calc(-353 * var(--journey-star-unit))
+    calc(-100 * var(--journey-star-unit));
 }
 
 .journey-checkpoint-stars > :first-child {
-  left: 30%;
+  left: 26%;
 }
 
 .journey-checkpoint-stars > :nth-child(2) {
-  top: -22%;
+  top: -39%;
   left: 50%;
 }
 
 .journey-checkpoint-stars > :last-child {
-  left: 70%;
+  left: 74%;
 }
 
 .journey-checkpoint-stars > [data-filled="true"] {
-  color: #ffe284;
+  background-position: calc(-179 * var(--journey-star-unit))
+    calc(-652 * var(--journey-star-unit));
 }
 
 .journey-checkpoint-base[data-stars="3"] .journey-checkpoint-button {
