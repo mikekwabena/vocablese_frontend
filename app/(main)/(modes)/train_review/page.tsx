@@ -1904,6 +1904,7 @@ function JourneyHubMapLayers({ compact = false }: { compact?: boolean }) {
   const sizes = compact ? "25vw" : "(min-width: 1280px) 55vw, 100vw";
 
   useLayoutEffect(() => {
+    const mobileLayout = window.matchMedia("(width < 64rem)");
     const trail = trailRef.current;
     const map = trail?.parentElement;
     if (!trail || !map) return;
@@ -1926,8 +1927,12 @@ function JourneyHubMapLayers({ compact = false }: { compact?: boolean }) {
             (width * 0.9) / (right - left),
             (height * 0.9) / (bottom - top),
           );
+      const portrait = !compact && mobileLayout.matches && height > width;
+      const verticalScale = portrait
+        ? Math.max(scale, height / artHeight)
+        : scale;
       const imageWidth = artWidth * scale;
-      const imageHeight = artHeight * scale;
+      const imageHeight = artHeight * verticalScale;
       const cropX = getJourneyMapOffset(
         width,
         imageWidth,
@@ -1937,13 +1942,13 @@ function JourneyHubMapLayers({ compact = false }: { compact?: boolean }) {
       const cropY = getJourneyMapOffset(
         height,
         imageHeight,
-        top * scale,
-        bottom * scale,
+        top * verticalScale,
+        bottom * verticalScale,
       );
 
       element.style.setProperty(
         "--journey-map-backdrop",
-        scale < cover ? "block" : "none",
+        scale < cover && !portrait ? "block" : "none",
       );
       element.style.setProperty("--journey-map-width", `${imageWidth}px`);
       element.style.setProperty("--journey-map-height", `${imageHeight}px`);
@@ -1955,7 +1960,7 @@ function JourneyHubMapLayers({ compact = false }: { compact?: boolean }) {
         element.style.setProperty(`--${id}-pin-x`, `${(x / width) * 100}%`);
         element.style.setProperty(
           `--${id}-pin-y`,
-          `${((pin.y * scale - cropY) / height) * 100}%`,
+          `${((pin.y * verticalScale - cropY) / height) * 100}%`,
         );
         const marker = element.querySelector<HTMLElement>(
           `[data-journey-pin="${id}"]`,
@@ -1966,7 +1971,7 @@ function JourneyHubMapLayers({ compact = false }: { compact?: boolean }) {
 
       svg.setAttribute(
         "viewBox",
-        `${cropX / scale} ${cropY / scale} ${width / scale} ${height / scale}`,
+        `${cropX / scale} ${cropY / verticalScale} ${width / scale} ${height / verticalScale}`,
       );
     }
 
@@ -1974,7 +1979,11 @@ function JourneyHubMapLayers({ compact = false }: { compact?: boolean }) {
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(map);
-    return () => observer.disconnect();
+    mobileLayout.addEventListener("change", resize);
+    return () => {
+      observer.disconnect();
+      mobileLayout.removeEventListener("change", resize);
+    };
   }, [artHeight, artWidth, compact, pins]);
 
   return (
@@ -1994,7 +2003,7 @@ function JourneyHubMapLayers({ compact = false }: { compact?: boolean }) {
           alt=""
           fill
           sizes={sizes}
-          className="object-cover"
+          className="object-fill"
         />
       </div>
       <svg
