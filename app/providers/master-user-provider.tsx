@@ -38,6 +38,7 @@ import {
 } from "@/app/constants/modes-constants";
 import type {
   ClerkProfile,
+  JourneyCheckpointStars,
   MasterUser,
   MasterUserCourse,
   TrainingProgress,
@@ -48,6 +49,7 @@ import { LoadingScreen } from "@/components/ui/loading-screen";
 
 /** Shared updates for the current signed-in session. */
 type StackUpdate = Pick<WordStack, "name" | "entries">;
+type JourneyCheckpointAction = "complete" | "skip" | "scene-shortcut";
 type ShopTransactionResult = { id: number; success: boolean };
 type DevControls = {
   resetVersion: number;
@@ -79,7 +81,7 @@ type MasterUserState = {
   completeJourneyCheckpoint: (
     courseId: string,
     checkpoint: number,
-    action?: "scene-shortcut",
+    action?: JourneyCheckpointAction,
   ) => void;
   unlockJourneyWord: (courseId: string, entry: WordStackEntry) => void;
   completeNumeracyLesson: (
@@ -691,19 +693,29 @@ function MasterUserSession({
   function completeJourneyCheckpoint(
     courseId: string,
     checkpoint: number,
-    action?: "scene-shortcut",
+    action: JourneyCheckpointAction = "complete",
   ) {
     setMasterUser((current) => {
       const course = current.courses.find((item) => item.courseId === courseId);
-      if (!course || !Number.isSafeInteger(checkpoint)) return current;
-
-      const completed = course.progress.highestJourneyCheckpoint ?? 0;
-      if (
-        checkpoint <= completed ||
-        (action !== "scene-shortcut" && checkpoint !== completed + 1)
-      ) {
+      if (!course || !Number.isSafeInteger(checkpoint) || checkpoint < 1) {
         return current;
       }
+
+      const completed = course.progress.highestJourneyCheckpoint ?? 0;
+      if (action !== "scene-shortcut" && checkpoint > completed + 1)
+        return current;
+      if (action !== "complete" && checkpoint <= completed) return current;
+
+      const previousStars = course.progress.journeyCheckpointStars;
+      const earnedStars: JourneyCheckpointStars = action === "complete" ? 3 : 1;
+      if ((previousStars?.[checkpoint] ?? 0) >= earnedStars) return current;
+
+      const journeyCheckpointStars = { ...previousStars };
+      const first = action === "scene-shortcut" ? completed + 1 : checkpoint;
+      for (let number = first; number < checkpoint; number++) {
+        journeyCheckpointStars[number] ??= 1;
+      }
+      journeyCheckpointStars[checkpoint] = earnedStars;
 
       return {
         ...current,
@@ -713,7 +725,8 @@ function MasterUserSession({
                 ...item,
                 progress: {
                   ...item.progress,
-                  highestJourneyCheckpoint: checkpoint,
+                  highestJourneyCheckpoint: Math.max(completed, checkpoint),
+                  journeyCheckpointStars,
                 },
               }
             : item,

@@ -393,12 +393,12 @@ export function createCloudPrompt(
 /** Build answer clouds for a specific vocabulary clue. */
 export function createCloudPromptForPair(
   pair: Pair,
-  pairs: Pair[],
+  candidates: readonly Pick<Pair, "translation">[],
   answers: number,
 ): CloudPrompt {
   const translations = Array.from(
     new Set(
-      pairs
+      candidates
         .map((candidate) => candidate.translation)
         .filter(
           (translation) =>

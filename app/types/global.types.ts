@@ -102,6 +102,9 @@ export type ClerkProfile = {
   dateJoined: number | null;
 };
 
+/** Recorded Journey checkpoint performance, including skipped lessons. */
+export type JourneyCheckpointStars = 1 | 2 | 3;
+
 /** Learning state belonging to one course in the user snapshot. */
 export type MasterUserCourse = {
   courseId: string;
@@ -118,6 +121,7 @@ export type MasterUserCourse = {
     nextLessonId: string | null;
     /** The last checkpoint in the completed sequence on the Journey v2 map. */
     highestJourneyCheckpoint?: number;
+    journeyCheckpointStars?: Partial<Record<number, JourneyCheckpointStars>>;
     numeracy?: Partial<Record<NumeracyCategory["id"], number>>;
     syntax?: Partial<Record<SyntaxCategory["id"], number>>;
   };

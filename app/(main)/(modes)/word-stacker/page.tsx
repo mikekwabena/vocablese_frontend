@@ -21,6 +21,7 @@ import {
 
 import { getLocalWordBank } from "@/app/constants/game-constants";
 import {
+  getUnlockedWordStackerLevels,
   WORD_STACKER_GROUPS,
   WORD_STACKER_DEFAULT_ISLAND_MULTIPLIER,
   WORD_STACKER_ISLAND_DEFAULTS,
@@ -61,6 +62,7 @@ type StackWord = {
   en: string;
   translation: string;
   Groups: Bank[number]["Groups"];
+  level: Bank[number]["level"];
 };
 type VocabularyPath = {
   level: Level;
@@ -640,6 +642,7 @@ function getStackWords(stack: WordStack | undefined, bank: Bank): StackWord[] {
             en: meaning.en,
             translation: meaning.translation,
             Groups: word.Groups,
+            level: word.level,
           },
         ]
       : [];
@@ -879,11 +882,7 @@ function WordStackerContent() {
     courseData.mainStack.entries.map(({ wordId }) => wordId),
   ).size;
   const unlockAll = Boolean(devControls && wordStackerUnlockAll);
-  const unlockedLevels = new Set(
-    levels
-      .filter(({ threshold }) => unlockAll || learnedCount >= threshold)
-      .map(({ name }) => name),
-  );
+  const unlockedLevels = getUnlockedWordStackerLevels(learnedCount, unlockAll);
   const level = levels.find(
     ({ name }) =>
       name.toLowerCase() === requestedLevel && unlockedLevels.has(name),
@@ -942,7 +941,7 @@ function WordStackerSession({
   const groups = WORD_STACKER_GROUPS.filter(
     ({ language }) => !language || language === course.language,
   );
-  const levelWords = path.level === "Basic" ? learnedWords : [];
+  const levelWords = learnedWords.filter((word) => word.level === path.level);
   const selectedGroup = path.subgroup ?? path.group;
   const visibleWords = selectedGroup
     ? getGroupWords(selectedGroup, levelWords, hasPremium)

@@ -209,6 +209,7 @@ export type VocabularyPair = readonly [
     readonly en?: string;
     readonly translation?: string | null;
   },
+  level?: WordStackerLevel,
 ];
 
 // Selected Wiktionary-derived data is credited to its contributors via Kaikki/Wiktextract.
@@ -753,6 +754,8 @@ export const WORD_STACKER_LEVELS = [
   { name: "Native", image: "/images/sections/word-stacker/native" },
 ] as const;
 
+export type WordStackerLevel = (typeof WORD_STACKER_LEVELS)[number]["name"];
+
 const WORD_STACKER_SKYLINE_ROOT = "/images/sections/word-stacker/v2";
 const updatedSkylineSprites = `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-updated-sprites`;
 const originalSkylineSprites = `${WORD_STACKER_SKYLINE_ROOT}/word-stacker-sprites`;
@@ -775,6 +778,19 @@ export const WORD_STACKER_SKYLINE_ART = {
 export const WORD_STACKER_SKYLINE_WORD_STEP = 1000;
 export const WORD_STACKER_SKYLINE_STAR_COUNT = 5;
 export const WORD_STACKER_SKYLINE_STREAK_COUNT = 6;
+
+/** Apply the same vocabulary thresholds in Word Stacker and Journey. */
+export function getUnlockedWordStackerLevels(
+  learnedCount: number,
+  unlockAll = false,
+) {
+  return new Set(
+    WORD_STACKER_LEVELS.filter(
+      (_, index) =>
+        unlockAll || learnedCount >= index * WORD_STACKER_SKYLINE_WORD_STEP,
+    ).map(({ name }) => name),
+  );
+}
 
 /** Map positions and sprite choices, in order from the start to the summit. */
 export const WORD_STACKER_SKYLINE_LEVELS = [

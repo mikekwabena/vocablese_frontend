@@ -426,6 +426,77 @@
   text-shadow: 0 1px 2px #39234f;
 }
 
+.journey-checkpoint-stars {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  color: #e1caa0;
+  font:
+    800 0.88em/1 system-ui,
+    sans-serif;
+  text-shadow: 0 1px 2px #33200e;
+}
+
+.journey-checkpoint-stars > span {
+  position: absolute;
+  top: -18%;
+  transform: translate(-50%, -50%);
+}
+
+.journey-checkpoint-stars > :first-child {
+  left: 30%;
+}
+
+.journey-checkpoint-stars > :nth-child(2) {
+  top: -22%;
+  left: 50%;
+}
+
+.journey-checkpoint-stars > :last-child {
+  left: 70%;
+}
+
+.journey-checkpoint-stars > [data-filled="true"] {
+  color: #ffe284;
+}
+
+.journey-checkpoint-base[data-stars="3"] .journey-checkpoint-button {
+  --journey-checkpoint-pressed-highlight: #fff3b3;
+  --journey-checkpoint-pressed-edge: #92580e;
+  background: #84500e;
+  box-shadow:
+    inset 0 1px 2px #fff3b3,
+    0 0.21em 0 #92580e,
+    0 0.25em 1px #392708;
+}
+
+.journey-checkpoint-base[data-stars="3"] .journey-checkpoint-button::before {
+  background:
+    radial-gradient(ellipse at 25% 8%, #fff7bb 0%, transparent 42%),
+    conic-gradient(
+      from 30deg,
+      #b06a14 0deg 47deg,
+      #f7bb40 47deg 79deg,
+      #ac6315 79deg 130deg,
+      #f2b135 130deg 162deg,
+      #cc871b 162deg 213deg,
+      #90530f 213deg 260deg,
+      #e9a733 260deg 304deg,
+      #bd7316 304deg
+    );
+}
+
+/* Show the white cockatoo silhouette from the existing logo. */
+.journey-checkpoint-emblem {
+  display: block;
+  block-size: 1.35em;
+  aspect-ratio: 350 / 470;
+  background: url("/images/logo/v2/monochrome-white-cockatoo-logo.png") 5.71%
+    53.94% / 620.57% auto no-repeat;
+  filter: drop-shadow(0 1px 2px #644009);
+}
+
 .journey-checkpoint-button:enabled:active {
   transform: translateY(0);
   box-shadow:

@@ -3,6 +3,7 @@ import { dashboardArtworkPath } from "./dashboard-constants";
 import {
   ENGLISH_VOCABULARY_BY_LANGUAGE,
   ENGLISH_WORD_DEFINITIONS,
+  WORD_STACKER_LEVELS,
   type VocabularyPair,
 } from "./languages-constants";
 
@@ -94,21 +95,31 @@ export const JOURNEY_CHECKPOINT_JIGGLE_TIMING = {
 export function getLocalWordBank(language: WordStack["languages"][0]) {
   const pairs: readonly VocabularyPair[] =
     ENGLISH_VOCABULARY_BY_LANGUAGE[language];
-  return pairs.map(([wordId, en, translation, Groups = [], definition]) => ({
-    wordId,
-    Groups,
-    meanings: [
-      {
-        id: `meaning-ID-${wordId.slice(-3)}`,
-        en,
-        translation,
-        definition: {
-          en: definition?.en ?? ENGLISH_WORD_DEFINITIONS[en],
-          [language]: definition?.translation ?? null,
+  return pairs.map(
+    ([
+      wordId,
+      en,
+      translation,
+      Groups = [],
+      definition,
+      level = WORD_STACKER_LEVELS[0].name,
+    ]) => ({
+      wordId,
+      Groups,
+      level,
+      meanings: [
+        {
+          id: `meaning-ID-${wordId.slice(-3)}`,
+          en,
+          translation,
+          definition: {
+            en: definition?.en ?? ENGLISH_WORD_DEFINITIONS[en],
+            [language]: definition?.translation ?? null,
+          },
         },
-      },
-    ],
-  }));
+      ],
+    }),
+  );
 }
 
 /** Card Matcher board layout. */
@@ -391,6 +402,7 @@ export const JOURNEY_PATHWAY_PREVIEW = {
   checkpointSpacing: 2,
   firstCheckpointPosition: 1.05,
   pathSamples: 384,
+  trailPropsEnabled: false,
   stoneTrail: {
     widthToCheckpointRatio: 1.4,
     rowLength: 0.48,
@@ -411,6 +423,62 @@ export const JOURNEY_PATHWAY_PREVIEW = {
     ],
   },
 } as const;
+
+/** Journey scene decorations with their ground-contact point within each PNG. */
+export const JOURNEY_TRAIL_PROP_GROUPS = [
+  {
+    directory: "treasure-box",
+    bandWidth: 1,
+    width: 0.14,
+    sprites: [
+      ["treasure-chest-v3-001-timber-closed.png", 0.895],
+      ["treasure-chest-v3-003-sandstone-closed.png", 0.844],
+      ["treasure-chest-v3-005-plum-closed.png", 0.861],
+    ],
+  },
+  {
+    directory: "trail-elements",
+    bandWidth: 3,
+    width: 0.16,
+    sprites: [
+      ["journey-foreground-v1-001-boulder-low.png", 0.878],
+      ["journey-foreground-v1-002-boulder-angular.png", 0.955],
+      ["journey-foreground-v1-003-boulder-mossy.png", 0.88],
+      ["journey-foreground-v1-004-boulder-cluster.png", 0.914],
+    ],
+  },
+  {
+    directory: "trail-elements",
+    bandWidth: 3,
+    width: 0.12,
+    sprites: [
+      ["journey-foreground-v1-005-shrub-round.png", 0.897],
+      ["journey-foreground-v1-006-shrub-spreading.png", 0.88],
+      ["journey-foreground-v1-007-shrub-spiky.png", 0.871],
+    ],
+  },
+  {
+    directory: "trail-elements",
+    bandWidth: 3,
+    width: 0.11,
+    sprites: [
+      ["journey-foreground-v1-008-grass-tall.png", 0.835],
+      ["journey-foreground-v1-009-grass-wide.png", 0.871],
+      ["journey-foreground-v1-010-grass-bent.png", 0.878],
+    ],
+  },
+] as const;
+
+/** Keep the prop anchors clustered on each side of the scene-start chest. */
+export const JOURNEY_TRAIL_PROP_LAYOUT = [
+  { groupIndex: 0, side: 1, depthOffset: 0, bandOffset: 0.55 },
+  { groupIndex: 1, side: 1, depthOffset: 0.15, bandOffset: 0.93 },
+  { groupIndex: 2, side: 1, depthOffset: 0.11, bandOffset: 0.53 },
+  { groupIndex: 3, side: 1, depthOffset: -0.06, bandOffset: 0.92 },
+  { groupIndex: 1, side: -1, depthOffset: -0.04, bandOffset: 0.78 },
+  { groupIndex: 2, side: -1, depthOffset: 0.09, bandOffset: 0.94 },
+  { groupIndex: 3, side: -1, depthOffset: -0.1, bandOffset: 1.06 },
+] as const;
 
 /** Trail finishes available in the Train & Review Dev controls. */
 export const JOURNEY_TRAIL_STYLES = {

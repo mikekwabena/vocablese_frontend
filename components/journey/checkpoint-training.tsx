@@ -26,9 +26,11 @@ import {
   JOURNEY_TRAINING_BATCH_SIZE,
   NUMERACY_LESSON_ARTWORK,
 } from "@/app/constants/game-constants";
+import { getUnlockedWordStackerLevels } from "@/app/constants/languages-constants";
 import type { MapCourse } from "@/app/constants/languages-map";
 import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import { useDashboardScene } from "@/app/providers/dashboard-scene-provider";
+import { useMasterUser } from "@/app/providers/master-user-provider";
 import type { WordStack, WordStackEntry } from "@/app/types/global.types";
 import { DashboardPageBackground } from "@/components/dashboard/dashboard-page-background";
 import {
@@ -329,27 +331,77 @@ function LessonFlashcard({
   );
 }
 
+/** Use unlocked vocabulary for distractors and the current lesson for clues. */
+function createLessonCloudPrompts(
+  pairs: readonly Pair[],
+  language: LessonLanguage,
+  knownWords: readonly WordStackEntry[],
+  unlockAll: boolean,
+) {
+  const learnedCount = new Set(knownWords.map(({ wordId }) => wordId)).size;
+  const levels = getUnlockedWordStackerLevels(learnedCount, unlockAll);
+  const bank = getLocalWordBank(language);
+  const answerKey = (translation: string) =>
+    translation.trim().normalize("NFC").toLowerCase();
+
+  return pairs.map((pair) => {
+    const clue = normalizeSearch(pair.clue);
+    const accepted = new Set([answerKey(pair.translation)]);
+    for (const word of bank) {
+      for (const meaning of word.meanings) {
+        if (
+          word.wordId === pair.wordId ||
+          meaning.en === pair.en ||
+          normalizeSearch(meaning.definition.en ?? meaning.en) === clue
+        ) {
+          accepted.add(answerKey(meaning.translation));
+        }
+      }
+    }
+
+    const candidates = new Map<string, { translation: string }>();
+    for (const word of bank) {
+      if (!levels.has(word.level)) continue;
+      for (const meaning of word.meanings) {
+        const key = answerKey(meaning.translation);
+        if (key && !accepted.has(key) && !candidates.has(key)) {
+          candidates.set(key, meaning);
+        }
+      }
+    }
+
+    return createCloudPromptForPair(
+      pair,
+      [...candidates.values()],
+      CARD_MATCHER_CLOUD_ANSWER_COUNTS.normal,
+    );
+  });
+}
+
 /** Practice each saved definition once, retrying incorrect clouds. */
 function LessonCloudPractice({
   pairs,
+  knownWords,
   course,
   index,
   onProgress,
   onMistake,
 }: {
   pairs: Pair[];
+  knownWords: readonly WordStackEntry[];
   course: MapCourse;
   index: number;
   onProgress: (answered: number) => void;
   onMistake: () => void;
 }) {
+  const { devControls } = useMasterUser();
+  const { wordStackerUnlockAll } = useDashboardScene();
   const [prompts] = useState(() =>
-    pairs.map((pair) =>
-      createCloudPromptForPair(
-        pair,
-        pairs,
-        CARD_MATCHER_CLOUD_ANSWER_COUNTS.easy,
-      ),
+    createLessonCloudPrompts(
+      pairs,
+      course.language,
+      knownWords,
+      Boolean(devControls && wordStackerUnlockAll),
     ),
   );
   const [feedback, setFeedback] = useState<CloudState["feedback"]>(null);
@@ -371,7 +423,7 @@ function LessonCloudPractice({
       <CloudBoard
         cloud={{
           course,
-          difficulty: { id: "easy" },
+          difficulty: { id: "normal" },
           feedback,
           phase: "playing",
           prompt,
@@ -933,6 +985,7 @@ export function JourneyCheckpointTraining({
                     <LessonCloudPractice
                       key={batchStart}
                       pairs={saved.slice(batchStart)}
+                      knownWords={knownWords}
                       course={course}
                       index={cloudAnswers - batchStart}
                       onProgress={(answered) =>

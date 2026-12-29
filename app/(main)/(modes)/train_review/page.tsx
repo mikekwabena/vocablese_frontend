@@ -25,12 +25,15 @@ import {
 } from "react";
 
 import { dashboardArtworkPath } from "@/app/constants/dashboard-constants";
+import type { JourneyCheckpointStars } from "@/app/types/global.types";
 import {
   getLocalWordBank,
   journeyCheckpointDistance,
   JOURNEY_LANDSCAPE,
   JOURNEY_PATHWAY_PREVIEW,
   JOURNEY_TRAIL_STYLES,
+  JOURNEY_TRAIL_PROP_GROUPS,
+  JOURNEY_TRAIL_PROP_LAYOUT,
   type JourneyTrailStyle,
   JOURNEY_PATH_BEND_DEFAULTS,
   JOURNEY_RAIL_LABEL_INTERVAL,
@@ -536,6 +539,110 @@ function drawJourneyTrail(
   context.restore();
 }
 
+/** Draw scene props in depth order using the same world positions as the trail. */
+function drawJourneyTrailProps(
+  context: CanvasRenderingContext2D,
+  viewport: { width: number; height: number },
+  camera: number,
+  scene: { cycle: number; zoomDistance: number },
+  projectPoint: ReturnType<typeof createPathProjection>,
+  images: ReadonlyMap<string, HTMLImageElement>,
+) {
+  const {
+    checkpointSpacing,
+    firstCheckpointPosition,
+    distantDepth,
+    perspective,
+  } = JOURNEY_PATHWAY_PREVIEW;
+  const routeIndex = (camera - firstCheckpointPosition) / checkpointSpacing;
+  const nearest = Math.max(0, Math.floor(routeIndex) - 2);
+  const furthest = Math.floor(routeIndex + distantDepth / checkpointSpacing);
+  const baseSize = Math.min(viewport.width, viewport.height);
+  const farScale = perspective / (perspective + distantDepth);
+  const fadeSpan = 1 / 3 - farScale;
+
+  /** Keep each scene's sprite choices and positions stable when revisiting it. */
+  function variation(index: number, seed: number) {
+    const value = Math.sin(index * 127.1 + seed * 311.7) * 43758.5453;
+    return value - Math.floor(value);
+  }
+
+  const checkpointsPerScene = scene.zoomDistance / journeyCheckpointDistance(1);
+  context.save();
+  for (let index = furthest; index >= nearest; index--) {
+    const cycle = Math.floor(index / checkpointsPerScene);
+    const first = Math.ceil(cycle * checkpointsPerScene);
+    const last = Math.ceil((cycle + 1) * checkpointsPerScene) - 1;
+    const middlePairStart = Math.floor((first + last) / 2);
+    if (cycle > scene.cycle || first === last || index !== middlePairStart)
+      continue;
+
+    const midpoint =
+      firstCheckpointPosition + (index + 0.5) * checkpointSpacing;
+    const side = variation(index, 0) < 0.5 ? -1 : 1;
+    const props = JOURNEY_TRAIL_PROP_LAYOUT.map((slot, slotIndex) => ({
+      slot,
+      slotIndex,
+      position:
+        midpoint +
+        checkpointSpacing *
+          (slot.depthOffset +
+            Math.sign(slot.depthOffset) *
+              (variation(index, slotIndex + 12) - 0.5) *
+              0.06),
+    })).sort((a, b) => b.position - a.position);
+
+    for (const { slot, slotIndex, position } of props) {
+      if (position < camera + JOURNEY_PATHWAY_PREVIEW.foregroundDepth) continue;
+
+      const group = JOURNEY_TRAIL_PROP_GROUPS[slot.groupIndex];
+      const spriteIndex = Math.floor(
+        variation(index, slotIndex + 1) * group.sprites.length,
+      );
+      const [file, groundAnchor] = group.sprites[spriteIndex];
+      const image = images.get(file);
+      if (!image?.naturalWidth) continue;
+
+      const point = projectPoint(position);
+      const distanceFade = sampleTransition(
+        point.scale,
+        farScale + fadeSpan / 2,
+        fadeSpan,
+      ).weight;
+      if (!distanceFade) continue;
+
+      const diameter = point.checkpointWidth;
+      const bandWidth = group.bandWidth * diameter;
+      const spriteWidth = Math.min(
+        baseSize * group.width * point.scale,
+        bandWidth * 0.84,
+      );
+      const spriteHeight =
+        (spriteWidth * image.naturalHeight) / image.naturalWidth;
+      const top = point.y - spriteHeight * groundAnchor;
+      if (top >= viewport.height) continue;
+
+      const offset = diameter * slot.bandOffset;
+      const halfSpriteWidth = spriteWidth / 2;
+      const centreInBand = Math.max(
+        halfSpriteWidth,
+        Math.min(offset, bandWidth - halfSpriteWidth),
+      );
+      const x = point.x + side * slot.side * (diameter / 2 + centreInBand);
+      const exitFade = Math.min(1, (viewport.height - top) / spriteHeight);
+      context.globalAlpha = point.opacity * distanceFade * exitFade;
+      context.drawImage(
+        image,
+        x - spriteWidth / 2,
+        top,
+        spriteWidth,
+        spriteHeight,
+      );
+    }
+  }
+  context.restore();
+}
+
 /** Keep checkpoint numbers and button placement tied to the route projection. */
 function getVisibleCheckpoints(
   height: number,
@@ -588,11 +695,13 @@ function JourneyCheckpointButton({
   checkpoint,
   nextCheckpoint,
   sceneShortcut,
+  stars,
   onSelect,
 }: {
   checkpoint: JourneyCheckpoint;
   nextCheckpoint: number;
   sceneShortcut: boolean;
+  stars?: JourneyCheckpointStars;
   onSelect: (checkpoint: number) => void;
 }) {
   const locked = checkpoint.number > nextCheckpoint;
@@ -602,6 +711,7 @@ function JourneyCheckpointButton({
       className="journey-checkpoint-base"
       hidden={checkpoint.opacity === 0}
       data-locked={locked ? "" : undefined}
+      data-stars={stars}
       ref={(element) => {
         if (!element) return;
         element.style.setProperty(
@@ -635,11 +745,28 @@ function JourneyCheckpointButton({
         aria-label={
           canSkipHere
             ? `Skip to lesson ${checkpoint.number}`
-            : `Checkpoint ${checkpoint.number}`
+            : stars
+              ? `Checkpoint ${checkpoint.number}, ${stars} of 3 stars`
+              : `Checkpoint ${checkpoint.number}`
         }
       >
-        {canSkipHere ? <span>Skip</span> : locked ? null : checkpoint.number}
+        {canSkipHere ? (
+          <span>Skip</span>
+        ) : stars === 3 ? (
+          <span className="journey-checkpoint-emblem" aria-hidden="true" />
+        ) : locked ? null : (
+          checkpoint.number
+        )}
       </button>
+      {stars && (
+        <span className="journey-checkpoint-stars" aria-hidden="true">
+          {[1, 2, 3].map((slot) => (
+            <span key={slot} data-filled={slot <= stars}>
+              {slot <= stars ? "★" : "☆"}
+            </span>
+          ))}
+        </span>
+      )}
     </span>
   );
 }
@@ -925,6 +1052,7 @@ function usePathwayScroll(
 
     const getBend = createBendProfile(bends);
     const getRouteOffset = createJourneyRoute(getBend, bends);
+    const trailPropImages = new Map<string, HTMLImageElement>();
 
     const render = () => {
       frame = 0;
@@ -990,6 +1118,16 @@ function usePathwayScroll(
         projectPoint,
       );
       drawJourneyTrail(context, camera, pathWidth, trailStyle, projectPoint);
+      if (JOURNEY_PATHWAY_PREVIEW.trailPropsEnabled) {
+        drawJourneyTrailProps(
+          context,
+          { width, height },
+          camera,
+          { cycle, zoomDistance },
+          projectPoint,
+          trailPropImages,
+        );
+      }
       setCheckpoints(visibleCheckpoints);
     };
 
@@ -1011,6 +1149,19 @@ function usePathwayScroll(
       }
       requestRender();
     });
+    if (JOURNEY_PATHWAY_PREVIEW.trailPropsEnabled) {
+      for (const { directory, sprites } of JOURNEY_TRAIL_PROP_GROUPS) {
+        for (const [file] of sprites) {
+          const image = new window.Image();
+          image.onload = () => {
+            lastDrawnPosition = undefined;
+            requestRender();
+          };
+          trailPropImages.set(file, image);
+          image.src = `/images/sections/journey/${directory}/${file}`;
+        }
+      }
+    }
     requestDraw.current = requestRender;
     observer.observe(canvas);
     scroller.addEventListener("scroll", requestRender, { passive: true });
@@ -1019,6 +1170,7 @@ function usePathwayScroll(
     return () => {
       requestDraw.current = null;
       observer.disconnect();
+      for (const image of trailPropImages.values()) image.onload = null;
       scroller.removeEventListener("scroll", requestRender);
       reducedMotion.removeEventListener("change", requestRender);
       window.cancelAnimationFrame(frame);
@@ -1329,6 +1481,7 @@ function JourneyReturnPin({
 function JourneyLessonSummary({
   number,
   canBegin,
+  completed,
   canSkip,
   onBegin,
   onSkip,
@@ -1336,6 +1489,7 @@ function JourneyLessonSummary({
 }: {
   number: number;
   canBegin: boolean;
+  completed: boolean;
   canSkip: boolean;
   onBegin: () => void;
   onSkip: () => void;
@@ -1381,7 +1535,7 @@ function JourneyLessonSummary({
       )}
       <div className="grid grid-cols-2 gap-2">
         <Button type="button" disabled={!canBegin} onClick={onBegin}>
-          Begin
+          {completed ? "Review" : "Begin"}
         </Button>
         <Button
           type="button"
@@ -1486,7 +1640,7 @@ function JourneyPathwayPreview({
       return;
     }
 
-    completeJourneyCheckpoint(courseId, selectedCheckpoint);
+    completeJourneyCheckpoint(courseId, selectedCheckpoint, "skip");
     moveToCheckpoint(selectedCheckpoint + 1, journeySkipTransition);
     setSelectedCheckpoint(selectedCheckpoint + 1);
   }
@@ -1531,6 +1685,9 @@ function JourneyPathwayPreview({
               key={checkpoint.number}
               checkpoint={checkpoint}
               nextCheckpoint={nextCheckpoint}
+              stars={
+                course?.progress.journeyCheckpointStars?.[checkpoint.number]
+              }
               sceneShortcut={startsNewScene(
                 checkpoint.number,
                 journeyZoomDistance,
@@ -1567,6 +1724,7 @@ function JourneyPathwayPreview({
       {selectedCheckpoint !== null && (
         <JourneyLessonSummary
           number={selectedCheckpoint}
+          completed={selectedCheckpoint < nextCheckpoint}
           canBegin={canBegin}
           onBegin={() => {
             if (canBegin) setTrainingCheckpoint(selectedCheckpoint);
