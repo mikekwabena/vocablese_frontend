@@ -1,8 +1,10 @@
 import {
   DASHBOARD_PATH,
+  requiresLearnedVocabulary,
   SIDEBAR_NAVIGATION_ITEMS,
   VOCA_PATH,
 } from "@/app/constants/modes-constants";
+import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
 import { useMasterUser } from "@/app/providers/master-user-provider";
 import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import { cn } from "@/lib/utils";
@@ -32,6 +34,7 @@ export const Sidebar = ({
   devToggle,
 }: Props) => {
   const { masterUser } = useMasterUser();
+  const { hasModeVocabulary } = useLearningLanguages();
   const toggleLabel = collapsed ? "Expand menu" : "Collapse menu";
   const ToggleIcon = collapsed ? CircleArrowRight : CircleArrowLeft;
 
@@ -79,7 +82,10 @@ export const Sidebar = ({
             key={item.href}
             {...item}
             collapsed={collapsed}
-            disabled={item.href === VOCA_PATH && !masterUser.hasPathways}
+            disabled={
+              (item.href === VOCA_PATH && !masterUser.hasPathways) ||
+              (!hasModeVocabulary && requiresLearnedVocabulary(item.href))
+            }
           />
         ))}
       </nav>

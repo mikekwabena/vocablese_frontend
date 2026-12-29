@@ -181,7 +181,7 @@ export const WORLD_MAP_COUNTRIES: readonly (readonly [code: string, continent: s
 ];
 
 export const LANGUAGES_PATH = "/languages";
-export const DEFAULT_LEARNING_COURSE = "MWI";
+export const DEFAULT_LEARNING_COURSE = "ESP";
 export const STARTER_LEARNING_COURSES = ["MWI", "ESP"] as const;
 export const ENGLISH_ABBREVIATION = "eng";
 

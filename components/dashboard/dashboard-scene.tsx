@@ -13,8 +13,12 @@ import {
   dashboardIslandPath,
   resolveDashboardCloud,
 } from "@/app/constants/dashboard-constants";
-import { GAME_MODES } from "@/app/constants/modes-constants";
+import {
+  GAME_MODES,
+  requiresLearnedVocabulary,
+} from "@/app/constants/modes-constants";
 import { useDashboardScene } from "@/app/providers/dashboard-scene-provider";
+import { useLearningLanguages } from "@/app/providers/learning-languages-provider";
 import type { DashboardSceneLayerKey } from "@/app/types/global.types";
 import { SectionLink } from "@/components/navigation/sidebarItem";
 import { Button } from "@/components/ui/button";
@@ -29,7 +33,11 @@ function getSceneContentBottom(
   spriteScale: number,
   spriteMotion: number,
 ) {
-  if (!(element instanceof HTMLImageElement) || !element.offsetParent) {
+  if (
+    !(element instanceof HTMLImageElement) ||
+    !element.offsetParent ||
+    element.dataset.locked === "true"
+  ) {
     return element.getBoundingClientRect().bottom;
   }
 
@@ -82,11 +90,24 @@ function SceneLayer({
 }
 
 /** Position the mode cards in the same layout slots as their islands. */
-function DashboardInteractionCards() {
+function DashboardInteractionCards({
+  hasModeVocabulary,
+}: {
+  hasModeVocabulary: boolean;
+}) {
   const { settings } = useDashboardScene();
 
   return DASHBOARD_ISLANDS.map((island) => {
     const mode = GAME_MODES.find(({ label }) => label === island.label);
+    const locked = Boolean(
+      mode && !hasModeVocabulary && requiresLearnedVocabulary(mode.href),
+    );
+    const action = (
+      <>
+        {mode?.buttonLabel}
+        <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+      </>
+    );
 
     return (
       <div
@@ -94,7 +115,11 @@ function DashboardInteractionCards() {
         className={`${styles.islandSlot} ${styles.cardSlot}`}
       >
         {mode && settings.islands[island.id].visible && (
-          <div className={styles.modeCard} data-mode-tone={mode.tone}>
+          <div
+            className={styles.modeCard}
+            data-mode-tone={mode.tone}
+            data-locked={locked}
+          >
             {mode.MainGame && (
               <span className={styles.mainGameBadge}>
                 <Star
@@ -107,18 +132,23 @@ function DashboardInteractionCards() {
             )}
             <h2 className={styles.cardTitle}>{mode.label}</h2>
             <Button
-              asChild
+              asChild={!locked}
+              disabled={locked}
+              type={locked ? "button" : undefined}
               variant="learningAction"
               size="sm"
               className={styles.cardAction}
             >
-              <SectionLink
-                href={mode.href}
-                aria-label={`${mode.label}: ${mode.buttonLabel}`}
-              >
-                {mode.buttonLabel}
-                <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
-              </SectionLink>
+              {locked ? (
+                action
+              ) : (
+                <SectionLink
+                  href={mode.href}
+                  aria-label={`${mode.label}: ${mode.buttonLabel}`}
+                >
+                  {action}
+                </SectionLink>
+              )}
             </Button>
           </div>
         )}
@@ -130,6 +160,7 @@ function DashboardInteractionCards() {
 /** Layered floating-island scene, with navigation cards above the artwork. */
 export function DashboardScene() {
   const { settings, theme } = useDashboardScene();
+  const { hasModeVocabulary } = useLearningLanguages();
   const backgroundCloud = resolveDashboardCloud(
     settings.layers.backgroundClouds.version,
     theme,
@@ -206,6 +237,7 @@ export function DashboardScene() {
       motionPreference.removeEventListener("change", extendArtwork);
     };
   }, [
+    hasModeVocabulary,
     islandsVisible,
     interactionVisible,
     settings.islands,
@@ -282,6 +314,10 @@ export function DashboardScene() {
                   height={1254}
                   sizes="(min-width: 1280px) 30vw, 50vw"
                   className={styles.sprite}
+                  data-locked={
+                    !hasModeVocabulary &&
+                    requiresLearnedVocabulary(`/${island.slug}`)
+                  }
                 />
               )}
             </div>
@@ -322,7 +358,7 @@ export function DashboardScene() {
           layer="interaction"
           className={`${styles.interaction} ${styles.islandGrid}`}
         >
-          <DashboardInteractionCards />
+          <DashboardInteractionCards hasModeVocabulary={hasModeVocabulary} />
         </SceneLayer>
       </div>
     </div>

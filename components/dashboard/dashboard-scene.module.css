@@ -279,6 +279,12 @@
   }
 }
 
+.islands .islandSlot .sprite[data-locked="true"] {
+  filter: grayscale(1) brightness(0.75);
+  opacity: 0.8;
+  animation: none;
+}
+
 @keyframes sprite-orbit {
   to {
     --dashboard-sprite-orbit-angle: 1turn;
@@ -460,6 +466,15 @@
     0 3px 0 color-mix(in oklab, var(--mode-action) 55%, black),
     0 0 12px color-mix(in oklab, var(--mode-action) 35%, transparent);
   text-align: center;
+}
+
+.modeCard[data-locked="true"] {
+  --mode-action: var(--border);
+  --mode-surface: var(--muted);
+
+  color: var(--muted-foreground);
+  box-shadow: none;
+  filter: grayscale(1);
 }
 
 .cardTitle {

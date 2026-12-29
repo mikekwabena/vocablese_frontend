@@ -58,6 +58,7 @@ export const NUMERACY_CLASSROOM_PARAM = "classroom";
 export const SYNTAX_CATEGORY_PARAM = "category";
 export const SYNTAX_PATH = `${TRAIN_REVIEW_PATH}?${JOURNEY_VIEW_PARAM}=syntax-grammar`;
 export const JOURNEY_PATHWAY_URL = `${TRAIN_REVIEW_PATH}?${JOURNEY_VIEW_PARAM}=${JOURNEY_PATHWAY_VIEW}`;
+export const CARD_MATCHER_PATH = "/card-matcher";
 export const WORD_STACKER_PATH = "/word-stacker";
 export const COMMUNITY_PATH = "/community";
 export const VOCA_PATH = "/voca";
@@ -67,6 +68,13 @@ export const STRIPE_PATH = "/stripe";
 export const PRO_CHECKOUT_PATH = `${STRIPE_PATH}?order=pro`;
 export const PATHWAYS_CHECKOUT_PATH = `${STRIPE_PATH}?order=pathways`;
 export const PROFILE_CREDITS_PATH = `${STRIPE_PATH}?returnTo=profile`;
+
+/** Vocabulary required to unlock Card Matcher and Word Stacker. */
+export const LEARNED_WORDS_TO_UNLOCK_MODES = 30;
+
+export function requiresLearnedVocabulary(href: string) {
+  return href === CARD_MATCHER_PATH || href === WORD_STACKER_PATH;
+}
 
 /** Map labels, pin positions, and available destinations for the Journey hub. */
 export const JOURNEY_HUB_DESTINATIONS = [
@@ -511,7 +519,7 @@ export const SIDEBAR_NAVIGATION_ITEMS = [
   },
   {
     label: "Card Matcher",
-    href: "/card-matcher",
+    href: CARD_MATCHER_PATH,
     iconSrc: "/images/side-bar/card-matcher.png?v=2",
   },
   {
@@ -813,7 +821,7 @@ export const GAME_MODES = [
     description: "Match words and menaings. Make them stick.",
     imageSrc: "/images/card-matcher.png",
     buttonLabel: "Play now",
-    href: "/card-matcher",
+    href: CARD_MATCHER_PATH,
     tone: "violet",
     MainGame: true,
   },
