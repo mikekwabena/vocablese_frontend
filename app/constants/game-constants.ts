@@ -244,7 +244,7 @@ export const CARD_MATCHER_SETUP = {
 /** Reframed Journey scenes in playback order, with a common baked-in focal point. */
 export const JOURNEY_V2_SCENES = [0, 1, 2, 4].map(
   (scene) =>
-    `file:journey/weathered-stone-bridges scenes/weathered-stone-bridges-${scene}-v2.png`,
+    `file:journey/weathered-stone-bridges-scenes/weathered-stone-bridges-${scene}-v2.png`,
 );
 
 /** Default Journey landscape from the shared terrain catalogue. */

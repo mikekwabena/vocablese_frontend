@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { CircleArrowLeft, CircleArrowRight, CodeXml } from "lucide-react";
 import Image from "next/image";
 
-import miniLogo from "@/public/images/logo/v2/app icon and favicon/Vocablese cockatoo on purple gradient-3.png";
+import miniLogo from "@/public/images/logo/v2/app-icon-and-favicon/Vocablese cockatoo on purple gradient-3.png";
 import { SettingsMenu } from "./settings-menu";
 import { SectionLink, SidebarItem } from "./sidebarItem";
 

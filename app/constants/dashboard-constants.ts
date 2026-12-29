@@ -8,7 +8,7 @@ import type {
 
 const root = "/images/sections/dashboard/v2";
 export const SHARED_BACKGROUND_ROOT = "/images/backgrounds";
-const cloudRoot = `${root}/Clouds`;
+const cloudRoot = `${root}/clouds`;
 
 /** Available local draft artwork, in studio version order. */
 export const DASHBOARD_ARTWORK = {
@@ -60,7 +60,7 @@ export const DASHBOARD_ISLANDS = [
   {
     id: "001",
     label: "Card Matcher",
-    folder: "001_Card_Matcher",
+    folder: "001-card-matcher",
     slug: "card-matcher",
     versions: [
       "Bronze tower",
@@ -72,7 +72,7 @@ export const DASHBOARD_ISLANDS = [
   {
     id: "002",
     label: "Word Stacker",
-    folder: "002_Word_Stacker",
+    folder: "002-word-stacker",
     slug: "word-stacker",
     versions: [
       "Urban construction",
@@ -85,14 +85,14 @@ export const DASHBOARD_ISLANDS = [
   {
     id: "003",
     label: "Train & Review",
-    folder: "003_Train_and_Review",
+    folder: "003-train-and-review",
     slug: "train-review",
     versions: ["Castle academy", "Woodland range", "Ancient Civilisations"],
   },
   {
     id: "004",
     label: "Explore Dictionary",
-    folder: "004_Explore_Dictionary",
+    folder: "004-explore-dictionary",
     slug: "explore-dictionary",
     versions: [
       "Circular city library",
@@ -105,7 +105,7 @@ export const DASHBOARD_ISLANDS = [
   {
     id: "005",
     label: "Community",
-    folder: "005_Community",
+    folder: "005-community",
     slug: "community",
     versions: [
       "Imperial council",
@@ -260,7 +260,7 @@ export function dashboardIslandPath(
   island: (typeof DASHBOARD_ISLANDS)[number],
   version: string,
 ) {
-  const asset = `${root}/03_Floating_Islands/${island.folder}/v4.2-003-${island.id}`;
+  const asset = `${root}/03-floating-islands/${island.folder}/v4.2-003-${island.id}`;
   if (island.slug === "community") return `${asset}_v${version || "0"}.1.png`;
   const suffix = version ? `_v${version}` : `-${island.slug}`;
   return `${asset}${suffix}.png`;
@@ -292,7 +292,7 @@ export const DASHBOARD_SCENE_ASSETS = {
   terrain: `${SHARED_BACKGROUND_ROOT}/v4.2-001-distant-terrain.png`,
   backgroundClouds: `${cloudRoot}/v4.2-002-background-clouds.png`,
   islands:
-    "/images/sections/dashboard/v2/03_Floating_Islands/00_Combined_Layer/v4.2-003-floating-islands.png",
+    "/images/sections/dashboard/v2/03-floating-islands/00-combined-layer/v4.2-003-floating-islands.png",
   foregroundClouds: `${cloudRoot}/v4.2-004-foreground-clouds.png`,
 } as const;
 
