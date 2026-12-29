@@ -21,7 +21,7 @@ export default function JourneyPage() {
       : dashboardArtworkPath("terrain", journeyBackground);
 
   return (
-    <div className="relative isolate min-h-[calc(100dvh-var(--app-header-height))]">
+    <div className="relative isolate min-h-[var(--learning-content-height)]">
       <SetPageTitle title="Journey" />
       <DashboardPageBackground
         page="journey"
@@ -31,7 +31,7 @@ export default function JourneyPage() {
       <div className="relative mx-auto grid w-full max-w-[105rem] items-start gap-4 px-3 py-4 sm:px-6 lg:px-8 xl:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)]">
         <section
           aria-label="Journey"
-          className="relative h-[calc(100dvh-var(--app-header-height)-2rem)] min-w-0 overflow-hidden rounded-2xl border border-border bg-card"
+          className="relative h-[var(--learning-viewport-height)] min-w-0 overflow-hidden rounded-2xl border border-border bg-card"
         >
           <Image
             src={artwork}
@@ -45,7 +45,7 @@ export default function JourneyPage() {
         <aside
           data-learning-scroll
           aria-label="Training feedback"
-          className="scrollbar-hide hidden max-h-[calc(100dvh-var(--app-header-height)-2rem)] min-w-0 overflow-y-auto xl:block"
+          className="scrollbar-hide hidden max-h-[var(--learning-viewport-height)] min-w-0 overflow-y-auto xl:block"
         >
           <FeedWrapper showStatus showPremiumPromo>
             <DailyQuestsCard />

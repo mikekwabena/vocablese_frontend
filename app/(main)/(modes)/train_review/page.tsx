@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  ArrowLeft,
-  Check,
-  ChevronRight,
-  LogOut,
-  MapPin,
-  X,
-} from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, LogOut, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -47,6 +40,7 @@ import {
   CLASSROOM_PREVIEW_LESSON_WORDS,
 } from "@/app/constants/game-constants";
 import {
+  DASHBOARD_PATH,
   JOURNEY_HUB_ARTWORK_FRAME,
   JOURNEY_HUB_DESTINATIONS,
   JOURNEY_HUB_RIVER,
@@ -79,9 +73,11 @@ import { DashboardPageBackground } from "@/components/dashboard/dashboard-page-b
 import { DailyQuestsCard, FeedWrapper } from "@/components/feed-wrapper";
 import { GameControls } from "@/components/game-modes/matcher-boards";
 import { JourneyCheckpointTraining } from "@/components/journey/checkpoint-training";
+import { SectionLink } from "@/components/navigation/sidebarItem";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SetPageTitle } from "@/components/ui/set-page-top-bar";
+import { cn } from "@/lib/utils";
 
 type PathHorizon = { x: number; y: number };
 
@@ -1299,6 +1295,7 @@ function JourneyCheckpointRail({
   const railRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLButtonElement>(null);
   const [extraScenes, setExtraScenes] = useState(0);
+  const [railRevealed, setRailRevealed] = useState(false);
   const currentScene = Math.floor(
     journeyCheckpointDistance(
       Math.max(nextCheckpoint, foregroundCheckpoint) - 1,
@@ -1329,14 +1326,34 @@ function JourneyCheckpointRail({
       ref={railRef}
       role="region"
       aria-label="Journey checkpoints"
+      data-revealed={railRevealed}
       tabIndex={0}
+      onClickCapture={(event) => {
+        if (
+          railRevealed ||
+          event.detail === 0 ||
+          !window.matchMedia("(hover: none), (pointer: coarse)").matches
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        event.currentTarget.focus({ preventScroll: true });
+        setRailRevealed(true);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setRailRevealed(false);
+        }
+      }}
       onScroll={(event) => {
         const rail = event.currentTarget;
         if (rail.scrollHeight - rail.clientHeight + rail.scrollTop < 32) {
           setExtraScenes((current) => current + JOURNEY_RAIL_SCENE_LOOKAHEAD);
         }
       }}
-      className="scrollbar-hide absolute inset-y-4 left-2 z-20 flex w-[4.5rem] flex-col-reverse overflow-y-auto overscroll-y-contain rounded-xl border border-violet-300/35 bg-[#241b36]/85 py-2 text-violet-50 opacity-30 transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 active:opacity-100 motion-reduce:transition-none sm:left-4"
+      className="journey-checkpoint-rail scrollbar-hide absolute bottom-4 left-2 top-14 z-20 flex w-[4.5rem] flex-col-reverse overflow-y-auto overscroll-y-contain rounded-xl border border-violet-300/35 bg-[#241b36]/85 py-2 text-violet-50 opacity-30 transition-opacity duration-150 motion-reduce:transition-none sm:left-4"
     >
       {/* Keep the initial short list scrollable so users can reveal the next batch. */}
       <div className="flex min-h-[calc(100%+1px)] shrink-0 flex-col-reverse">
@@ -1354,7 +1371,7 @@ function JourneyCheckpointRail({
           return (
             <div
               key={number}
-              className="relative flex h-3 shrink-0 items-center justify-center"
+              className="journey-checkpoint-rail-track relative flex h-3 shrink-0 items-center justify-center"
             >
               <button
                 ref={inForeground ? cursorRef : undefined}
@@ -1409,7 +1426,7 @@ function JourneyCheckpointRail({
                   type="button"
                   aria-label={`Return to your current checkpoint, lesson ${number}`}
                   onClick={onReturn}
-                  className="absolute left-1 z-20 grid size-6 place-items-center overflow-hidden rounded-full border border-amber-100 bg-amber-200 text-xs leading-none font-bold text-amber-950 focus-visible:outline-2 focus-visible:outline-white"
+                  className="journey-checkpoint-rail-avatar absolute left-1 z-20 grid size-6 place-items-center overflow-hidden rounded-full border border-amber-100 bg-amber-200 text-xs leading-none font-bold text-amber-950 focus-visible:outline-2 focus-visible:outline-white"
                 >
                   {avatarUrl ? (
                     <Image
@@ -1450,14 +1467,14 @@ function JourneyReturnPin({
       type="button"
       aria-label={`Return to your current checkpoint, lesson ${checkpoint}`}
       onClick={onReturn}
-      className="journey-return-pin absolute bottom-4 left-1/2 z-20 grid size-49 -translate-x-1/2 cursor-pointer place-items-center rounded-full text-violet-50 drop-shadow-lg hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      className="journey-return-pin absolute bottom-4 left-1/2 z-20 grid size-[clamp(4.5rem,24vw,8rem)] md:size-36 lg:size-49 -translate-x-1/2 cursor-pointer place-items-center rounded-full text-violet-50 drop-shadow-lg hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
     >
       <MapPin
         aria-hidden="true"
         className="size-full fill-violet-700"
         strokeWidth={1.25}
       />
-      <span className="absolute top-[42%] left-1/2 grid size-21 -translate-x-1/2 -translate-y-1/2 place-items-center overflow-hidden rounded-full border border-violet-100 bg-violet-800 text-[2.625rem] font-bold">
+      <span className="absolute top-[42%] left-1/2 grid size-[42.857%] -translate-x-1/2 -translate-y-1/2 place-items-center overflow-hidden rounded-full border border-violet-100 bg-violet-800 text-[clamp(1rem,5vw,1.75rem)] font-bold md:text-[2rem] lg:text-[2.625rem]">
         {avatarUrl ? (
           <Image
             src={avatarUrl}
@@ -1504,7 +1521,15 @@ function JourneyLessonSummary({
       aria-labelledby="journey-lesson-title"
       className="absolute right-3 top-3 z-30 w-72 max-w-[calc(100%-6rem)] space-y-3 rounded-2xl border border-border bg-card/95 p-4 text-card-foreground shadow-lg sm:right-4 sm:top-4"
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label="Back to Journey pathway"
+          onClick={onClose}
+          className={cn(STYLING_CLASSES.viewportBackControl, "-my-2 -ml-2")}
+        >
+          <ArrowLeft aria-hidden="true" className="size-5" />
+        </button>
         <h2
           ref={titleRef}
           id="journey-lesson-title"
@@ -1514,14 +1539,6 @@ function JourneyLessonSummary({
         >
           Lesson {number}
         </h2>
-        <button
-          type="button"
-          aria-label="Close lesson details"
-          onClick={onClose}
-          className="-mt-1 -mr-1 grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <X aria-hidden="true" className="size-4" strokeWidth={2.5} />
-        </button>
       </div>
       {number === JOURNEY_SAMPLE_LESSON.checkpoint && (
         <>
@@ -1545,6 +1562,33 @@ function JourneyLessonSummary({
         </Button>
       </div>
     </aside>
+  );
+}
+
+/** Return to the parent view even when the learner opened this one directly. */
+function TrainingBackLink({
+  href,
+  label,
+  inHeader = false,
+}: {
+  href: string;
+  label: string;
+  inHeader?: boolean;
+}) {
+  return (
+    <SectionLink
+      href={href}
+      scroll={false}
+      aria-label={label}
+      className={cn(
+        STYLING_CLASSES.viewportBackControl,
+        inHeader
+          ? "justify-self-start"
+          : "absolute left-3 top-3 z-40 sm:left-4 sm:top-4",
+      )}
+    >
+      <ArrowLeft aria-hidden="true" className="size-5" />
+    </SectionLink>
   );
 }
 
@@ -1717,6 +1761,12 @@ function JourneyPathwayPreview({
             scrollerRef.current?.focus({ preventScroll: true });
             moveToCheckpoint(nextCheckpoint);
           }}
+        />
+      )}
+      {selectedCheckpoint === null && (
+        <TrainingBackLink
+          href={TRAIN_REVIEW_PATH}
+          label="Back to Train & Review"
         />
       )}
       {selectedCheckpoint !== null && (
@@ -1984,6 +2034,7 @@ function JourneyHub({ activeArea }: { activeArea: JourneyArea | null }) {
       }}
       className={`@container ${STYLING_CLASSES.learningViewport}`}
     >
+      <TrainingBackLink href={DASHBOARD_PATH} label="Back to Dashboard" />
       <JourneyHubMapLayers />
       <div
         aria-hidden="true"
@@ -2076,6 +2127,10 @@ function JourneyNumeracy() {
       }}
       className={`journey-numeracy-map ${STYLING_CLASSES.learningViewport}`}
     >
+      <TrainingBackLink
+        href={TRAIN_REVIEW_PATH}
+        label="Back to Train & Review"
+      />
       <div className="scrollbar-hide size-full overflow-x-hidden overflow-y-auto">
         <div className="journey-numeracy-art">
           <Image
@@ -2248,14 +2303,7 @@ function SyntaxLessonPicker({
 
   return (
     <div className="absolute inset-0 grid grid-rows-[auto_minmax(0,1fr)] p-3 sm:p-4">
-      <Link
-        href={SYNTAX_PATH}
-        scroll={false}
-        className="flex w-fit items-center gap-2 rounded-xl bg-slate-900/80 px-3 py-2 text-sm font-bold text-white hover:bg-slate-800 focus-visible:outline-2"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        Back to Colosseum
-      </Link>
+      <TrainingBackLink href={SYNTAX_PATH} label="Back to Colosseum" inHeader />
       <div className="scrollbar-hide grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-2 overflow-y-auto py-5 sm:gap-4">
         <div className="grid max-h-64 min-h-0 sm:mt-4">
           <SyntaxSelector
@@ -2496,6 +2544,12 @@ function SyntaxColosseum({
       aria-label={category?.label ?? "Syntax & Grammar"}
       className={STYLING_CLASSES.learningViewport}
     >
+      {!category && (
+        <TrainingBackLink
+          href={TRAIN_REVIEW_PATH}
+          label="Back to Train & Review"
+        />
+      )}
       {category ? (
         <Image
           src={dashboardArtworkPath("terrain", category.interiorArtwork)}
@@ -2570,7 +2624,7 @@ function SyntaxColosseum({
       ) : (
         <div
           data-layer="colosseum-controls"
-          className="absolute top-3 left-3 grid max-h-[40%] w-[min(15rem,calc(100%_-_1.5rem))] gap-2 sm:top-4 sm:left-4"
+          className="absolute top-14 left-3 grid max-h-[40%] w-[min(15rem,calc(100%_-_1.5rem))] gap-2 sm:top-16 sm:left-4"
         >
           <SyntaxSelector
             label="Syntax & Grammar categories"
@@ -2624,14 +2678,11 @@ function NumeracyClassroom({
         sizes="(min-width: 768px) 45vw, 100vw"
         className="pointer-events-none -z-10 object-cover"
       />
-      <Link
+      <TrainingBackLink
         href={NUMERACY_PATH}
-        scroll={false}
-        className="flex w-fit items-center gap-2 rounded-xl bg-slate-900/80 px-3 py-2 text-sm font-bold text-white hover:bg-slate-800 focus-visible:outline-2"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        Back to Numeracy
-      </Link>
+        label="Back to Numeracy"
+        inHeader
+      />
       <div className="scrollbar-hide grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-2 overflow-y-auto py-5 sm:gap-4">
         <nav
           aria-label={`${category.label} lessons`}
@@ -2773,6 +2824,10 @@ function OrthographyCliff() {
       aria-label="Orthography"
       className={STYLING_CLASSES.learningViewport}
     >
+      <TrainingBackLink
+        href={TRAIN_REVIEW_PATH}
+        label="Back to Train & Review"
+      />
       <Image
         src={ORTHOGRAPHY_CLIFF_ARTWORK}
         alt=""
@@ -2890,6 +2945,10 @@ function OrthographyReference({
         >
           <Dialog.Title className="sr-only">{topic.label}</Dialog.Title>
           <DashboardPageBackground fixedArtwork={topic.artwork} />
+          <TrainingBackLink
+            href={ORTHOGRAPHY_PATH}
+            label="Back to Orthography"
+          />
           {container && (
             <GameControls
               open={controlsOpen}
@@ -2960,7 +3019,7 @@ function TrainReviewContent() {
 
 export default function TrainReviewPage() {
   return (
-    <div className="relative isolate min-h-[calc(100dvh-var(--app-header-height))]">
+    <div className="relative isolate min-h-[var(--learning-content-height)]">
       <Suspense
         fallback={
           <>

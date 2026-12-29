@@ -156,7 +156,11 @@ html.dark:has(.learning-app) {
 }
 
 .learning-app {
-  --learning-viewport-height: calc(100dvh - var(--app-header-height) - 2rem);
+  --learning-bottom-nav-height: 0px;
+  --learning-content-height: calc(
+    100dvh - var(--app-header-height) - var(--learning-bottom-nav-height)
+  );
+  --learning-viewport-height: calc(var(--learning-content-height) - 2rem);
   --foreground: #28154d;
   --card: #ffffff;
   --card-foreground: var(--foreground);
@@ -186,6 +190,12 @@ html.dark:has(.learning-app) {
   --mode-border: #d4beef;
   --mode-action: #6140d0;
   --mode-action-foreground: #ffffff;
+}
+
+@media (width < 64rem) {
+  .learning-app-with-mobile-nav {
+    --learning-bottom-nav-height: calc(3.5rem + env(safe-area-inset-bottom));
+  }
 }
 
 .dark .learning-app {

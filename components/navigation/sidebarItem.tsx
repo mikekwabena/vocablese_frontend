@@ -75,6 +75,7 @@ type SidebarItemProps = {
   icon?: keyof typeof icons;
   iconSrc?: string;
   collapsed?: boolean;
+  compact?: boolean;
   disabled?: boolean;
 };
 
@@ -84,6 +85,7 @@ export const SidebarItem = ({
   icon,
   iconSrc,
   collapsed = false,
+  compact = false,
   disabled = false,
 }: SidebarItemProps) => {
   const pathname = usePathname();
@@ -92,25 +94,24 @@ export const SidebarItem = ({
     pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
   const Icon = icon ? icons[icon] : null;
+  const iconClass = compact ? "size-7 shrink-0" : STYLING_CLASSES.sidebarIcon;
 
   const content = (
     <>
       {Icon ? (
-        <Icon
-          className={STYLING_CLASSES.sidebarIcon}
-          strokeWidth={2}
-          aria-hidden="true"
-        />
+        <Icon className={iconClass} strokeWidth={2} aria-hidden="true" />
       ) : iconSrc ? (
         <Image
           src={iconSrc}
           alt=""
-          className={STYLING_CLASSES.sidebarIcon}
+          className={iconClass}
           height={39}
           width={39}
         />
       ) : null}
-      <span className={collapsed ? "sr-only" : undefined}>{label}</span>
+      <span className={collapsed || compact ? "sr-only" : undefined}>
+        {label}
+      </span>
     </>
   );
 
@@ -119,7 +120,9 @@ export const SidebarItem = ({
       variant={active ? "sidebarOutline" : "sidebar"}
       className={cn(
         "focus-visible:outline-offset-[-3px] focus-visible:outline-sidebar-ring active:shadow-[0_2px_0_var(--sidebar-active-border)]",
-        STYLING_CLASSES.sidebarRow,
+        compact
+          ? "size-11 gap-0 rounded-lg p-0 has-[>svg]:px-0 hover:translate-y-0 active:translate-y-0"
+          : STYLING_CLASSES.sidebarRow,
         STYLING_CLASSES.sidebarLabel,
         active
           ? "border-[color:var(--sidebar-active-border)] bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary"
@@ -136,7 +139,7 @@ export const SidebarItem = ({
         <SectionLink
           href={href}
           aria-current={active ? "page" : undefined}
-          title={collapsed ? label : undefined}
+          title={collapsed || compact ? label : undefined}
         >
           {content}
         </SectionLink>

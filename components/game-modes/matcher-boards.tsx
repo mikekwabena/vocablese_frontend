@@ -22,6 +22,7 @@ import {
   CARD_MATCHER_PREFERENCE_KEY as preferenceKey,
   CARD_MATCHER_SHORTCUT_ROWS as shortcutRows,
 } from "@/app/constants/game-constants";
+import { STYLING_CLASSES } from "@/app/constants/styling-constants";
 import { Button } from "@/components/ui/button";
 import type { MapCourse } from "@/app/constants/languages-map";
 import {
@@ -325,20 +326,17 @@ export function GameProgressHeader({
   onBack: () => void;
 }) {
   return (
-    <div className="flex min-w-0 items-end gap-2 sm:gap-3">
-      <Button
+    <div className="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-1 sm:gap-2">
+      <button
         type="button"
-        variant="ghost"
         aria-label="Go back"
-        className="grid size-11 shrink-0 place-items-center p-0 text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className={cn(STYLING_CLASSES.viewportBackControl, "self-start")}
         onClick={onBack}
       >
         <ArrowLeft aria-hidden="true" className="size-5" />
-      </Button>
-      <div className="grid min-h-11 min-w-0 flex-1 content-center">
-        {children}
-      </div>
-      <div className="flex min-h-11 shrink-0 items-center">{lives}</div>
+      </button>
+      <div className="grid min-h-11 min-w-0 content-center">{children}</div>
+      <div className="flex min-h-11 items-center">{lives}</div>
     </div>
   );
 }

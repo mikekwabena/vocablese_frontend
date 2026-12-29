@@ -505,7 +505,7 @@ export const NUMERACY_SUBCATEGORIES = [
 
 export type NumeracyCategory = (typeof NUMERACY_SUBCATEGORIES)[number];
 
-/** Primary navigation shared by the desktop sidebar and mobile drawer. */
+/** Primary navigation shared by the desktop sidebar and mobile bar. */
 export const SIDEBAR_NAVIGATION_ITEMS = [
   {
     label: "Dashboard",
@@ -557,6 +557,16 @@ export const SIDEBAR_NAVIGATION_ITEMS = [
     href: VOCA_PATH,
     iconSrc: "/images/side-bar/Premium_focused_2.png",
   },
+] as const;
+
+/** Primary tabs in the order displayed on mobile. */
+export const MOBILE_NAVIGATION_PATHS = [
+  DASHBOARD_PATH,
+  TRAIN_REVIEW_PATH,
+  CARD_MATCHER_PATH,
+  WORD_STACKER_PATH,
+  SHOP_PATH,
+  "/profile",
 ] as const;
 
 /** Destination labels and artwork for the shared app loading screen. */

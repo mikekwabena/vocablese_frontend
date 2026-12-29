@@ -54,6 +54,7 @@ import { SYNTAX_LIGHT_SWEEP } from "@/app/constants/modes-constants";
 import { DevAccordion } from "@/components/dev/dev-accordion";
 import { LearningStatus } from "@/components/feed-wrapper";
 import { MobileHeader } from "@/components/navigation/mobile-header";
+import { MobileNavigation } from "@/components/navigation/mobile-sidebar";
 import { Sidebar } from "@/components/navigation/sidebar";
 import { SectionNavigationProvider } from "@/app/providers/section-navigation-provider";
 import { Topbar } from "@/components/navigation/topbar";
@@ -1032,11 +1033,12 @@ const MainLayoutContent = ({ children }: Props) => {
     <div
       data-sidebar-collapsed={sidebarCollapsed}
       data-immersive={immersive}
-      className={`learning-app min-h-dvh bg-background text-foreground [--app-sidebar-width:288px] data-[sidebar-collapsed=true]:[--app-sidebar-width:72px] lg:pt-[var(--app-header-height)] ${immersive ? "[--app-header-height:0rem]" : topNavHidden ? "[--app-header-height:3rem] lg:[--app-header-height:0rem]" : "[--app-header-height:3rem] lg:[--app-header-height:5rem]"}`}
+      className={`learning-app min-h-dvh bg-background text-foreground [--app-sidebar-width:288px] data-[sidebar-collapsed=true]:[--app-sidebar-width:72px] lg:pt-[var(--app-header-height)] ${immersive ? "[--app-header-height:0rem]" : topNavHidden ? "learning-app-with-mobile-nav [--app-header-height:3rem] lg:[--app-header-height:0rem]" : "learning-app-with-mobile-nav [--app-header-height:3rem] lg:[--app-header-height:5rem]"}`}
     >
       {!immersive && (
         <>
-          <MobileHeader status={learningStatus} devToggle={devToggle} />
+          <MobileHeader status={learningStatus} />
+          <MobileNavigation />
           {!topNavHidden && (
             <Topbar
               title={title}
@@ -1064,14 +1066,14 @@ const MainLayoutContent = ({ children }: Props) => {
         className={
           immersive
             ? "learning-main-scroll h-dvh overflow-hidden"
-            : "learning-main-scroll h-full max-lg:pt-[var(--app-header-height)] lg:h-[calc(100dvh-var(--app-header-height))] lg:overflow-hidden"
+            : "learning-main-scroll h-full max-lg:pt-[var(--app-header-height)] max-lg:pb-[var(--learning-bottom-nav-height)] lg:h-[var(--learning-content-height)] lg:overflow-hidden"
         }
       >
         <div
           className={
             immersive
               ? "h-full w-full bg-background"
-              : "min-h-[calc(100dvh-var(--app-header-height))] w-full bg-background lg:min-h-full lg:pl-[var(--app-sidebar-width)]"
+              : "min-h-[var(--learning-content-height)] w-full bg-background lg:min-h-full lg:pl-[var(--app-sidebar-width)]"
           }
         >
           {children}

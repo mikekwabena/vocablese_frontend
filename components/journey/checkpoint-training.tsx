@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
   Check,
@@ -9,7 +10,6 @@ import {
   Pencil,
   SkipBack,
   Volume2,
-  X,
 } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -43,6 +43,7 @@ import {
   useMatcherKeyboardPreferences,
 } from "@/components/game-modes/matcher-boards";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import {
   dictionaryEntries,
@@ -252,20 +253,23 @@ function LessonFlashcard({
                   aria-describedby={undefined}
                   className="fixed top-1/2 left-1/2 z-[140] grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-3 overflow-y-auto rounded-3xl border border-violet-300 bg-white p-6 text-violet-950 shadow-xl"
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Dialog.Close
+                      type="button"
+                      aria-label="Back to flashcard"
+                      className={cn(
+                        STYLING_CLASSES.viewportBackControl,
+                        "-ml-2 text-violet-950 hover:text-violet-700",
+                      )}
+                    >
+                      <ArrowLeft aria-hidden="true" className="size-5" />
+                    </Dialog.Close>
                     <Dialog.Title
                       lang={language}
                       className="wrap-anywhere min-w-0 text-2xl font-black"
                     >
                       {meaning.translation}
                     </Dialog.Title>
-                    <Dialog.Close
-                      type="button"
-                      aria-label="Close word details"
-                      className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg hover:bg-violet-100 focus-visible:outline-2"
-                    >
-                      <X aria-hidden="true" className="size-5" />
-                    </Dialog.Close>
                   </div>
                   <p lang="en" className="text-lg font-bold">
                     {meaning.en}

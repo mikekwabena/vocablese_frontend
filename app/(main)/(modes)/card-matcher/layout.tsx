@@ -6,7 +6,7 @@ type Props = {
 
 const CardMatcherLayout = ({ children }: Props) => {
   return (
-    <div className="relative min-h-[calc(100dvh-var(--app-header-height))] w-full">
+    <div className="relative min-h-[var(--learning-content-height)] w-full">
       <DashboardPageBackground page="cardMatcher" />
       {children}
     </div>

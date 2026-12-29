@@ -23,7 +23,8 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-family:
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   line-height: 1;
 }
 
@@ -36,7 +37,7 @@
 /* Slide-in status toast shared with the rest of the learning sections. */
 .toast {
   position: fixed;
-  bottom: 24px;
+  bottom: calc(24px + var(--learning-bottom-nav-height, 0px));
   left: 50%;
   z-index: 100;
   display: flex;

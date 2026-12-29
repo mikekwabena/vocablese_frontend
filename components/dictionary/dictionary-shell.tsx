@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 import { useDictionary } from "@/app/providers/dictionary-provider";
 import { LearningStatus } from "@/components/feed-wrapper";
 import { MobileHeader } from "@/components/navigation/mobile-header";
+import { MobileNavigation } from "@/components/navigation/mobile-sidebar";
 import { Sidebar } from "@/components/navigation/sidebar";
 import styles from "./dictionary.module.css";
 
@@ -21,11 +22,12 @@ export function DictionaryShell({ children }: { children: ReactNode }) {
   return (
     <div
       data-sidebar-collapsed={collapsed}
-      className={`learning-app min-h-dvh bg-background text-foreground [--app-sidebar-width:288px] data-[sidebar-collapsed=true]:[--app-sidebar-width:72px] ${signedIn ? "max-lg:pt-[50px] lg:pl-[var(--app-sidebar-width)]" : ""}`}
+      className={`learning-app min-h-dvh bg-background text-foreground [--app-sidebar-width:288px] data-[sidebar-collapsed=true]:[--app-sidebar-width:72px] ${signedIn ? "learning-app-with-mobile-nav [--app-header-height:3rem] max-lg:pt-[var(--app-header-height)] max-lg:pb-[var(--learning-bottom-nav-height)] lg:[--app-header-height:0rem] lg:pl-[var(--app-sidebar-width)]" : "[--app-header-height:0rem]"}`}
     >
       {signedIn && (
         <>
           <MobileHeader status={<LearningStatus />} />
+          <MobileNavigation />
           <Sidebar
             className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[var(--app-sidebar-width)]"
             collapsed={collapsed}
@@ -33,10 +35,7 @@ export function DictionaryShell({ children }: { children: ReactNode }) {
           />
         </>
       )}
-      <main
-        id="dictionary-main"
-        className={`min-w-0 outline-none ${signedIn ? "max-lg:[--app-header-height:3.125rem] lg:[--app-header-height:0rem]" : "[--app-header-height:0rem]"}`}
-      >
+      <main id="dictionary-main" className="min-w-0 outline-none">
         {children}
       </main>
       <div

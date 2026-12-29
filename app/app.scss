@@ -270,6 +270,34 @@
   }
 }
 
+/* Keep the rail subdued until the learner intends to use it. */
+.journey-checkpoint-rail:is([data-revealed="true"], :focus-visible),
+.journey-checkpoint-rail:has(:focus-visible) {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .journey-checkpoint-rail:is(:hover, :focus-within) {
+    opacity: 1;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .journey-checkpoint-rail {
+    container-type: size;
+  }
+
+  .journey-checkpoint-rail-track {
+    height: calc(100cqh / 30);
+  }
+
+  .journey-checkpoint-rail-avatar {
+    width: auto;
+    height: min(1.5rem, 100%);
+    aspect-ratio: 1;
+  }
+}
+
 @keyframes journey-return-pin-bounce {
   0%,
   100% {

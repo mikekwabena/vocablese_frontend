@@ -122,7 +122,7 @@ export function LearningViewport({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="relative h-[calc(100dvh-var(--app-header-height))] w-full">
+    <div className="relative h-[var(--learning-content-height)] w-full">
       <div ref={viewport} className="scrollbar-hide h-full overflow-y-auto">
         {children}
       </div>
@@ -249,15 +249,20 @@ function LanguageTile({
   course,
   active,
   onSelect,
+  compactOnMobile = false,
 }: {
   course: (typeof MAP_COURSES)[number];
   active: boolean;
   onSelect: () => void;
+  compactOnMobile?: boolean;
 }) {
   return (
     <button
       type="button"
       aria-pressed={active}
+      aria-label={
+        compactOnMobile ? `${course.label} (${course.abbreviation})` : undefined
+      }
       onClick={onSelect}
       className="relative flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-[color:var(--mode-border)] bg-card p-1.5 text-xs font-extrabold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-accent sm:gap-2 sm:p-2 sm:text-sm"
     >
@@ -277,7 +282,17 @@ function LanguageTile({
         height={36}
         className="h-auto w-8 rounded-md sm:w-12"
       />
-      <span className="max-w-full truncate">{course.label}</span>
+      {compactOnMobile && (
+        <span className="uppercase lg:hidden">{course.abbreviation}</span>
+      )}
+      <span
+        className={cn(
+          "max-w-full truncate",
+          compactOnMobile && "hidden lg:block",
+        )}
+      >
+        {course.label}
+      </span>
     </button>
   );
 }
@@ -312,6 +327,7 @@ export function LearningLanguageTiles() {
         {visible.map((course) => (
           <li key={course.code} className="min-w-0">
             <LanguageTile
+              compactOnMobile
               course={course}
               active={course.code === active.code}
               onSelect={() => choose(course.code)}

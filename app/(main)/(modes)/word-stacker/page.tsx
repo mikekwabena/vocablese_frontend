@@ -266,7 +266,7 @@ function Skyline({
       aria-label="Word Stacker skyline map"
       tabIndex={0}
       data-learning-scroll
-      className="scrollbar-hide h-[calc(100dvh-var(--app-header-height)-2rem)] min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-y-contain rounded-2xl bg-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring xl:h-full"
+      className="scrollbar-hide h-[var(--learning-viewport-height)] min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-y-contain rounded-2xl bg-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring xl:h-full"
     >
       <div className="relative isolate min-h-[max(100%,80rem)] sm:min-h-[max(100%,100rem)]">
         <div aria-hidden="true" className="absolute inset-0 z-0">

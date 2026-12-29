@@ -11,7 +11,9 @@ export const STYLING_CLASSES = {
   h2: ``,
   h3: ``,
   h4: ``,
-  gameViewport: "relative mx-auto h-dvh w-full max-w-[70rem] px-4",
+  gameViewport: "relative mx-auto h-dvh w-full max-w-[70rem] px-2 sm:px-4",
+  viewportBackControl:
+    "grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-transparent p-0 text-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring",
   /** Main frame for learning content inside the shared feedback grid. */
   learningViewport:
     "relative isolate h-[var(--learning-viewport-height)] w-full min-w-0 overflow-hidden rounded-2xl border border-border bg-card",

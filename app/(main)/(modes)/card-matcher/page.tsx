@@ -70,7 +70,15 @@ import {
   type Selection,
 } from "@/lib/matcher-rounds";
 import { cn } from "@/lib/utils";
-import { ArrowRight, Check, Heart, Trophy } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  Trophy,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -86,6 +94,11 @@ import {
 
 type StackMode = "auto" | "custom";
 type GameMode = (typeof CARD_MATCHER_GAME_MODES)[number]["id"];
+
+/** Mobile navigation cycles through the modes that can be played. */
+const playableModes = CARD_MATCHER_GAME_MODES.filter(
+  ({ available }) => available,
+);
 
 /** Show cumulative targets until each checkpoint is reached. */
 function MatchProgress({
@@ -143,7 +156,7 @@ function MatchProgress({
           ? progressText
           : `${progressText} Next checkpoint at ${nextTarget} matches.`
       }
-      className={cn("relative mx-6", marker && "pt-6")}
+      className={cn("relative mr-5", marker && "pt-6")}
     >
       <svg
         aria-hidden="true"
@@ -250,7 +263,7 @@ function GameLives() {
   const lives = masterUser.isPremium ? "∞" : masterUser.lives;
 
   return (
-    <p className="flex shrink-0 items-center gap-1.5 pr-1 text-lg font-extrabold tabular-nums sm:gap-2 sm:text-xl">
+    <p className="flex shrink-0 items-center gap-1.5 text-lg font-extrabold tabular-nums sm:gap-2 sm:text-xl">
       <Heart
         aria-hidden="true"
         className="size-5 shrink-0 fill-destructive text-destructive sm:size-6"
@@ -413,6 +426,115 @@ function StackSelector({
   );
 }
 
+/** Group the full setup controls in a disclosure. */
+function AdvancedSetup({ children }: { children: ReactNode }) {
+  const timingId = useId();
+
+  return (
+    <details className="group/advanced">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-left text-lg font-extrabold focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+        Advanced
+        <ChevronDown
+          aria-hidden="true"
+          className="size-5 group-open/advanced:rotate-180"
+        />
+      </summary>
+      <div className="grid gap-3 pt-3">
+        {children}
+        <fieldset className="grid gap-3 border-t border-border pt-3 text-left">
+          <legend className="sr-only">Timing</legend>
+          <p aria-hidden="true" className="text-xl font-extrabold 2xl:text-2xl">
+            Timing
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex min-h-10 items-center justify-center rounded-xl border border-[color:var(--mode-action)] bg-[color:var(--mode-action)] px-2 text-sm font-extrabold text-[color:var(--mode-action-foreground)] has-focus-visible:outline-2 has-focus-visible:outline-ring">
+              <input
+                type="radio"
+                name={timingId}
+                value="untimed"
+                defaultChecked
+                className="sr-only"
+              />
+              Untimed
+            </label>
+            <label className="flex min-h-10 items-center justify-center rounded-xl bg-muted px-2 text-sm font-extrabold text-muted-foreground opacity-75 grayscale">
+              <input
+                type="radio"
+                name={timingId}
+                value="timed"
+                disabled
+                className="sr-only"
+              />
+              Timed
+            </label>
+          </div>
+        </fieldset>
+      </div>
+    </details>
+  );
+}
+
+/** Start the current mode from its artwork and provide compact mode navigation. */
+function MatchSetupArtwork({
+  mode,
+  title,
+  image,
+  canBegin,
+  onBegin,
+  onModeChange,
+}: {
+  mode: GameMode;
+  title: string;
+  image: string;
+  canBegin: boolean;
+  onBegin: () => void;
+  onModeChange: (mode: GameMode) => void;
+}) {
+  const selected = playableModes.findIndex(({ id }) => id === mode);
+  const modeCount = playableModes.length;
+  const previous = playableModes[(selected + modeCount - 1) % modeCount];
+  const next = playableModes[(selected + 1) % modeCount];
+  const arrowClass =
+    "grid size-11 cursor-pointer place-items-center rounded-xl border border-border bg-card text-card-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring xl:hidden";
+
+  return (
+    <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center justify-items-center gap-2 xl:grid-cols-1">
+      <button
+        type="button"
+        aria-label={["Previous game mode:", previous.label].join(" ")}
+        className={arrowClass}
+        onClick={() => onModeChange(previous.id)}
+      >
+        <ChevronLeft aria-hidden="true" className="size-6" />
+      </button>
+      <button
+        type="button"
+        aria-label={["Begin", title].join(" ")}
+        disabled={!canBegin}
+        onClick={onBegin}
+        className="w-full max-w-44 rounded-2xl enabled:cursor-pointer enabled:hover:brightness-110 focus-visible:outline-2 focus-visible:outline-ring sm:max-w-64 2xl:max-w-72"
+      >
+        <Image
+          src={image}
+          alt=""
+          width={1080}
+          height={1080}
+          sizes="(min-width: 1536px) 288px, (min-width: 640px) 256px, 176px"
+          className="h-auto w-full"
+        />
+      </button>
+      <button
+        type="button"
+        aria-label={["Next game mode:", next.label].join(" ")}
+        className={arrowClass}
+        onClick={() => onModeChange(next.id)}
+      >
+        <ChevronRight aria-hidden="true" className="size-6" />
+      </button>
+    </div>
+  );
+}
+
 function MatchSetup({
   mode,
   difficulty,
@@ -421,6 +543,8 @@ function MatchSetup({
   canBegin,
   hasHearts,
   onBegin,
+  onModeChange,
+  onDifficultyChange,
   mobileSelector,
 }: {
   mode: GameMode;
@@ -430,6 +554,8 @@ function MatchSetup({
   canBegin: boolean;
   hasHearts: boolean;
   onBegin: () => void;
+  onModeChange: (mode: GameMode) => void;
+  onDifficultyChange: (difficulty: Difficulty) => void;
   mobileSelector: ReactNode;
 }) {
   const { title, image } =
@@ -442,16 +568,20 @@ function MatchSetup({
       className="grid h-full min-h-0 min-w-0 auto-rows-max content-center-safe justify-items-center gap-6 overflow-y-auto rounded-3xl border border-[color:var(--mode-border)] bg-[color:var(--mode-surface)] px-4 py-6 text-center shadow-sm sm:gap-8 sm:px-8 sm:py-8"
     >
       <div className="grid w-full max-w-2xl justify-items-center">
-        <h1 id="card-matcher-setup" className={STYLING_CLASSES.h1}>
+        <h1
+          id="card-matcher-setup"
+          aria-live="polite"
+          className={STYLING_CLASSES.h1}
+        >
           {title}
         </h1>
-        <Image
-          src={image}
-          alt=""
-          width={1080}
-          height={1080}
-          sizes="(min-width: 1536px) 288px, (min-width: 640px) 256px, 176px"
-          className="w-44 sm:w-64 2xl:w-72"
+        <MatchSetupArtwork
+          mode={mode}
+          title={title}
+          image={image}
+          canBegin={canBegin}
+          onBegin={onBegin}
+          onModeChange={onModeChange}
         />
         <p className="max-w-xl font-semibold text-muted-foreground sm:text-lg">
           {setup.description}
@@ -474,8 +604,25 @@ function MatchSetup({
           <dt className="text-[0.625rem] font-bold text-muted-foreground uppercase sm:text-sm">
             Difficulty
           </dt>
-          <dd className="mt-1 wrap-anywhere text-sm font-extrabold sm:text-xl">
-            {difficulty.label}
+          <dd className="mt-1 text-sm font-extrabold sm:text-xl">
+            <span className="hidden xl:inline">{difficulty.label}</span>
+            <select
+              aria-label="Difficulty"
+              value={difficulty.id}
+              onChange={(event) => {
+                const selected = difficulties.find(
+                  ({ id }) => id === event.target.value,
+                );
+                if (selected) onDifficultyChange(selected);
+              }}
+              className="max-w-full cursor-pointer rounded-md border border-border bg-background py-1 pr-1 pl-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring xl:hidden"
+            >
+              {difficulties.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
           </dd>
         </div>
         <div className="min-w-0 px-1 py-3 sm:px-2 sm:py-4">
@@ -1435,7 +1582,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
       onExit={requestExitRound}
     />
   ) : (
-    <div className="grid gap-3">
+    <AdvancedSetup>
       <GameModeSelector mode={gameMode} onModeChange={setGameMode} />
       <DifficultySelector difficulty={difficulty} onSelect={setDifficulty} />
       <StackSelector
@@ -1445,7 +1592,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
         stackId={stackId}
         onStackChange={setStackId}
       />
-    </div>
+    </AdvancedSetup>
   );
 
   const keyboardSettings = gameSettings ? (
@@ -1509,7 +1656,7 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
           className={
             immersive
               ? "h-full min-w-0"
-              : "h-[calc(100dvh-var(--app-header-height)-2rem)] min-w-0"
+              : "h-[var(--learning-viewport-height)] min-w-0"
           }
         >
           {round ? (
@@ -1560,6 +1707,8 @@ function CardMatcherSession({ course }: { course: MapCourse }) {
               canBegin={canBegin}
               hasHearts={canPlay}
               onBegin={begin}
+              onModeChange={setGameMode}
+              onDifficultyChange={setDifficulty}
               mobileSelector={controls}
             />
           )}
