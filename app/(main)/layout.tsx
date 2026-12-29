@@ -20,6 +20,8 @@ import {
   JOURNEY_CHECKPOINT_WORD_COUNTS,
   journeyCheckpointDistance,
   JOURNEY_PATHWAY_PREVIEW,
+  JOURNEY_TRAIL_STYLES,
+  type JourneyTrailStyle,
   JOURNEY_ZOOM_STREAK_CONTROLS,
   JOURNEY_PATH_BEND_RANGES,
   JOURNEY_PATH_BEND_SEGMENTS,
@@ -213,6 +215,7 @@ function SceneArtworkControls({
   defaultArtwork,
   selection,
   onSelect,
+  fullWidthPreviews,
   children,
 }: {
   title: string;
@@ -221,6 +224,7 @@ function SceneArtworkControls({
   defaultArtwork: string;
   selection: string | null;
   onSelect: (value: string | null) => void;
+  fullWidthPreviews?: boolean;
   children?: React.ReactNode;
 }) {
   const { theme, terrainOptions } = useDashboardScene();
@@ -254,6 +258,7 @@ function SceneArtworkControls({
         label={label}
         artwork={terrainOptions}
         selectedArtwork={selection ?? defaultArtwork}
+        fullWidth={fullWidthPreviews}
         theme={theme}
         onSelect={onSelect}
       />
@@ -370,6 +375,10 @@ function JourneyArtworkControls() {
     setJourneyHorizonY,
     journeyPathWidth,
     setJourneyPathWidth,
+    journeyTrailStyle,
+    setJourneyTrailStyle,
+    journeyCheckpointDriftRate,
+    setJourneyCheckpointDriftRate,
     journeyZoomReset,
     setJourneyZoomReset,
     journeyZoomDistance,
@@ -408,14 +417,44 @@ function JourneyArtworkControls() {
     <SceneArtworkControls
       title="Train & Review"
       label="Pathway artwork"
+      fullWidthPreviews
       defaultLabel="Default Journey artwork"
       defaultArtwork={JOURNEY_V2_ARTWORK.viewport}
       selection={journeyBackground}
       onSelect={setJourneyBackground}
     >
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 text-sm font-bold">Trail style</legend>
+        <div className="flex flex-wrap gap-2">
+          {(Object.keys(JOURNEY_TRAIL_STYLES) as JourneyTrailStyle[]).map(
+            (style) => (
+              <Button
+                key={style}
+                type="button"
+                size="sm"
+                variant={
+                  journeyTrailStyle === style ? "learningAction" : "ghost"
+                }
+                aria-pressed={journeyTrailStyle === style}
+                onClick={() => setJourneyTrailStyle(style)}
+                className="border border-border aria-[pressed=false]:text-foreground"
+              >
+                {JOURNEY_TRAIL_STYLES[style].label}
+              </Button>
+            ),
+          )}
+        </div>
+      </fieldset>
       {controls.map((control) => (
         <JourneyRangeControl key={control.label} {...control} />
       ))}
+      <JourneyRangeControl
+        label="Checkpoint drift rate"
+        unit="×"
+        value={journeyCheckpointDriftRate}
+        range={JOURNEY_PATHWAY_PREVIEW.checkpointDriftRate}
+        onChange={setJourneyCheckpointDriftRate}
+      />
       <JourneyRangeControl
         label="Zoom reset"
         value={journeyZoomReset}

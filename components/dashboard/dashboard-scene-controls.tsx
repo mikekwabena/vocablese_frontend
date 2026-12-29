@@ -36,6 +36,7 @@ export function DashboardArtworkPreviews({
   selectedArtwork,
   theme,
   onSelect,
+  fullWidth = false,
 }: {
   layer: keyof typeof DASHBOARD_ARTWORK;
   label: string;
@@ -43,10 +44,13 @@ export function DashboardArtworkPreviews({
   selectedArtwork: string;
   theme: DashboardSceneTheme;
   onSelect: (value: string) => void;
+  fullWidth?: boolean;
 }) {
   const isCloudLayer = key !== "terrain";
   return (
-    <div className="grid w-full max-w-sm grid-cols-3 gap-1">
+    <div
+      className={`grid w-full gap-1 ${fullWidth ? "grid-cols-[repeat(auto-fill,minmax(min(100%,7.5rem),1fr))]" : "max-w-sm grid-cols-3"}`}
+    >
       {artwork.map(([value, name]) => (
         <button
           key={value}

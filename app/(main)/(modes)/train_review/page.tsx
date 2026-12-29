@@ -30,6 +30,8 @@ import {
   journeyCheckpointDistance,
   JOURNEY_LANDSCAPE,
   JOURNEY_PATHWAY_PREVIEW,
+  JOURNEY_TRAIL_STYLES,
+  type JourneyTrailStyle,
   JOURNEY_PATH_BEND_DEFAULTS,
   JOURNEY_RAIL_LABEL_INTERVAL,
   JOURNEY_RAIL_SCENE_LOOKAHEAD,
@@ -98,10 +100,13 @@ function sampleTransition(position: number, centre: number, span: number) {
 function createBendProfile({ blend, segments }: JourneyPathBends) {
   const { distance, middle, foreground } = segments;
   const span = blend / 300;
-  const getTransitions = (position: number) =>
+  const { minimumGrowthBlend } = JOURNEY_PATHWAY_PREVIEW;
+  const growthSpan =
+    (minimumGrowthBlend + (100 - minimumGrowthBlend) * (blend / 100)) / 300;
+  const getTransitions = (position: number, transitionSpan = span) =>
     [
-      sampleTransition(position, 1 / 3, span),
-      sampleTransition(position, 2 / 3, span),
+      sampleTransition(position, 1 / 3, transitionSpan),
+      sampleTransition(position, 2 / 3, transitionSpan),
     ] as const;
   const frequencyArea = (position: number, first: number, second: number) =>
     distance.frequency * position +
@@ -116,66 +121,149 @@ function createBendProfile({ blend, segments }: JourneyPathBends) {
 
   return (position: number) => {
     const [first, second] = getTransitions(position);
-    const blendSetting = (setting: "amplitude" | "growth" | "opacity") =>
+    const [growthFirst, growthSecond] = getTransitions(position, growthSpan);
+    const blendSetting = (
+      setting: "amplitude" | "growth" | "opacity",
+      firstWeight = first.weight,
+      secondWeight = second.weight,
+    ) =>
       distance[setting] +
-      (middle[setting] - distance[setting]) * first.weight +
-      (foreground[setting] - middle[setting]) * second.weight;
+      (middle[setting] - distance[setting]) * firstWeight +
+      (foreground[setting] - middle[setting]) * secondWeight;
     return {
       amplitude: blendSetting("amplitude") / 100,
       phase:
         foregroundPhase -
         frequencyArea(position, first.integral, second.integral),
       /** Checkpoint size growth rate for the visible depth third. */
-      growth: blendSetting("growth") / 100,
+      growth:
+        blendSetting("growth", growthFirst.weight, growthSecond.weight) / 100,
       opacity: blendSetting("opacity"),
     };
   };
 }
 
-/** Share one projection for both the ribbon and the checkpoint positions. */
+/** Match adjacent bend slopes without overshooting the checkpoint lanes. */
+function routeTangent(previous: number, next: number) {
+  return previous * next > 0 ? (2 * previous * next) / (previous + next) : 0;
+}
+
+/** Sample the original bend profile in world space and anchor it to six lanes. */
+function createJourneyRoute(
+  getBend: ReturnType<typeof createBendProfile>,
+  bends: JourneyPathBends,
+) {
+  const {
+    bendLength,
+    bendPhase,
+    bendProfileCheckpoints,
+    checkpointLanes,
+    checkpointSpacing,
+    firstCheckpointPosition,
+    initialPosition,
+    perspective,
+  } = JOURNEY_PATHWAY_PREVIEW;
+  const referenceScale = (offset: number) =>
+    perspective /
+    (perspective +
+      firstCheckpointPosition +
+      offset * checkpointSpacing -
+      initialPosition);
+  const referenceBends = Array.from(
+    { length: bendProfileCheckpoints + 1 },
+    (_, index) => getBend(referenceScale(index)),
+  );
+  const phasePerProfile =
+    referenceBends[bendProfileCheckpoints].phase - referenceBends[0].phase;
+  const initialPhase = (initialPosition - bendPhase) / bendLength;
+  const maxAmplitude =
+    Math.max(
+      ...Object.values(bends.segments).map(({ amplitude }) => amplitude),
+    ) / 100;
+  const assignedLanes = new Map<number, number>();
+
+  function laneAt(index: number) {
+    const existingLane = assignedLanes.get(index);
+    if (existingLane !== undefined) return existingLane;
+
+    const profile = Math.floor(index / bendProfileCheckpoints);
+    const bend = referenceBends[index - profile * bendProfileCheckpoints];
+    const preferredLane = maxAmplitude
+      ? (bend.amplitude / maxAmplitude) *
+        Math.sin(
+          (initialPhase + bend.phase + profile * phasePerProfile) * Math.PI,
+        )
+      : 0;
+    const lane =
+      checkpointLanes.reduce((closest, candidate) =>
+        Math.abs(candidate - preferredLane) < Math.abs(closest - preferredLane)
+          ? candidate
+          : closest,
+      ) * maxAmplitude;
+    assignedLanes.set(index, lane);
+    return lane;
+  }
+
+  return (position: number) => {
+    const routeIndex = (position - firstCheckpointPosition) / checkpointSpacing;
+    const index = Math.floor(routeIndex);
+    const progress = routeIndex - index;
+    const from = laneAt(index);
+    const to = laneAt(index + 1);
+    const delta = to - from;
+    const startTangent = routeTangent(from - laneAt(index - 1), delta);
+    const endTangent = routeTangent(delta, laneAt(index + 2) - to);
+
+    return (
+      from +
+      progress *
+        (startTangent +
+          progress *
+            (3 * delta -
+              2 * startTangent -
+              endTangent +
+              progress * (startTangent + endTangent - 2 * delta)))
+    );
+  };
+}
+
+/** Project the fixed route and checkpoints through the same moving camera. */
 function createPathProjection(
   camera: number,
   width: number,
   height: number,
   horizon: PathHorizon,
-  bends: JourneyPathBends,
+  getBend: ReturnType<typeof createBendProfile>,
+  getRouteOffset: ReturnType<typeof createJourneyRoute>,
+  driftRate: number,
 ) {
-  const {
-    perspective,
-    bendLength,
-    bendPhase,
-    bendAmplitude,
-    bendAmplitudeFalloff,
-  } = JOURNEY_PATHWAY_PREVIEW;
-  const scrollPhase = (camera - bendPhase) / bendLength;
+  const { perspective, bendAmplitude, bendAmplitudeFalloff } =
+    JOURNEY_PATHWAY_PREVIEW;
   const maxAmplitude = Math.min(width, height) * bendAmplitude;
-  const getBend = createBendProfile(bends);
+  const driftExponent = bendAmplitudeFalloff * driftRate;
+  const checkpointWidth = Math.max(38, Math.min(width, height) * 0.094);
 
   return (position: number) => {
     const scale = perspective / (perspective + position - camera);
-    const bend = getBend(scale);
+    const { growth, opacity } = getBend(scale);
     const xOffset =
-      maxAmplitude *
-      scale ** bendAmplitudeFalloff *
-      bend.amplitude *
-      Math.sin((scrollPhase + bend.phase) * Math.PI);
+      maxAmplitude * scale ** driftExponent * getRouteOffset(position);
     return {
       x: width * horizon.x + xOffset,
       y: height * (horizon.y + (1 - horizon.y) * scale),
       scale,
-      growth: bend.growth,
-      opacity: bend.opacity,
+      checkpointWidth: checkpointWidth * scale * growth,
+      opacity,
     };
   };
 }
 
-/** Space soft gold lights by distance along the projected curve. */
-function drawGuidingLights(
+/** Draw the selected finish along the projected trail. */
+function drawJourneyTrail(
   context: CanvasRenderingContext2D,
-  width: number,
-  height: number,
   camera: number,
   pathWidth: number,
+  trailStyle: JourneyTrailStyle,
   projectPoint: ReturnType<typeof createPathProjection>,
 ) {
   const {
@@ -183,77 +271,273 @@ function drawGuidingLights(
     distantDepth,
     perspective,
     pathSamples,
-    guidingLights,
+    stoneTrail,
   } = JOURNEY_PATHWAY_PREVIEW;
+  const {
+    widthToCheckpointRatio,
+    rowLength,
+    edgeRoughness,
+    grassPatchLength,
+    grassColours,
+    stoneEdge,
+    sandCrackColour,
+    stoneHighlight,
+    stoneOutline,
+  } = stoneTrail;
+  const { surfaceColour, shoulderColour, stoneColours, grains, grainOpacity } =
+    JOURNEY_TRAIL_STYLES[trailStyle];
   const start = Math.max(0, camera + foregroundDepth);
+  const end = camera + distantDepth;
+  const trailWidthRatio = (widthToCheckpointRatio * pathWidth) / 2;
+
+  /** Vary each patch by route position so it stays fixed while scrolling. */
+  function variation(row: number, sample: number) {
+    const value = Math.sin(row * 13.91 + sample * 78.23) * 43758.54;
+    return value - Math.floor(value);
+  }
+
+  /** Blend uneven patches of different sizes along each verge. */
+  function edgeVariation(position: number, spacing: number, seed: number) {
+    const patch = position / spacing;
+    const index = Math.floor(patch);
+    const progress = patch - index;
+    const blend = progress ** 2 * (3 - 2 * progress);
+    const first = variation(index, seed);
+    return first + (variation(index + 1, seed) - first) * blend;
+  }
+
+  /** Roughen both edges around the nominal width in route coordinates. */
+  function sampleTrail(position: number) {
+    const { x, y, scale, opacity, checkpointWidth } = projectPoint(position);
+    const halfWidth = checkpointWidth * trailWidthRatio;
+    const edgeOffset = (seed: number) => {
+      const broadPatch = edgeVariation(position, 0.44, seed);
+      const finePatch = edgeVariation(position, 0.1, seed + 1);
+      return (
+        halfWidth *
+        edgeRoughness *
+        (0.42 - 0.85 * broadPatch - 0.2 * finePatch) *
+        Math.min(1, scale / 0.3)
+      );
+    };
+    return {
+      x,
+      y,
+      halfWidth,
+      left: x - halfWidth - edgeOffset(140),
+      right: x + halfWidth + edgeOffset(170),
+      opacity: opacity * Math.min(1, scale / 0.12),
+    };
+  }
+
   const nearScale = projectPoint(start).scale;
-  const farScale = projectPoint(camera + distantDepth).scale;
-  const size = Math.min(width, height);
-  let previous = projectPoint(start);
-  let totalSteps = 0;
-  let nextLight = 0;
+  const farScale = projectPoint(end).scale;
+  const edges = Array.from({ length: pathSamples + 1 }, (_, index) => {
+    const scale = nearScale + (farScale - nearScale) * (index / pathSamples);
+    return sampleTrail(camera + perspective * (1 / scale - 1));
+  });
+  const near = edges[0];
+  const far = edges[pathSamples];
+  const base = context.createLinearGradient(0, near.y, 0, far.y);
+  for (let index = 0; index <= pathSamples; index += 16) {
+    const point = edges[index];
+    const stop = (near.y - point.y) / (near.y - far.y);
+    const alpha = Math.round(point.opacity * 255)
+      .toString(16)
+      .padStart(2, "0");
+    base.addColorStop(
+      Math.min(1, Math.max(0, stop)),
+      `${surfaceColour}${alpha}`,
+    );
+  }
+
+  /** Trace both verges with a width-relative feather around the soil. */
+  function traceTrail(margin: number) {
+    context.beginPath();
+    context.moveTo(near.left - near.halfWidth * margin, near.y);
+    for (const point of edges) {
+      context.lineTo(point.left - point.halfWidth * margin, point.y);
+    }
+    for (let index = pathSamples; index >= 0; index--) {
+      const point = edges[index];
+      context.lineTo(point.right + point.halfWidth * margin, point.y);
+    }
+    context.closePath();
+  }
 
   context.save();
-  for (let index = 1; index <= pathSamples; index++) {
-    const scale = nearScale + (farScale - nearScale) * (index / pathSamples);
-    const point = projectPoint(camera + perspective * (1 / scale - 1));
-    const dx = point.x - previous.x;
-    const dy = point.y - previous.y;
-    const averageScale = (scale + previous.scale) / 2;
-    const spacing = Math.max(
-      4,
-      size * guidingLights.spacingRatio * averageScale ** 1.15,
-    );
-    const segmentSteps = Math.hypot(dx, dy) / spacing;
-    const endSteps = totalSteps + segmentSteps;
+  context.fillStyle = base;
+  context.globalAlpha = 0.18;
+  traceTrail(0.045);
+  context.fill();
+  context.globalAlpha = 0.32;
+  traceTrail(0.022);
+  context.fill();
+  context.globalAlpha = 1;
+  traceTrail(0);
+  context.fill();
+  context.clip();
+  context.globalCompositeOperation = "source-atop";
 
-    while (nextLight < endSteps) {
-      const fraction = (nextLight - totalSteps) / segmentSteps;
-      const x = previous.x + dx * fraction;
-      const y = previous.y + dy * fraction;
-      const depthScale = previous.scale + (scale - previous.scale) * fraction;
-      const opacity =
-        previous.opacity + (point.opacity - previous.opacity) * fraction;
-      const radius = Math.max(
-        0.6,
-        size * guidingLights.radiusRatio * depthScale * pathWidth,
-      );
-      const glowRadius = radius * guidingLights.glowRadiusMultiplier;
-      if (
-        opacity > 0 &&
-        y - glowRadius <= height &&
-        x + glowRadius >= 0 &&
-        x - glowRadius <= width
-      ) {
-        const glow = context.createRadialGradient(x, y, 0, x, y, glowRadius);
-        glow.addColorStop(0, guidingLights.coreColour);
-        glow.addColorStop(0.19, guidingLights.coreColour);
-        glow.addColorStop(0.28, guidingLights.coreEdgeColour);
-        glow.addColorStop(0.38, guidingLights.glowColour);
-        glow.addColorStop(0.64, guidingLights.fadeColour);
-        glow.addColorStop(1, "transparent");
+  /** Let the olive shoulders follow the same irregular outline. */
+  context.fillStyle = shoulderColour;
+  context.globalAlpha = 0.24;
+  for (const edge of ["left", "right"] as const) {
+    context.beginPath();
+    context.moveTo(near[edge], near.y);
+    for (const point of edges) {
+      context.lineTo(point[edge], point.y);
+    }
+    for (let index = pathSamples; index >= 0; index--) {
+      const point = edges[index];
+      context.lineTo(point.x + (point[edge] - point.x) * 0.86, point.y);
+    }
+    context.closePath();
+    context.fill();
+  }
 
-        context.globalAlpha = opacity;
-        context.fillStyle = glow;
-        context.fillRect(
-          x - glowRadius,
-          y - glowRadius,
-          glowRadius * 2,
-          glowRadius * 2,
-        );
-      }
-      nextLight++;
+  const firstRow = Math.floor(start / rowLength);
+  for (let row = firstRow; row * rowLength < end; row++) {
+    const front = Math.max(start, row * rowLength);
+    const back = Math.min(end, (row + 1) * rowLength);
+    const rowHeight = sampleTrail(front).y - sampleTrail(back).y;
+    if (rowHeight < 1) continue;
+    const detail = Math.min(1, (rowHeight - 1) / 3);
+    const count = trailStyle === "flagstones" ? 2 + (row % 2) : 0;
+
+    for (let column = 0; column < count; column++) {
+      const sample = column * 12;
+      const depth =
+        front + (back - front) * (0.25 + variation(row, sample) * 0.5);
+      const centre = sampleTrail(depth);
+      const across =
+        -0.64 +
+        (1.28 * column) / (count - 1) +
+        (variation(row, sample + 1) - 0.5) * 0.29;
+      const x = centre.x + across * centre.halfWidth;
+      const slabWidth =
+        centre.halfWidth * (0.2 + variation(row, sample + 2) * 0.2);
+      const slabHeight = rowHeight * (0.23 + variation(row, sample + 3) * 0.24);
+      const points = stoneOutline.map(([offsetX, offsetY], index) => ({
+        x: x + offsetX * slabWidth,
+        y:
+          centre.y +
+          offsetY *
+            slabHeight *
+            (0.78 + variation(row, sample + 4 + index) * 0.43),
+      }));
+
+      context.beginPath();
+      context.moveTo(points[0].x, points[0].y);
+      for (const point of points.slice(1)) context.lineTo(point.x, point.y);
+      context.closePath();
+      context.globalAlpha = detail * 0.86;
+      context.fillStyle =
+        stoneColours[(row * 7 + column * 3) % stoneColours.length];
+      context.fill();
+      context.strokeStyle = stoneEdge;
+      context.lineWidth = Math.min(1.4, rowHeight * 0.09);
+      context.stroke();
+      context.beginPath();
+      context.moveTo(points[0].x, points[0].y);
+      context.lineTo(points[1].x, points[1].y);
+      context.lineTo(points[2].x, points[2].y);
+      context.strokeStyle = stoneHighlight;
+      context.stroke();
     }
 
-    totalSteps = endSteps;
-    previous = point;
+    const dust = sampleTrail((front + back) / 2);
+    context.globalAlpha = detail * grainOpacity;
+    for (let grain = 0; grain < grains; grain++) {
+      context.fillStyle = stoneColours[(row + grain) % stoneColours.length];
+      const x =
+        dust.x + (variation(row, 200 + grain * 2) * 2 - 1) * dust.halfWidth;
+      const y = dust.y + (variation(row, 201 + grain * 2) - 0.5) * rowHeight;
+      context.fillRect(
+        x,
+        y,
+        Math.min(2.2, rowHeight / 9),
+        Math.min(1.2, rowHeight / 14),
+      );
+    }
+
+    if (trailStyle === "sand" && row % 3 === 0) {
+      const x = dust.x + (variation(row, 340) - 0.5) * dust.halfWidth;
+      const reach = (variation(row, 341) < 0.5 ? -1 : 1) * dust.halfWidth;
+      const y = dust.y + (variation(row, 342) - 0.5) * rowHeight;
+      context.globalAlpha = detail * 0.54;
+      context.strokeStyle = sandCrackColour;
+      context.lineWidth = Math.min(1.6, rowHeight * 0.07);
+      context.beginPath();
+      context.moveTo(x, y);
+      context.lineTo(x + reach * 0.16, y - rowHeight * 0.12);
+      context.lineTo(x + reach * 0.31, y - rowHeight * 0.04);
+      context.moveTo(x + reach * 0.16, y - rowHeight * 0.12);
+      context.lineTo(x + reach * 0.2, y - rowHeight * 0.23);
+      context.stroke();
+    }
+  }
+  context.restore();
+
+  /** Project small grass tufts over the verge and onto the surrounding terrain. */
+  context.save();
+  for (
+    let patch = Math.floor(start / grassPatchLength);
+    patch * grassPatchLength < end;
+    patch++
+  ) {
+    const patchStart = patch * grassPatchLength;
+    const front = Math.max(start, patchStart);
+    const back = Math.min(end, patchStart + grassPatchLength);
+    const patchHeight = sampleTrail(front).y - sampleTrail(back).y;
+    if (patchHeight < 0.6) continue;
+    const detail = Math.min(1, (patchHeight - 0.6) / 2);
+
+    for (const side of [-1, 1]) {
+      for (let blade = 0; blade < 3; blade++) {
+        const seed = (side < 0 ? 80 : 110) + blade * 6;
+        const depth = patchStart + variation(patch, seed) * grassPatchLength;
+        if (depth < start || depth > end) continue;
+
+        const point = sampleTrail(depth);
+        const edge = side < 0 ? point.left : point.right;
+        const x =
+          edge +
+          side * point.halfWidth * (variation(patch, seed + 1) * 0.26 - 0.14);
+        const length =
+          point.halfWidth * (0.016 + variation(patch, seed + 2) * 0.05);
+        const lean = -side * length * (0.15 + variation(patch, seed + 3) * 0.8);
+
+        context.fillStyle =
+          grassColours[
+            Math.floor(variation(patch, seed + 4) * grassColours.length)
+          ];
+        context.globalAlpha =
+          point.opacity * detail * (0.22 + variation(patch, seed + 5) * 0.36);
+        context.beginPath();
+        context.moveTo(x - length * 0.12, point.y);
+        context.quadraticCurveTo(
+          x + lean * 0.3,
+          point.y - length * 0.58,
+          x + lean,
+          point.y - length * 0.66,
+        );
+        context.quadraticCurveTo(
+          x + lean * 0.75,
+          point.y - length * 0.22,
+          x + length * 0.12,
+          point.y,
+        );
+        context.closePath();
+        context.fill();
+      }
+    }
   }
   context.restore();
 }
 
 /** Keep checkpoint numbers and button placement tied to the route projection. */
 function getVisibleCheckpoints(
-  width: number,
   height: number,
   camera: number,
   horizonY: number,
@@ -274,22 +558,20 @@ function getVisibleCheckpoints(
   const furthest = Math.floor(
     (camera + markerDepth - firstCheckpointPosition) / checkpointSpacing,
   );
-  const foregroundWidth = Math.max(38, Math.min(width, height) * 0.094);
   const horizon = height * horizonY;
 
   return Array.from(
     { length: Math.max(0, furthest - nearest + 1) },
     (_, offset) => {
       const index = nearest + offset;
-      const { x, y, scale, growth, opacity } = projectPoint(
+      const { x, y, checkpointWidth, opacity } = projectPoint(
         firstCheckpointPosition + index * checkpointSpacing,
       );
-      const size = scale * growth;
       return {
         number: index + 1,
         x,
         y: y - horizon,
-        width: foregroundWidth * size,
+        width: checkpointWidth,
         opacity,
         layer: furthest - index + 1,
       };
@@ -356,7 +638,7 @@ function JourneyCheckpointButton({
             : `Checkpoint ${checkpoint.number}`
         }
       >
-        {canSkipHere ? "Skip here" : locked ? null : checkpoint.number}
+        {canSkipHere ? <span>Skip</span> : locked ? null : checkpoint.number}
       </button>
     </span>
   );
@@ -530,6 +812,8 @@ function usePathwayScroll(
   pathX: number,
   horizonY: number,
   pathWidth: number,
+  trailStyle: JourneyTrailStyle,
+  driftRate: number,
   bends: JourneyPathBends,
   zoomReset: number,
   zoomDistance: number,
@@ -639,6 +923,9 @@ function usePathwayScroll(
       requestRender();
     }
 
+    const getBend = createBendProfile(bends);
+    const getRouteOffset = createJourneyRoute(getBend, bends);
+
     const render = () => {
       frame = 0;
       if (!width || !height) return;
@@ -692,23 +979,17 @@ function usePathwayScroll(
         width,
         height,
         horizon,
-        bends,
+        getBend,
+        getRouteOffset,
+        driftRate,
       );
       const visibleCheckpoints = getVisibleCheckpoints(
-        width,
         height,
         camera,
         horizonY,
         projectPoint,
       );
-      drawGuidingLights(
-        context,
-        width,
-        height,
-        camera,
-        pathWidth,
-        projectPoint,
-      );
+      drawJourneyTrail(context, camera, pathWidth, trailStyle, projectPoint);
       setCheckpoints(visibleCheckpoints);
     };
 
@@ -747,6 +1028,8 @@ function usePathwayScroll(
     pathX,
     horizonY,
     pathWidth,
+    trailStyle,
+    driftRate,
     bends,
     zoomReset,
     zoomDistance,
@@ -1146,6 +1429,8 @@ function JourneyPathwayPreview({
     journeyPathX,
     journeyHorizonY,
     journeyPathWidth,
+    journeyTrailStyle,
+    journeyCheckpointDriftRate,
     journeyPathBends,
     journeyZoomReset,
     journeyZoomDistance,
@@ -1167,7 +1452,9 @@ function JourneyPathwayPreview({
     nextCheckpoint,
     journeyPathX / 100,
     journeyHorizonY / 100,
-    journeyPathWidth / 100,
+    journeyPathWidth / JOURNEY_PATHWAY_PREVIEW.pathWidth.reference,
+    journeyTrailStyle,
+    journeyCheckpointDriftRate,
     journeyPathBends,
     journeyZoomReset,
     journeyZoomDistance,

@@ -397,31 +397,41 @@
   filter: brightness(1.1);
 }
 
-.journey-checkpoint-button:enabled:active {
-  transform: translateY(0);
-  box-shadow:
-    inset 0 1px 2px #a6f3a589,
-    0 1px 0 #094523;
-  transition-duration: 70ms;
-}
-
-/* Locked checkpoints use a matte lavender face over the shared gold setting. */
+/* Keep the raised profile with a matte lavender face over the gold setting. */
 .journey-checkpoint-base[data-locked] .journey-checkpoint-button::before {
   content: none;
 }
 
 .journey-checkpoint-base[data-locked] .journey-checkpoint-button {
   border: 0;
-  background: #8e78ab;
-  box-shadow: inset 0 0 0 0.08em #b29ec9;
+  --journey-checkpoint-pressed-highlight: #b29ec9;
+  --journey-checkpoint-pressed-edge: #57416f;
+  background: linear-gradient(#a38ebf, #8e78ab 65%, #826a9e);
+  box-shadow:
+    inset 0 0 0 0.08em #b29ec9,
+    0 0.21em 0 #57416f,
+    0 0.25em 1px #392708;
   filter: none;
   opacity: 1;
 }
 
-.journey-checkpoint-base[data-locked] .journey-checkpoint-button:enabled {
-  color: #211432;
-  font-size: clamp(0.375rem, 0.85em, 0.875rem);
-  text-shadow: none;
+.journey-checkpoint-base[data-locked] .journey-checkpoint-button:disabled {
+  transform: translateY(-0.2em);
+}
+.journey-checkpoint-base[data-locked]
+  .journey-checkpoint-button:enabled
+  > span {
+  color: white;
+  font-size: 0.515em;
+  text-shadow: 0 1px 2px #39234f;
+}
+
+.journey-checkpoint-button:enabled:active {
+  transform: translateY(0);
+  box-shadow:
+    inset 0 1px 2px var(--journey-checkpoint-pressed-highlight, #a6f3a589),
+    0 1px 0 var(--journey-checkpoint-pressed-edge, #094523);
+  transition-duration: 70ms;
 }
 
 .journey-checkpoint-button:focus-visible {

@@ -363,9 +363,9 @@ export const JOURNEY_ZOOM_STREAK_DEFAULTS: Record<
 
 /** Projection and scroll settings for the Journey pathway preview. */
 export const JOURNEY_PATHWAY_PREVIEW = {
-  pathX: { min: 20, max: 80, default: 54 },
+  pathX: { min: 20, max: 80, default: 52 },
   horizonY: { min: 35, max: 85, default: 63 },
-  pathWidth: { min: 50, max: 200, default: 111 },
+  pathWidth: { min: 50, max: 200, default: 133, reference: 111 },
   zoomReset: { min: 100, max: 500, step: 5, default: 395 },
   zoomDistance: { min: 100, max: 10000, step: 10 },
   zoomFade: { min: 0, max: 20000, step: 100, default: 4200 },
@@ -381,22 +381,67 @@ export const JOURNEY_PATHWAY_PREVIEW = {
   bendPhase: 1.6,
   bendAmplitude: 0.22,
   bendAmplitudeFalloff: 1.55,
+  checkpointDriftRate: { min: 0, max: 2, step: 0.05, default: 0.85 },
+  bendProfileCheckpoints: 10,
+  minimumGrowthBlend: 80,
+  checkpointLanes: [-1, -0.6, -0.2, 0.2, 0.6, 1],
   foregroundDepth: -0.55,
   distantDepth: 60,
   markerDepth: 14,
   checkpointSpacing: 2,
   firstCheckpointPosition: 1.05,
   pathSamples: 384,
-  guidingLights: {
-    radiusRatio: 0.0041,
-    spacingRatio: 0.031,
-    glowRadiusMultiplier: 3.5,
-    coreColour: "#fffdf0",
-    coreEdgeColour: "#fff3bc",
-    glowColour: "#ffc04ded",
-    fadeColour: "#ffab273d",
+  stoneTrail: {
+    widthToCheckpointRatio: 1.4,
+    rowLength: 0.48,
+    edgeRoughness: 0.32,
+    grassPatchLength: 0.16,
+    grassColours: ["#465322", "#55602a", "#626d2d", "#76813e", "#8a8c48"],
+    stoneEdge: "#6f5d4566",
+    sandCrackColour: "#795e43",
+    stoneHighlight: "#ddc7a477",
+    stoneOutline: [
+      [-0.78, -0.37],
+      [-0.2, -1],
+      [0.61, -0.83],
+      [1, -0.1],
+      [0.54, 0.81],
+      [-0.41, 0.91],
+      [-1, 0.37],
+    ],
   },
 } as const;
+
+/** Trail finishes available in the Train & Review Dev controls. */
+export const JOURNEY_TRAIL_STYLES = {
+  flagstones: {
+    label: "Worn Flagstones v3.1",
+    surfaceColour: "#a18b6d",
+    shoulderColour: "#a29a67",
+    stoneColours: ["#a99880", "#b6a485", "#9e8e74", "#b8aa94"],
+    grains: 8,
+    grainOpacity: 0.27,
+  },
+  gravel: {
+    label: "Packed Gravel v3.2",
+    surfaceColour: "#9b845e",
+    shoulderColour: "#a59b62",
+    stoneColours: ["#d2bd95", "#a58c64", "#705f47", "#c7b18a"],
+    grains: 64,
+    grainOpacity: 0.62,
+  },
+  sand: {
+    label: "Sand Path v1",
+    surfaceColour: "#ad9369",
+    shoulderColour: "#878455",
+    stoneColours: ["#cdb68c", "#a3865e", "#88734c"],
+    grains: 26,
+    grainOpacity: 0.28,
+  },
+} as const;
+
+export type JourneyTrailStyle = keyof typeof JOURNEY_TRAIL_STYLES;
+export const JOURNEY_DEFAULT_TRAIL_STYLE: JourneyTrailStyle = "flagstones";
 
 /** Dev controls for the three visible thirds of the Journey pathway. */
 export const JOURNEY_PATH_BEND_SEGMENTS = [
@@ -406,11 +451,11 @@ export const JOURNEY_PATH_BEND_SEGMENTS = [
 ] as const;
 
 export const JOURNEY_PATH_BEND_DEFAULTS = {
-  blend: 45,
+  blend: 76,
   segments: {
-    distance: { frequency: 15.2, amplitude: 55, growth: 82, opacity: 0.65 },
-    middle: { frequency: 6.5, amplitude: 90, growth: 163, opacity: 1 },
-    foreground: { frequency: 3.5, amplitude: 100, growth: 343, opacity: 1 },
+    distance: { frequency: 15.2, amplitude: 55, growth: 111, opacity: 0.75 },
+    middle: { frequency: 6.5, amplitude: 90, growth: 235, opacity: 1 },
+    foreground: { frequency: 3.5, amplitude: 100, growth: 294, opacity: 1 },
   },
 };
 

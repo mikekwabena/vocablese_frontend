@@ -19,6 +19,8 @@ import {
   JOURNEY_DEFAULT_CHECKPOINT_WORD_COUNT,
   JOURNEY_PATH_BEND_DEFAULTS,
   JOURNEY_PATHWAY_PREVIEW,
+  JOURNEY_DEFAULT_TRAIL_STYLE,
+  type JourneyTrailStyle,
   JOURNEY_ZOOM_STREAK_DEFAULTS,
   type JourneyCheckpointWordCount,
 } from "@/app/constants/game-constants";
@@ -63,6 +65,10 @@ type DashboardSceneContextValue = {
   >;
   journeyPathWidth: number;
   setJourneyPathWidth: (value: number) => void;
+  journeyTrailStyle: JourneyTrailStyle;
+  setJourneyTrailStyle: (value: JourneyTrailStyle) => void;
+  journeyCheckpointDriftRate: number;
+  setJourneyCheckpointDriftRate: (value: number) => void;
   syntaxSweepDelay: number;
   setSyntaxSweepDelay: (value: number) => void;
   syntaxSweepSpeed: number;
@@ -210,6 +216,11 @@ export const DashboardSceneProvider = ({
   const [journeyPathWidth, setJourneyPathWidth] = useState<number>(
     JOURNEY_PATHWAY_PREVIEW.pathWidth.default,
   );
+  const [journeyTrailStyle, setJourneyTrailStyle] = useState<JourneyTrailStyle>(
+    JOURNEY_DEFAULT_TRAIL_STYLE,
+  );
+  const [journeyCheckpointDriftRate, setJourneyCheckpointDriftRate] =
+    useState<number>(JOURNEY_PATHWAY_PREVIEW.checkpointDriftRate.default);
   const [syntaxSweepSpeed, setSyntaxSweepSpeed] = useState<number>(
     SYNTAX_LIGHT_SWEEP.speed.default,
   );
@@ -282,6 +293,10 @@ export const DashboardSceneProvider = ({
       setJourneyPathBends,
       journeyPathWidth,
       setJourneyPathWidth,
+      journeyTrailStyle,
+      setJourneyTrailStyle,
+      journeyCheckpointDriftRate,
+      setJourneyCheckpointDriftRate,
       journeyZoomReset,
       setJourneyZoomReset,
       journeyZoomDistance,
@@ -333,6 +348,8 @@ export const DashboardSceneProvider = ({
       journeyHorizonY,
       journeyPathBends,
       journeyPathWidth,
+      journeyTrailStyle,
+      journeyCheckpointDriftRate,
       journeyZoomReset,
       journeyZoomDistance,
       journeyZoomFade,
