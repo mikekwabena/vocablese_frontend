@@ -1570,10 +1570,12 @@ function TrainingBackLink({
   href,
   label,
   inHeader = false,
+  fullScreen = false,
 }: {
   href: string;
   label: string;
   inHeader?: boolean;
+  fullScreen?: boolean;
 }) {
   return (
     <SectionLink
@@ -1582,6 +1584,7 @@ function TrainingBackLink({
       aria-label={label}
       className={cn(
         STYLING_CLASSES.viewportBackControl,
+        !fullScreen && "lg:hidden",
         inHeader
           ? "justify-self-start"
           : "absolute left-3 top-3 z-40 sm:left-4 sm:top-4",
@@ -2311,7 +2314,7 @@ function SyntaxLessonPicker({
     Boolean(course) && canPlay && selected <= completed && words.length > 0;
 
   return (
-    <div className="absolute inset-0 grid grid-rows-[auto_minmax(0,1fr)] p-3 sm:p-4">
+    <div className="absolute inset-0 grid grid-rows-[auto_minmax(0,1fr)] p-3 sm:p-4 lg:grid-rows-1">
       <TrainingBackLink href={SYNTAX_PATH} label="Back to Colosseum" inHeader />
       <div className="scrollbar-hide grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-2 overflow-y-auto py-5 sm:gap-4">
         <div className="grid max-h-64 min-h-0 sm:mt-4">
@@ -2678,7 +2681,7 @@ function NumeracyClassroom({
   return (
     <section
       aria-label={category.label}
-      className={`grid grid-rows-[auto_minmax(0,1fr)] p-3 sm:p-4 ${STYLING_CLASSES.learningViewport}`}
+      className={`grid grid-rows-[auto_minmax(0,1fr)] p-3 sm:p-4 lg:grid-rows-1 ${STYLING_CLASSES.learningViewport}`}
     >
       <Image
         src={dashboardArtworkPath("terrain", category.classroomArtwork)}
@@ -2957,6 +2960,7 @@ function OrthographyReference({
           <TrainingBackLink
             href={ORTHOGRAPHY_PATH}
             label="Back to Orthography"
+            fullScreen
           />
           {container && (
             <GameControls
