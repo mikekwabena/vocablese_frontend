@@ -559,6 +559,20 @@ export const SIDEBAR_NAVIGATION_ITEMS = [
   },
 ] as const;
 
+/** Board shown in the static Card Matcher preview on the marketing homepage. */
+export const CARD_MATCHER_MARKETING_PREVIEW = {
+  checkpoints: [10, 30, 60],
+  lives: 5,
+  cloudClue: "One of the light structures that covers a bird.",
+  rapidPair: { english: "feather", spanish: "pluma" },
+  rows: [
+    ["feather", "mujer"],
+    ["hair", "pluma"],
+    ["meat", "carne"],
+    ["woman", "pelo"],
+  ],
+} as const;
+
 /** Primary tabs in the order displayed on mobile. */
 export const MOBILE_NAVIGATION_PATHS = [
   DASHBOARD_PATH,
